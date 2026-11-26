@@ -114,44 +114,66 @@ class StudyPresenter:
         return a, question, (context['audio_path'] if context and a['skill'] == 'listening' else None), answer
 
 
-def build_study_ui(catalog, store):
+def build_study_ui(catalog, store, *, online=False):
     presenter = StudyPresenter(catalog, store)
     common = dict(concurrency_id='study-events', concurrency_limit=1, show_progress='minimal', api_visibility='private')
     token = gr.State('')
     session = gr.State({})
     with gr.Column(elem_classes=['study-shell']):
-        gr.Markdown('# Russian vocabulary studio\nShort contexts. Honest recall. Reviews when you need them.')
+        gr.Markdown(('# ALES Study' if online else '# Russian vocabulary studio') + '\nShort contexts. Honest recall. Reviews when you need them.')
         total = len(catalog.words)
         reading = len(catalog.eligible('reading', 'All vocabulary'))
         listening = len(catalog.eligible('listening', 'All vocabulary'))
         gr.Markdown(f'**{total:,} vocabulary entries** · {reading} with reading contexts · {listening} with listening contexts. '
-                    'The context collection is a pilot and does not yet cover the full course.\n\n'
-                    'Local study profiles are saved on this computer. This is personal practice, not a DLPT score.')
+                    + ('Sign in on any device to continue your saved reviews. Original synthetic study materials; language review is provisional. '
+                       'Your email, password hash and study progress are stored privately by isaachassel.com. '
+                       'This is a separate study account, not your WordPress login. '
+                       'Contact the site owner to request account deletion.\n\n' if online else
+                       'The context collection is a pilot and does not yet cover the full course.\n\n'
+                       'Local study profiles are saved on this computer. ')
+                    + 'This is personal practice, not a DLPT score.')
         if not total:
             gr.Markdown('**Import your course workbook first.** See docs/VOCABULARY_STUDY.md, then restart the app.')
         with gr.Column() as auth:
             with gr.Row():
-                name = gr.Textbox(label='Profile name', max_lines=1)
+                name = gr.Textbox(label='Email address' if online else 'Profile name', max_lines=1)
                 password = gr.Textbox(label='Password', type='password', max_lines=1)
+            if online:
+                display_name = gr.Textbox(label='Display name (new accounts)', max_lines=1)
             zone = gr.Dropdown(['America/Los_Angeles', 'America/Denver', 'America/Chicago', 'America/New_York', 'UTC'],
                                value='America/Los_Angeles', label='Review day timezone (new profiles)')
             with gr.Row():
                 login = gr.Button('Sign in', variant='primary')
                 create = gr.Button('Create profile')
-            gr.Markdown('Use at least 8 password characters. Remember your password: this local preview has no email recovery. '
+            gr.Markdown('Use at least 12 password characters. New accounts need email verification. Passwords are hashed.' if online else
+                        'Use at least 8 password characters. Remember your password: this local preview has no email recovery. '
                         'Passwords are hashed; profiles are not synced online.')
+            if online:
+                account_message = gr.Markdown()
+                with gr.Accordion('Complete registration / Reset password', open=False):
+                    gr.Markdown('For a reset, enter your email above and request a code. Paste the code from your email below. '
+                                'Codes expire in 30 minutes. Check your spam folder if needed.')
+                    reset_request = gr.Button('Email me a reset code')
+                    email_code = gr.Textbox(label='Email code', max_lines=1, type='password')
+                    new_password = gr.Textbox(label='Choose password (12 or more characters)', type='password')
+                    confirm_password = gr.Textbox(label='Confirm password', type='password')
+                    with gr.Row():
+                        verify = gr.Button('Complete registration')
+                        reset = gr.Button('Reset password')
+                    recovery_message = gr.Markdown()
         with gr.Column(visible=False) as workspace:
             with gr.Row():
                 skill = gr.Radio([('Reading', 'reading'), ('Listening', 'listening')], value='reading', label='Study skill')
                 logout = gr.Button('Sign out', size='sm')
             with gr.Row():
-                group = gr.Dropdown(['Course modules', 'ALES glossary', 'Course + ALES + themes', 'All vocabulary'], value='Course modules', label='Vocabulary collection')
-                module = gr.Dropdown(['All'] + sorted({s['group'] for w in catalog.words.values() for s in w['sources']}), value='All', label='Module / group')
-                lesson = gr.Dropdown(['All'] + sorted({s['lesson'] for w in catalog.words.values() for s in w['sources']}), value='All', label='Lesson')
+                group = gr.Dropdown(['ALES glossary'] if online else ['Course modules', 'ALES glossary', 'Course + ALES + themes', 'All vocabulary'], value='ALES glossary' if online else 'Course modules', label='Vocabulary collection', visible=not online)
+                module = gr.Dropdown(['All'] + sorted({s['group'] for w in catalog.words.values() for s in w['sources']}), value='All', label='Module / group', visible=not online)
+                lesson = gr.Dropdown(['All'] + sorted({s['lesson'] for w in catalog.words.values() for s in w['sources']}), value='All', label='Lesson', visible=not online)
             context_only = gr.Checkbox(True, label='Only words with context (always required for listening)')
-            ales = gr.Button('Study ALES words', variant='secondary', interactive=any(w.get('collection') == 'ales' for w in catalog.words.values()))
+            ales = gr.Button('Study ALES words', variant='secondary', interactive=any(w.get('collection') == 'ales' for w in catalog.words.values()), visible=not online)
             ales_note = gr.Markdown(visible=False)
-            gr.Markdown('Filters choose your next session. Due cards come first; each session has up to 10 cards. '
+            gr.Markdown('Start with a passage assessment, then review the words you missed or guessed. Due cards come first; review sessions have up to 10 cards.' if online else
+                        'Filters choose your next session. Due cards come first; each session has up to 10 cards. '
                         'Uncheck context-only for word reviews from the rest of the workbook.')
             dashboard = gr.Markdown()
             with gr.Row():
@@ -160,6 +182,13 @@ def build_study_ui(catalog, store):
                 start = gr.Button('Start review', interactive=bool(total))
             message = gr.Markdown()
             check = CheckUI()
+            if online:
+                check.begin.value = 'Start ALES assessment'
+                with gr.Accordion('My profile', open=False):
+                    profile_name = gr.Textbox(label='New display name')
+                    profile_zone = gr.Dropdown(['America/Los_Angeles', 'America/Denver', 'America/Chicago', 'America/New_York', 'UTC'], value='America/Los_Angeles', label='Review day timezone')
+                    profile_save = gr.Button('Save profile')
+                    profile_note = gr.Markdown()
             with gr.Column(visible=False) as exercise:
                 question = gr.HTML()
                 audio = gr.Audio(type='filepath', visible=False, interactive=False, label='Study recording', buttons=[])
@@ -242,11 +271,27 @@ def build_study_ui(catalog, store):
 
     def authenticate(n, p, z, *f, creating=False):
         t = store.create_profile(n, p, z) if creating else store.login(n, p)
-        return [t, '', gr.update(visible=False), gr.update(visible=True), store.profile(t)['new_limit'],
-                presenter.dashboard(t, *f), presenter.word_rows(t, *f), gr.update(value='', visible=False), *view(t, {})]
+        profile = store.profile(t)
+        return [t, '', gr.update(visible=False), gr.update(visible=True), profile['new_limit'],
+                presenter.dashboard(t, *f), presenter.word_rows(t, *f), gr.update(value='', visible=False), *view(t, {})] + (
+                    [profile['name'], profile['zone']] if online else [])
 
     auth_outputs = [token, password, auth, workspace, limit, dashboard, table, exported, *card_outputs]
-    create.click(safe(lambda n, p, z, *f: authenticate(n, p, z, *f, creating=True)), [name, password, zone, *filters], auth_outputs, **common)
+    if online:
+        auth_outputs += [profile_name, profile_zone]
+        def register(n, p, e, z):
+            return store.register(n, p, e, z), ''
+        create.click(safe(register), [display_name, password, name, zone], [account_message, password], **common)
+        reset_request.click(safe(store.request_reset), [name], [recovery_message], **common)
+        def redeem(c, p, confirm, purpose):
+            return store.redeem_code(c, p, confirm, purpose), '', '', ''
+        for button, purpose in ((verify, 'verify'), (reset, 'reset')):
+            button.click(safe(lambda c, p, confirm, purpose=purpose: redeem(c, p, confirm, purpose)),
+                         [email_code, new_password, confirm_password],
+                         [recovery_message, email_code, new_password, confirm_password], **common)
+        profile_save.click(safe(store.update_profile), [token, profile_name, profile_zone], [profile_note], **common)
+    else:
+        create.click(safe(lambda n, p, z, *f: authenticate(n, p, z, *f, creating=True)), [name, password, zone, *filters], auth_outputs, **common)
     login.click(safe(authenticate), [name, password, zone, *filters], auth_outputs, **common)
 
     def sign_out(t):
@@ -297,9 +342,10 @@ def build_study_ui(catalog, store):
     export.click(safe(lambda t: gr.update(value=json.dumps(store.export(t), ensure_ascii=False, indent=2), visible=True)),
                  [token], [exported], **common)
     check.bind(token, filters, store, catalog, safe, common, card_outputs, view, advance, dashboard, presenter)
-    from ui.lesson_study import build_lesson_ui
-    with workspace:
-        build_lesson_ui(catalog, store, token, skill, module, lesson, safe, common, (login, create, logout))
+    if not online:
+        from ui.lesson_study import build_lesson_ui
+        with workspace:
+            build_lesson_ui(catalog, store, token, skill, module, lesson, safe, common, (login, create, logout))
     # Remove prior profile's check/report from the browser on sign-in/sign-out.
     clear_check = lambda: check.present({})
     for button in (login, create, logout):
