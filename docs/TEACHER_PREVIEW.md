@@ -7,8 +7,7 @@ approve drafts for scoring or change the existing 66-item assessment bank.
 
 ## Teacher workflow
 
-1. Open the website and expand **Teacher preview · reading and listening materials**
-   at the top of the embedded app.
+1. Open the website and choose **Teacher preview** from the main menu.
 2. Choose a reading or listening passage, then click **Open teacher preview**.
 3. Review the passage/transcript, suggested instructional level, questions,
    correct answers, evidence and distractor reasoning. Listening recordings can
@@ -16,6 +15,20 @@ approve drafts for scoring or change the existing 66-item assessment bank.
    beneath each review.
 4. Send corrections to the project owner with the item reference and question
    number. There is no submission form or approval button in this first version.
+
+The main menu offers **Language test** and **Teacher preview**. Only the selected
+activity is visible. **Back to main menu** is available in teacher preview and
+test setup/results; it is hidden during an active timed test. Leaving teacher
+preview clears its audio player to stop playback. Returning to a local saved
+test opens the assessment view directly.
+
+Menu follow-up release: Hugging Face commit
+`da5287ddde06eaa264fd1138b666026d234513f0`, archive SHA-256
+`f83387f00fa535ba607660cff887ecfa4d39eb8ecb327c1442f42eb34f4f8aca`.
+54 focused regression tests passed. Browser verification confirmed both exclusive
+views, navigation back to the menu, and test startup. The published WordPress
+introduction was shortened to place the activity chooser first. Screenshot:
+`storage/exports/teacher-menu-live.jpg`.
 
 The catalog contains six Russian reading drafts (18 questions) and six Russian
 listening drafts (17 questions). It deliberately focuses on the new authentic

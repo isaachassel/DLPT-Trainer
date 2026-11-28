@@ -234,62 +234,94 @@ def restore_demo(request: gr.Request):
     return present(cb.resume_session_callback(code, progress=None))
 
 
+def menu_view(destination):
+    """Exactly one top-level view is visible; hidden test state is preserved."""
+    if destination not in {'menu', 'test', 'teacher'}:
+        raise ValueError('Unknown menu destination')
+    return [gr.update(visible=destination == name) for name in ('menu', 'test', 'teacher')]
+
+
 def build_app():
     with gr.Blocks(title='DLPT-style Adaptive Test · Demo', analytics_enabled=False) as app:
         with gr.Column(elem_classes=['app-shell', 'demo-shell']):
-            gr.Markdown('# DLPT-style adaptive test')
-            gr.Markdown('Choose a reading or listening test. Difficulty adapts as you answer.\n\n'
-                        'Independent practice—not an official DLPT or an official score.', elem_classes=['demo-intro'])
-            report = gr.HTML(visible=False)
+            gr.Markdown('# Language practice')
+            gr.Markdown('Independent practice—not an official DLPT or an official score.', elem_classes=['demo-intro'])
             state, bundle, nonce = gr.State(), gr.State(), gr.State()
             # Only public family IDs, no identity, answers or secrets. This is a
             # best-effort same-browser exposure memory, not an account system.
             exposure = gr.BrowserState([], storage_key='dlpt-passage-families-v1',
                                        secret='public-passage-family-exposure-v1')
-            build_teacher_preview(exposure)
-            with gr.Column(elem_classes=['demo-setup']) as setup:
-                language = gr.Radio(['Russian', 'Chinese'], value='Russian', label='Choose your language')
-                skill = gr.Radio(['Reading', 'Listening'], value='Reading', label='Choose your test')
-                starting_level = gr.Radio(
-                    [('Preparation · Level 1+', '1+'), ('Advanced practice · Level 2', '2')],
-                    value='1+', label='Choose your starting difficulty')
-                gr.Markdown('Difficulty can move up or down from either starting point. '
-                            'Your answers determine your practice estimate.')
-                gr.Markdown('This browser remembers authentic passages you have seen so they are not reused '
-                            'as fresh test material. This does not carry across devices or cleared browser storage.')
-                gr.Markdown('**One skill per test** · about 12 questions · up to 30 minutes. '
-                            'Authentic passage question groups stay together.\n\n'
-                            'In Listening, each recording plays twice, with a beep between listens. Answer every question, then submit. '
-                            'You cannot return to a submitted passage. Results appear at the end.')
-                begin = gr.Button('Begin test', variant='primary')
-            with gr.Column(visible=False, elem_classes=['demo-test']) as test:
-                gr.HTML('<div class="demo-test-title">Language comprehension · Practice assessment</div>')
-                with gr.Row(elem_classes=['demo-panels']):
-                    with gr.Column(scale=1, min_width=0, elem_classes=['demo-pane', 'demo-source'], elem_id='demo-source-pane'):
-                        orientation = gr.Markdown(visible=False)
-                        passage = gr.Markdown(visible=False, elem_classes=['passage-card'])
-                        audio = gr.HTML(visible=False, js_on_load=AUDIO_JS, elem_id='demo-audio-player')
-                        gr.HTML('<div class="demo-end-marker">End of passage</div>')
-                    with gr.Column(scale=1, min_width=0, elem_classes=['demo-pane', 'demo-questions'], elem_id='demo-question-pane'):
-                        gr.Markdown('### Questions')
-                        question_outputs, answers = [], []
-                        for i in range(cb.MAX_SLOTS):
-                            question_outputs.append(gr.Markdown(visible=False))
-                            answer = answer_radio(visible=False, label=f'Question {i+1}')
-                            question_outputs.append(answer)
-                            answers.append(answer)
-                        gr.HTML('<div class="demo-end-marker">End of questions for this passage</div>')
-                with gr.Row(elem_classes=['demo-status-bar']):
-                    status = gr.Markdown(visible=False)
-                    timer = gr.HTML(visible=False, js_on_load=TIMER_JS, elem_id='demo-section-timer')
-                    submit = gr.Button('Submit answers', variant='primary', visible=False)
+            with gr.Column() as menu:
+                gr.Markdown('## What would you like to do?')
+                with gr.Row():
+                    test_choice = gr.Button('Language test', variant='primary')
+                    teacher_choice = gr.Button('Teacher preview')
+                gr.Markdown('**Language test:** take an adaptive reading or listening assessment.\n\n'
+                            '**Teacher preview:** review authentic passages, recordings and answer keys.')
+            with gr.Column(visible=False) as teacher_view:
+                teacher_back = gr.Button('Back to main menu')
+                teacher_audio = build_teacher_preview(exposure)
+            with gr.Column(visible=False) as assessment_view:
+                gr.Markdown('## Language test')
+                report = gr.HTML(visible=False)
+                with gr.Column(elem_classes=['demo-setup']) as setup:
+                    test_back = gr.Button('Back to main menu')
+                    language = gr.Radio(['Russian', 'Chinese'], value='Russian', label='Choose your language')
+                    skill = gr.Radio(['Reading', 'Listening'], value='Reading', label='Choose your test')
+                    starting_level = gr.Radio(
+                        [('Preparation · Level 1+', '1+'), ('Advanced practice · Level 2', '2')],
+                        value='1+', label='Choose your starting difficulty')
+                    gr.Markdown('Difficulty can move up or down from either starting point. '
+                                'Your answers determine your practice estimate.')
+                    gr.Markdown('This browser remembers authentic passages you have seen so they are not reused '
+                                'as fresh test material. This does not carry across devices or cleared browser storage.')
+                    gr.Markdown('**One skill per test** · about 12 questions · up to 30 minutes. '
+                                'Authentic passage question groups stay together.\n\n'
+                                'In Listening, each recording plays twice, with a beep between listens. Answer every question, then submit. '
+                                'You cannot return to a submitted passage. Results appear at the end.')
+                    begin = gr.Button('Begin test', variant='primary')
+                with gr.Column(visible=False, elem_classes=['demo-test']) as test:
+                    gr.HTML('<div class="demo-test-title">Language comprehension · Practice assessment</div>')
+                    with gr.Row(elem_classes=['demo-panels']):
+                        with gr.Column(scale=1, min_width=0, elem_classes=['demo-pane', 'demo-source'], elem_id='demo-source-pane'):
+                            orientation = gr.Markdown(visible=False)
+                            passage = gr.Markdown(visible=False, elem_classes=['passage-card'])
+                            audio = gr.HTML(visible=False, js_on_load=AUDIO_JS, elem_id='demo-audio-player')
+                            gr.HTML('<div class="demo-end-marker">End of passage</div>')
+                        with gr.Column(scale=1, min_width=0, elem_classes=['demo-pane', 'demo-questions'], elem_id='demo-question-pane'):
+                            gr.Markdown('### Questions')
+                            question_outputs, answers = [], []
+                            for i in range(cb.MAX_SLOTS):
+                                question_outputs.append(gr.Markdown(visible=False))
+                                answer = answer_radio(visible=False, label=f'Question {i+1}')
+                                question_outputs.append(answer)
+                                answers.append(answer)
+                            gr.HTML('<div class="demo-end-marker">End of questions for this passage</div>')
+                    with gr.Row(elem_classes=['demo-status-bar']):
+                        status = gr.Markdown(visible=False)
+                        timer = gr.HTML(visible=False, js_on_load=TIMER_JS, elem_id='demo-section-timer')
+                        submit = gr.Button('Submit answers', variant='primary', visible=False)
             event = gr.Textbox(elem_id='demo-audio-event', elem_classes=['event-bridge'])
             confirm_audio = gr.Button('Audio event', elem_id='demo-audio-confirm', elem_classes=['event-bridge'])
             expired = gr.Button('Timer event', elem_id='timer-expired-trigger', elem_classes=['event-bridge'])
             outputs = [state, bundle, nonce, status, timer, orientation, passage, audio,
                        *question_outputs, test, submit, report, setup, begin]
             common = dict(show_progress='minimal', concurrency_id='demo-events', concurrency_limit=1)
-            app.load(restore_demo, outputs=outputs, **common)
+            views = [menu, assessment_view, teacher_view]
+            test_choice.click(lambda: menu_view('test'), outputs=views, **common)
+            teacher_choice.click(lambda: menu_view('teacher'), outputs=views, **common)
+            test_back.click(lambda: menu_view('menu'), outputs=views, **common)
+            if teacher_audio is not None:
+                teacher_back.click(lambda: [*menu_view('menu'), gr.update(value=None, visible=False)],
+                                   outputs=[*views, teacher_audio], **common)
+            else:
+                teacher_back.click(lambda: menu_view('menu'), outputs=views, **common)
+
+            def restore_with_view(request: gr.Request):
+                result = restore_demo(request)
+                restored = bool(request.query_params.get('resume'))
+                return [*result, *menu_view('test' if restored else 'menu')]
+            app.load(restore_with_view, outputs=[*outputs, *views], **common)
             def remember(result, seen=()):
                 families = set(seen or [])
                 if result[0]:

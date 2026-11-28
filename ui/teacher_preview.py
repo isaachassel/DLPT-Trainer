@@ -1,11 +1,12 @@
-"""Public teacher accordion, with no approval or write controls."""
+"""Public teacher view, with no approval or write controls."""
 import gradio as gr
 from core.teacher_preview import load_catalog, select_review
 
 
 def build_teacher_preview(exposure):
     catalog = load_catalog()
-    with gr.Accordion('Teacher preview · reading and listening materials',open=False):
+    with gr.Column():
+        gr.Markdown('## Teacher preview')
         gr.Markdown('Review authentic Russian passages, recordings, transcripts, answer keys and source credits. '
                     '**Drafts for material development—not yet approved for scored assessments.** '
                     'This preview is public; it does not require an account.')
@@ -36,3 +37,5 @@ def build_teacher_preview(exposure):
 
         open_button.click(show,[chooser,exposure],[review,audio,exposure],
                           api_visibility='private',concurrency_id='teacher-preview',concurrency_limit=1)
+
+    return audio

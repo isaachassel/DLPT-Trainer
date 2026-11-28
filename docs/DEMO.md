@@ -2,9 +2,10 @@
 
 ## November 27: public teacher preview
 
-The hosted app now includes a public accordion for the six authentic Russian
+The hosted app now includes a separate teacher view for the six authentic Russian
 reading drafts and six listening drafts, including keys, transcripts, recordings
-and source credits. These remain separate from scored assessments. See
+and source credits. A main menu opens either Language test or Teacher preview,
+hiding the other activity. Drafts remain separate from scored assessments. See
 [teacher preview workflow and release notes](TEACHER_PREVIEW.md).
 
 ## November 7: stable branch consolidation
