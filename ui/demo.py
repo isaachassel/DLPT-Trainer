@@ -12,6 +12,7 @@ from core.demo_hosting import is_hosted_demo
 from core.session import mark_listening_play
 from ui import callbacks as cb
 from ui.components import answer_radio
+from ui.teacher_preview import build_teacher_preview
 from ui.layout import CUSTOM_CSS as BASE_CSS
 
 CUSTOM_CSS = BASE_CSS + """
@@ -55,6 +56,10 @@ CUSTOM_CSS = BASE_CSS + """
 .demo-result summary {cursor: pointer; font-weight: 600;}
 .demo-result h4 {margin-top: 18px; font-weight: 600;}
 .demo-result-note {font-size: .9rem; color: var(--body-text-color-subdued);}
+.teacher-review-content {line-height:1.65; overflow-wrap:anywhere;}
+.teacher-review-content h2,.teacher-review-content h3,.teacher-review-content h4 {margin:20px 0 10px; font-weight:700;}
+.teacher-review-content p,.teacher-review-content ul {margin:12px 0;}
+.teacher-review-content a {text-decoration:underline;}
 """
 AUDIO_JS = Path(__file__).with_name('demo_audio.js').read_text(encoding='utf-8')
 TIMER_JS = r"""
@@ -241,6 +246,7 @@ def build_app():
             # best-effort same-browser exposure memory, not an account system.
             exposure = gr.BrowserState([], storage_key='dlpt-passage-families-v1',
                                        secret='public-passage-family-exposure-v1')
+            build_teacher_preview(exposure)
             with gr.Column(elem_classes=['demo-setup']) as setup:
                 language = gr.Radio(['Russian', 'Chinese'], value='Russian', label='Choose your language')
                 skill = gr.Radio(['Reading', 'Listening'], value='Reading', label='Choose your test')
@@ -284,11 +290,14 @@ def build_app():
                        *question_outputs, test, submit, report, setup, begin]
             common = dict(show_progress='minimal', concurrency_id='demo-events', concurrency_limit=1)
             app.load(restore_demo, outputs=outputs, **common)
-            def remember(result):
-                return [*result, result[0].seen_family_ids if result[0] else gr.skip()]
+            def remember(result, seen=()):
+                families = set(seen or [])
+                if result[0]:
+                    families.update(result[0].seen_family_ids)
+                return [*result, sorted(families)]
             begin.click(lambda *args: remember(start_demo(*args)), [language, skill, starting_level, exposure],
                         [*outputs, exposure], trigger_mode='once', **common)
-            submit.click(lambda *args: remember(submit_demo(*args)), [state, bundle, nonce, *answers],
+            submit.click(lambda *args: remember(submit_demo(*args[:-1]), args[-1]), [state, bundle, nonce, *answers, exposure],
                          [*outputs, exposure], trigger_mode='once', **common)
             confirm_audio.click(audio_event, [state, event], [state, submit, status],
                                 js="(s,e) => [s, document.querySelector('#demo-audio-event textarea, #demo-audio-event input').value]",

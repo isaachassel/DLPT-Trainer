@@ -17,3 +17,4 @@ storage/item_bank/*.jsonl
 storage/item_bank/*.json
 storage/vocabulary/
 storage/study/
+data/teacher_preview/

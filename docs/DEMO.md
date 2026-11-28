@@ -1,5 +1,12 @@
 # Demo branch
 
+## November 27: public teacher preview
+
+The hosted app now includes a public accordion for the six authentic Russian
+reading drafts and six listening drafts, including keys, transcripts, recordings
+and source credits. These remain separate from scored assessments. See
+[teacher preview workflow and release notes](TEACHER_PREVIEW.md).
+
 ## November 7: stable branch consolidation
 
 `main` now preserves the completed demo source. The former

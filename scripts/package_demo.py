@@ -71,6 +71,9 @@ def package_files(root: Path = ROOT) -> list[Path]:
             paths.append(asset)
     paths += [root / "data/assessment/bank.json", root / "data/assessment/audio/NOTICE.md",
               root / "data/assessment/audio_license_audit.json"]
+    # Explicit public-review snapshot: drafts never enter the assessment manifest.
+    from scripts.prepare_teacher_preview import prepare
+    paths.extend(prepare(root))
     # Refuse symlinks/junction escapes, including those at an ancestor directory.
     for path in paths:
         if not path.is_file() or not path.resolve().is_relative_to(root.resolve()):
@@ -101,6 +104,11 @@ are required. The bank supports reviewed synthetic recordings and licensed authe
 Choose Preparation (start at Level 1+) or Advanced practice (start at Level 2).
 Both adapt up or down and use the same initial ability estimate; your answers
 determine the practice result.
+
+Open **Teacher preview** to review six authentic Russian reading passages and
+six listening excerpts, with transcripts, answer keys, explanations and source
+credits. These public material-development drafts remain separate from the
+approved assessment bank. Viewing a draft does not approve it for testing.
 
 Synthetic recordings must pass the paid-plan, generally-available-model release
 checks. Their provenance is retained in the bank and `data/assessment/audio/NOTICE.md`.
@@ -142,8 +150,11 @@ def build_package(root: Path = ROOT) -> Path:
         from core.source_credits import credits_html, source_snapshot
         credits = {i.id: source_snapshot(i.passage) for i in read_package(root / 'data/assessment/bank.json').items
                    if i.review.status == 'approved' and i.passage.source_type != 'synthetic'}
+        from core.teacher_preview import load_catalog
+        teacher_credits = {i.id: source_snapshot(i.passage) for i in load_catalog(root).values()}
         notice = ('<!doctype html><html lang="en"><meta charset="utf-8"><title>Source credits</title><body>' +
-                  (credits_html(credits) or '<p>No authentic excerpts in this deployment.</p>') + '</body></html>').encode('utf-8')
+                  (credits_html(credits) or '<p>No authentic excerpts in the scored assessment bank.</p>') +
+                  '<h1>Public teacher-review drafts</h1>' + credits_html(teacher_credits) + '</body></html>').encode('utf-8')
         bundle.writestr('SOURCE_CREDITS.html', notice)
         manifest.append({'path': 'SOURCE_CREDITS.html', 'bytes': len(notice), 'sha256': hashlib.sha256(notice).hexdigest()})
     (output / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")

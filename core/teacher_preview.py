@@ -1,0 +1,72 @@
+"""Read-only public instructor review, separate from the scored preset bank."""
+from html import escape
+from pathlib import Path
+
+from .preset_bank import ROOT, local_asset, read_package, validate_item
+from .source_credits import credits_html, source_snapshot
+
+REVIEW_DIR = Path('data/teacher_preview')
+CATALOG = REVIEW_DIR / 'catalog.json'
+SOURCE_PACKS = ('ru-authentic-reading-pilot-01', 'ru-authentic-listening-pilot-01')
+
+
+def load_catalog(root=ROOT):
+    path = root / CATALOG
+    if not path.is_file():
+        return {}
+    package = read_package(path)
+    for item in package.items:
+        validate_item(item, path.parent)
+    return {item.id: item for item in package.items}
+
+
+def review_html(item):
+    p = item.passage
+    status = 'Teacher-review draft' if item.review.status == 'draft' else item.review.status.title()
+    record = item.authoring_record
+    rows = [f'<h2>{escape(p.skill.title())} passage · {escape(status)}</h2>',
+            '<p>Public materials-development preview. Answers are shown for review. '
+            'Viewing this does not approve the passage or change the assessment bank.</p>',
+            f'<p><strong>Suggested instructional level:</strong> ILR {escape(p.target_ilr)} '
+            '(uncalibrated; not a validated test rating).</p>',
+            f'<p><strong>Context:</strong> {escape(p.orientation_en)}</p>',
+            '<h3>' + ('Published transcript' if p.skill == 'listening' else 'Reading passage') + '</h3>',
+            '<div lang="ru" style="white-space:pre-wrap;line-height:1.8">' + escape(p.passage_ru) + '</div>',
+            '<h3>Questions and answer key</h3>']
+    for n, q in enumerate(item.questions, 1):
+        original = record.get('questions', [])[n-1] if record.get('questions') else {}
+        rows.append(f'<h4>{n}. {escape(q.stem_en)}</h4><ul>')
+        rows.extend(f'<li>{key}. {escape(choice)}</li>' for key,choice in q.choices.items())
+        rows += ['</ul>',f'<p><strong>Answer: {q.correct_key}.</strong> {escape(q.rationale_en)}</p>']
+        evidence = original.get('evidence') or [{'quote_ru': q.evidence_ru}]
+        for e in evidence:
+            location = ' · '.join(str(e[k]) for k in ('paragraph_id','caption_id','timing') if e.get(k))
+            rows.append(f'<p><strong>Evidence {escape(location)}:</strong> {escape(e["quote_ru"])}</p>')
+        rationales = original.get('option_rationales') or {o['id']:o['rationale_en'] for o in original.get('options',[])}
+        if rationales:
+            rows.append('<details><summary>Distractor reasoning</summary>')
+            rows.extend(f'<p>{escape(k)}: {escape(v)}</p>' for k,v in rationales.items())
+            rows.append('</details>')
+    if record.get('captions'):
+        rows.append('<details><summary>Published caption timings</summary>')
+        rows.extend(f'<p>{escape(c["timing"])} · {escape(c["text"])}</p>' for c in record['captions'])
+        rows.append('<p>Caption accuracy and alignment require teacher audition; playback uses the actual recording end.</p></details>')
+    rows.append('<h3>Teacher review checklist</h3><p>Check source authenticity and reuse rights, '
+                'language and level, unique best answers, plausible distractors, and exact evidence. '
+                'For listening, also audition the recording at normal speed and check caption accuracy, '
+                'clarity, pace, speakers and background sound.</p>')
+    for key in ('difficulty_rationale','auditory_review_focus'):
+        if p.provenance.get(key):
+            rows.append(f'<p>{escape(p.provenance[key])}</p>')
+    rows += [f'<p><strong>Item reference:</strong> {escape(item.id)} · version {item.content_version}. '
+             'Send review notes and corrections to the project owner, citing this reference. '
+             'This page does not collect or save reviews.</p>', credits_html({item.id:source_snapshot(p)})]
+    return ''.join(rows)
+
+
+def select_review(item_id, catalog, root=ROOT):
+    if item_id not in catalog:
+        raise ValueError('Choose an available teacher-preview passage.')
+    item = catalog[item_id]
+    audio = str(local_asset(root / REVIEW_DIR,item.audio.path)) if item.audio else None
+    return review_html(item), audio, item.passage.family_id
