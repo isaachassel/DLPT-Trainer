@@ -47,7 +47,7 @@ def test_deployment_allowlist_excludes_private_local_data():
     names = {p.relative_to(ROOT).as_posix() for p in package_files()}
     assert {'app.py', 'core/demo_reporting.py', 'ui/demo_audio.js', 'data/assessment/bank.json'} <= names
     assert len([n for n in names if n.startswith('data/assessment/') and n.endswith('.mp3')]) == 38
-    assert len([n for n in names if n.startswith('data/teacher_preview/') and n.endswith('.mp3')]) == 6
+    assert len([n for n in names if n.startswith('data/teacher_preview/') and n.endswith('.mp3')]) == 12
     assert not any(n.startswith(('storage/', '.git/', '.venv/', 'tests/', 'data/pilots/')) for n in names)
     assert not any('.env' in n or '__pycache__' in n or n.endswith('.pyc') for n in names)
 

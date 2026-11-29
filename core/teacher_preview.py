@@ -7,7 +7,36 @@ from .source_credits import credits_html, source_snapshot
 
 REVIEW_DIR = Path('data/teacher_preview')
 CATALOG = REVIEW_DIR / 'catalog.json'
-SOURCE_PACKS = ('ru-authentic-reading-pilot-01', 'ru-authentic-listening-pilot-01')
+SOURCE_PACKS = ('ru-authentic-reading-pilot-01', 'ru-authentic-listening-pilot-01', 'chinese-authentic-pilot-01')
+
+
+def passage_html(item):
+    """Keep source wording, including the school's four-column source table."""
+    r = item.authoring_record
+    if item.passage.language != 'zh-CN':
+        return '<div lang="ru" style="white-space:pre-wrap;line-height:1.8">'+escape(item.passage.passage_ru)+'</div>'
+    def paragraphs_html(paragraphs):
+        parts=[]
+        for index,text in enumerate(paragraphs):
+            if item.id == 'zh-r-schools' and index == 1:
+                # The supplied interchange uses literal \\n between table rows.
+                rows=[line.split('|') for line in text.replace('\\n','\n').splitlines()]
+                if not rows or any(len(row)!=4 for row in rows):
+                    raise ValueError('School table requires four columns')
+                parts.append('<div style="overflow-x:auto"><table><caption>School return dates · source excerpt</caption><thead><tr>')
+                parts.extend('<th scope="col">'+escape(cell.strip())+'</th>' for cell in rows[0])
+                parts.append('</tr></thead><tbody>')
+                for row in rows[1:]:
+                    parts.append('<tr>'+''.join('<td>'+escape(cell.strip())+'</td>' for cell in row)+'</tr>')
+                parts.append('</tbody></table></div>')
+            else:
+                parts.append('<p style="white-space:pre-wrap;line-height:1.8">'+escape(text)+'</p>')
+        return ''.join(parts)
+    if item.passage.skill == 'reading':
+        body='<div lang="zh-Hans">'+paragraphs_html([p['text_zh'] for p in r['passage']['paragraphs']])+'</div>'
+        body+='<details><summary>Original-script source text</summary><div lang="zh">'+paragraphs_html(r['passage']['original_paragraphs'])+'</div></details>'
+        return body
+    return '<div lang="zh-Hans" style="white-space:pre-wrap;line-height:1.8">'+escape(item.passage.passage_ru)+'</div>'
 
 
 def load_catalog(root=ROOT):
@@ -31,7 +60,7 @@ def review_html(item):
             '(uncalibrated; not a validated test rating).</p>',
             f'<p><strong>Context:</strong> {escape(p.orientation_en)}</p>',
             '<h3>' + ('Published transcript' if p.skill == 'listening' else 'Reading passage') + '</h3>',
-            '<div lang="ru" style="white-space:pre-wrap;line-height:1.8">' + escape(p.passage_ru) + '</div>',
+            passage_html(item),
             '<h3>Questions and answer key</h3>']
     for n, q in enumerate(item.questions, 1):
         original = record.get('questions', [])[n-1] if record.get('questions') else {}
@@ -40,8 +69,10 @@ def review_html(item):
         rows += ['</ul>',f'<p><strong>Answer: {q.correct_key}.</strong> {escape(q.rationale_en)}</p>']
         evidence = original.get('evidence') or [{'quote_ru': q.evidence_ru}]
         for e in evidence:
-            location = ' · '.join(str(e[k]) for k in ('paragraph_id','caption_id','timing') if e.get(k))
-            rows.append(f'<p><strong>Evidence {escape(location)}:</strong> {escape(e["quote_ru"])}</p>')
+            location = ' · '.join(str(e[k]) for k in ('paragraph_id','caption_id','cue_id','timing') if e.get(k))
+            if 'clip_start_seconds' in e:
+                location += f" · {e['clip_start_seconds']:.3f}–{e['clip_end_seconds']:.3f} s in this clip"
+            rows.append(f'<p><strong>Evidence {escape(location)}:</strong> {escape(e.get("quote_zh", e.get("quote_ru", "")))}</p>')
         rationales = original.get('option_rationales') or {o['id']:o['rationale_en'] for o in original.get('options',[])}
         if rationales:
             rows.append('<details><summary>Distractor reasoning</summary>')
@@ -51,11 +82,18 @@ def review_html(item):
         rows.append('<details><summary>Published caption timings</summary>')
         rows.extend(f'<p>{escape(c["timing"])} · {escape(c["text"])}</p>' for c in record['captions'])
         rows.append('<p>Caption accuracy and alignment require teacher audition; playback uses the actual recording end.</p></details>')
+    if isinstance(record.get('transcript'), dict) and record['transcript'].get('cues'):
+        rows.append('<details><summary>Transcript cue times · relative to this clip</summary>')
+        for c in record['transcript']['cues']:
+            rows.append(f'<p>{escape(c["id"])} · {c["start_seconds"]:.3f}–{c["end_seconds"]:.3f} s · {escape(c["text_zh"])}</p>')
+        rows.append('</details>')
+        rows.append('<p>Use the recording timeline to revisit the evidence times. These are clip-relative times; '
+                    'the original recording offset has already been removed. Listening difficulty has not been rated by ear.</p>')
     rows.append('<h3>Teacher review checklist</h3><p>Check source authenticity and reuse rights, '
                 'language and level, unique best answers, plausible distractors, and exact evidence. '
                 'For listening, also audition the recording at normal speed and check caption accuracy, '
                 'clarity, pace, speakers and background sound.</p>')
-    for key in ('difficulty_rationale','auditory_review_focus'):
+    for key in ('difficulty_rationale','auditory_review_focus','teacher_notes'):
         if p.provenance.get(key):
             rows.append(f'<p>{escape(p.provenance[key])}</p>')
     rows += [f'<p><strong>Item reference:</strong> {escape(item.id)} · version {item.content_version}. '

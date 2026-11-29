@@ -1,0 +1,60 @@
+{
+  "checked_date": "2026-11-28",
+  "results": [
+    {
+      "id": "zh-r-conference",
+      "url": "https://zh.wikinews.org/wiki/2020\u5e74\u7ef4\u57fa\u5a92\u4f53\u56fd\u9645\u4f1a\u8bae\u5c06\u63a8\u8fdf",
+      "error": "HTTPStatusError"
+    },
+    {
+      "id": "zh-r-tram",
+      "url": "https://zh.wikinews.org/wiki/\u4e09\u4e9e\u6709\u8ecc\u96fb\u8eca\u958b\u901a\u8f09\u5ba2\u904b\u71df",
+      "error": "HTTPStatusError"
+    },
+    {
+      "id": "zh-r-flowers",
+      "url": "https://zh.wikinews.org/wiki/2009\u5e74\u9999\u6e2f\u82b1\u5349\u5c55\u89bd_53\u842c8\u5343\u4eba\u6b21\u5165\u5834\u53c3\u89c0",
+      "error": "HTTPStatusError"
+    },
+    {
+      "id": "zh-r-rail",
+      "url": "https://zh.wikinews.org/wiki/JR\u4e1c\u65e5\u672c\u4e00\u5217\u8f66\u5f00\u7740\u95e8\u53d1\u8f66",
+      "error": "HTTPStatusError"
+    },
+    {
+      "id": "zh-r-lg",
+      "url": "https://zh.wikinews.org/wiki/LG\u5ba3\u4f48\u9000\u51fa\u667a\u80fd\u624b\u6a5f\u5e02\u5834_\u4e03\u6708\u5e95\u505c\u7522",
+      "error": "HTTPStatusError"
+    },
+    {
+      "id": "zh-r-schools",
+      "url": "https://zh.wikinews.org/wiki/31\u7701\u533a\u5e02\u660e\u786e\u8fd4\u6821\u65f6\u95f4_\u90e8\u5206\u5730\u533a\u516c\u5e03\u6691\u5047\u65f6\u95f4",
+      "error": "HTTPStatusError"
+    },
+    {
+      "source": "Multi-CAST v2211 transcript",
+      "url": "https://raw.githubusercontent.com/Multi-CAST/mcmandarin/v2211/cldf/utterances.csv",
+      "sha256": "ef851db86bb5ab37b063693af50a09ec462b5dd3968cf6815240097663c77772",
+      "rows": 851
+    }
+  ],
+  "license_evidence": "https://zenodo.org/records/14859162 lists CC BY 4.0 and Maria Vollmer, v2211.",
+  "limitations": "No independent auditory or pedagogical approval; source table cells are checked individually.",
+  "corpus_cue_verification": {
+    "matched": 138,
+    "mismatches": [],
+    "source_time_units": "milliseconds, converted to seconds for comparison"
+  },
+  "reading_web_review": {
+    "method": "Primary pages opened with web reader after direct HTTP client requests were rejected. Checked article bodies, school table, source revisions and licensing notices. No independent rights-chain audit.",
+    "ids": [
+      "zh-r-conference",
+      "zh-r-tram",
+      "zh-r-flowers",
+      "zh-r-rail",
+      "zh-r-lg",
+      "zh-r-schools"
+    ],
+    "school_table": "Two selected Shanxi rows and all three qualifiers present on source page."
+  }
+}

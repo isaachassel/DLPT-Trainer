@@ -58,3 +58,6 @@ tests/fixtures/legacy/audio/*.mp3 filter=lfs diff=lfs merge=lfs -text
 data/content_packs/**/versions/*/reading_bank.json -text
 data/content_packs/**/versions/*/listening_review.* -text
 data/content_packs/**/audio/*.mp3 filter=lfs diff=lfs merge=lfs -text
+data/content_packs/chinese-authentic-pilot-01/versions/v1/* -text
+data/content_packs/chinese-authentic-pilot-01/versions/v1/sources/* -text
+data/content_packs/chinese-authentic-pilot-01/transcripts/* -text

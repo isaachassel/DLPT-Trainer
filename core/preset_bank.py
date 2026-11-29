@@ -175,7 +175,7 @@ class PresetBank(ItemBank):
             self.load_warnings.append("Preset manifest is missing or invalid. Run the local curator validate command.")
             package = ContentPackage()
         for item in package.items:
-            if item.review.status != "approved":
+            if item.review.status != "approved" or item.passage.provenance.get('diagnostic_eligible') == 'false':
                 self.pending_count += 1
                 continue
             try:

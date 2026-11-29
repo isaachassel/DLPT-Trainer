@@ -19,9 +19,9 @@ def catalog():
 
 
 def test_complete_public_catalog_does_not_change_scored_bank(catalog):
-    assert len(catalog) == 12
-    assert sum(i.passage.skill == 'reading' for i in catalog.values()) == 6
-    assert sum(len(i.questions) for i in catalog.values()) == 35
+    assert len(catalog) == 24
+    assert sum(i.passage.skill == 'reading' for i in catalog.values()) == 12
+    assert sum(len(i.questions) for i in catalog.values()) == 70
     assert {i.review.status for i in catalog.values()} == {'draft'}
     active = read_package(MANIFEST).items
     assert len(active) == 66
@@ -41,8 +41,11 @@ def test_every_review_renders_answers_evidence_and_licensed_audio(catalog):
         if item.audio:
             from pathlib import Path
             assert hashlib.sha256(Path(audio).read_bytes()).hexdigest() == item.audio_sha256
-            assert 'creativecommons.org/licenses/by/3.0/' in html
-            assert 'creativecommons.org/licenses/by-sa/4.0/' in html
+            if item.passage.language == 'ru':
+                assert 'creativecommons.org/licenses/by/3.0/' in html
+                assert 'creativecommons.org/licenses/by-sa/4.0/' in html
+            else:
+                assert 'creativecommons.org/licenses/by/4.0/' in html
         else:
             assert audio is None
             assert 'Source' in html or 'source' in html
@@ -72,7 +75,7 @@ def test_deployment_separates_public_reviews_from_assessment(catalog):
     with zipfile.ZipFile(build_package()) as bundle:
         names = bundle.namelist()
         assert CATALOG.as_posix() in names
-        assert len([n for n in names if n.startswith(f'{REVIEW_DIR.as_posix()}/audio/')]) == 6
+        assert len([n for n in names if n.startswith(f'{REVIEW_DIR.as_posix()}/audio/')]) == 12
         assert not any(n.startswith(('storage/', 'data/content_packs/', '.env')) for n in names)
         bank = json.loads(bundle.read('data/assessment/bank.json'))
         assert len(bank['items']) == 66

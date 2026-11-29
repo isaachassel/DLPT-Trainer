@@ -45,7 +45,9 @@ def credits_html(credits):
                         '. The joined caption transcript remains under this license.</p>')
         else:
             rows.append('<p>License: ' + _link(credit.get("license", "See source"), credit.get("source_license_url", "")) + '</p>')
-        for key in ("selection", "modifications", "source_modifications", "authenticity_notes", "source_archive_notice"):
+        if credit.get('source_history_url'):
+            rows.append('<p>'+_link('Source contributor history',credit['source_history_url'])+'</p>')
+        for key in ("attribution", "selection", "modifications", "source_modifications", "authenticity_notes", "source_archive_notice"):
             if credit.get(key):
                 rows.append(f'<p>{escape(credit[key])}</p>')
         if credit.get("source_license_basis"):

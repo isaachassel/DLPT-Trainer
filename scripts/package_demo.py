@@ -105,8 +105,8 @@ Choose Preparation (start at Level 1+) or Advanced practice (start at Level 2).
 Both adapt up or down and use the same initial ability estimate; your answers
 determine the practice result.
 
-Open **Teacher preview** to review six authentic Russian reading passages and
-six listening excerpts, with transcripts, answer keys, explanations and source
+Open **Teacher preview**, then choose Russian or Chinese. Each language has six
+authentic reading passages and six listening excerpts, with transcripts, answer keys, explanations and source
 credits. These public material-development drafts remain separate from the
 approved assessment bank. Viewing a draft does not approve it for testing.
 

@@ -1,0 +1,14 @@
+{
+  "zip_sha256": "dc00a3eafdbd3a291900679bef92ef7920bf5a287a1ad6698a62fa6ca8b2957f",
+  "decoded_durations": {
+    "zh-l-mulan-family": 97.858,
+    "zh-l-mulan-argument": 49.595,
+    "zh-l-jigong-parents": 49.897,
+    "zh-l-jigong-temple": 62.82,
+    "zh-l-liangzhu-friendship": 59.768,
+    "zh-l-liangzhu-marriage": 102.855
+  },
+  "records": 12,
+  "questions": 35,
+  "human_audio_review": false
+}

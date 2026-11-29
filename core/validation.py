@@ -332,6 +332,11 @@ def validate_passage(passage: PassageItem, questions: list[QuestionItem]) -> Val
     reading_limit_ok = passage.skill != "reading" or exact_word_count <= reading_limit
     listening_limit_ok = passage.skill != "listening" or exact_word_count <= listening_limit
     target_ratio_ok = target_language_ratio(passage.passage_ru, passage.language) >= 0.65
+    authentic = passage.source_type == 'authentic/open-licensed'
+    table_rows = [row for row in passage.passage_ru.replace('\\n','\n').splitlines() if '|' in row]
+    source_table = (authentic and passage.skill == 'reading' and
+                    passage.provenance.get('content_format') == 'four-column-source-table' and
+                    bool(table_rows) and all(len(row.split('|')) == 4 for row in table_rows))
 
     checks = {
         "passage_present": bool(passage.passage_ru.strip()),
@@ -351,9 +356,11 @@ def validate_passage(passage: PassageItem, questions: list[QuestionItem]) -> Val
         "all_questions_link_to_passage": all(question.passage_id == passage.id for question in questions),
         "bundle_size_valid": (1 <= len(questions) <= 5) if passage.skill == "reading" else (1 <= len(questions) <= 3),
         "passage_operational_status": passage.status == "active" and passage.validation_status == "accepted",
-        "not_padded_repetition": len(sentence_norms) < 2 or len(sentence_norms) == len(set(sentence_norms)),
-        "no_repeated_long_ngram": not _has_repeated_ngram(passage.passage_ru),
-        "no_markup_artifacts": re.search(r"[<>{}\[\]|]", passage.passage_ru) is None,
+        # Generated padding rules cannot rewrite authentic repetitions/disfluencies.
+        # Teacher review, source provenance and exact-text hashes remain required.
+        "not_padded_repetition": authentic or len(sentence_norms) < 2 or len(sentence_norms) == len(set(sentence_norms)),
+        "no_repeated_long_ngram": authentic or not _has_repeated_ngram(passage.passage_ru),
+        "no_markup_artifacts": re.search(r"[<>{}\[\]]" if source_table else r"[<>{}\[\]|]", passage.passage_ru) is None,
         "unique_question_stems": len(question_stems) == len(set(question_stems)),
     }
     failures = [name for name, passed in checks.items() if not passed]

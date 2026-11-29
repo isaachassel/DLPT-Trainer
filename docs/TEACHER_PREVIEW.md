@@ -5,10 +5,14 @@ Implementation branch: `codex/teacher-preview`, based on the completed authentic
 reading/listening imports. This release adds public material review; it does not
 approve drafts for scoring or change the existing 66-item assessment bank.
 
+November 28: the language selector now offers Russian and Chinese, with 12 drafts
+per language (24 passages, 70 questions total). See
+[Chinese import, sources and review workflow](CHINESE_AUTHENTIC_PILOT.md).
+
 ## Teacher workflow
 
 1. Open the website and choose **Teacher preview** from the main menu.
-2. Choose a reading or listening passage, then click **Open teacher preview**.
+2. Choose Russian or Chinese, choose a reading or listening passage, then click **Open teacher preview**.
 3. Review the passage/transcript, suggested instructional level, questions,
    correct answers, evidence and distractor reasoning. Listening recordings can
    be replayed freely. Source links and separate audio/caption licenses appear

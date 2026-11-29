@@ -23,8 +23,11 @@ def prepare(root=ROOT):
                 raise ValueError('Only the selected authentic review packs can be published for teachers')
             item=original.model_copy(deep=True)
             if item.audio:
+                chinese = name == 'chinese-authentic-pilot-01'
+                audio_license = 'CC BY 4.0' if chinese else 'CC BY 3.0'
+                caption_license = 'CC BY 4.0' if chinese else 'CC BY-SA 4.0'
                 if (item.audio.synthetic_tts or item.audio.source_type != 'authentic/open-licensed' or
-                    item.audio.license != 'CC BY 3.0' or item.passage.provenance.get('caption_license') != 'CC BY-SA 4.0'):
+                    item.audio.license != audio_license or item.passage.provenance.get('caption_license') != caption_license):
                     raise ValueError('Teacher preview audio requires the separate authentic-source licenses')
                 asset=local_asset(source.parent,item.audio.path)
                 item.audio.path=f'audio/{item.audio_sha256}.mp3'
