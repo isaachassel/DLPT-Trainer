@@ -29,31 +29,32 @@ def build_teacher_preview(exposure):
             return
         language = gr.Radio(list(LANGUAGES), value='Russian', label='Choose review language')
         choices = review_choices(catalog, 'Russian')
-        chooser = gr.Dropdown(choices,label='Choose a passage to review',value=choices[0][1])
-        open_button = gr.Button('Open teacher preview')
+        chooser = gr.Dropdown(choices, label='Choose a passage to review', value=None)
         audio = gr.Audio(label='Original recording · replay as needed',visible=False,type='filepath',interactive=False)
         review = gr.HTML(visible=False,elem_classes=['teacher-review-content'])
 
         def show(item_id, seen, selected_language):
+            # This only records public family IDs, never identity or answers.
+            families={s for s in (seen or []) if isinstance(s,str) and len(s)<=100}
+            if item_id is None:
+                return gr.update(value='',visible=False),gr.update(value=None,visible=False),sorted(families)
             try:
                 if item_id not in {item_id for _,item_id in review_choices(catalog, selected_language)}:
                     raise ValueError('Choose a passage in the selected review language.')
                 content,path,family=select_review(item_id,catalog)
             except ValueError as exc:
                 raise gr.Error(str(exc)) from exc
-            # This only records public family IDs, never identity or answers.
-            families={s for s in (seen or []) if isinstance(s,str) and len(s)<=100}
             if family:
                 families.add(family)
             return gr.update(value=content,visible=True),gr.update(value=path,visible=bool(path)),sorted(families)
 
         def change_language(selected):
             choices = review_choices(catalog, selected)
-            return (gr.update(choices=choices, value=choices[0][1] if choices else None),
+            return (gr.update(choices=choices, value=None),
                     gr.update(value='', visible=False), gr.update(value=None, visible=False))
 
         events = dict(api_visibility='private', concurrency_id='demo-events', concurrency_limit=1)
         language.change(change_language, language, [chooser, review, audio], **events)
-        open_button.click(show,[chooser,exposure,language],[review,audio,exposure], **events)
+        chooser.input(show,[chooser,exposure,language],[review,audio,exposure], **events)
 
     return audio

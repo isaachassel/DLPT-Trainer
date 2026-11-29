@@ -9,10 +9,18 @@ November 28: the language selector now offers Russian and Chinese, with 12 draft
 per language (24 passages, 70 questions total). See
 [Chinese import, sources and review workflow](CHINESE_AUTHENTIC_PILOT.md).
 
+Automatic-selection follow-up: selecting a dropdown item now opens its review
+without an extra button. An empty selection and language changes clear the old
+review and recording; the dropdown starts empty to make the first choice explicit.
+Hugging Face release `8aa65d852f880df4f007b644499fb1bbcd890b6e`, archive SHA-256
+`0b94a9894b441c62e29c021d76552814f0b4ff42f212c0d2e9449aa464f7a327`.
+All 11 teacher-preview and hosting regression checks passed; local browser checks
+confirmed automatic Russian reading and Chinese listening selection.
+
 ## Teacher workflow
 
 1. Open the website and choose **Teacher preview** from the main menu.
-2. Choose Russian or Chinese, choose a reading or listening passage, then click **Open teacher preview**.
+2. Choose Russian or Chinese, then choose a reading or listening passage. It opens automatically; there is no separate Open button. Switching languages clears the previous passage and recording so you can choose from the new list.
 3. Review the passage/transcript, suggested instructional level, questions,
    correct answers, evidence and distractor reasoning. Listening recordings can
    be replayed freely. Source links and separate audio/caption licenses appear
