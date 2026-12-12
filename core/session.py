@@ -17,6 +17,7 @@ from .constants import ILR_THETA, SIMULATION_MIN_QUESTIONS
 from .item_bank import ItemBank, shuffled_bundle
 from .models import PassageItem, QuestionItem, ResponseRecord, SessionState, UserHistory
 from . import assessment
+from .remediation import performance_dimensions
 
 
 class SessionFlowError(RuntimeError):
@@ -179,6 +180,8 @@ def select_next_bundle(state: SessionState, bank: ItemBank, history: UserHistory
         allowed_ilr_bands=allowed_bands,
         routing_band=selection_band,
         selection_seed=f"{state.session_id}:{skill}:{state.completed_count(skill)}",
+        remaining_budget_seconds=remaining_seconds(state),
+        listening_plays=2 if state.demo_mode else 1,
     )
     passage = bank.get_passage(selection.passage_id)
     questions = shuffled_bundle(bank.get_questions(passage.id), seed=f"{state.session_id}:{passage.id}")
@@ -213,6 +216,11 @@ def activate_bundle(state: SessionState, passage: PassageItem, questions: list[Q
     credit = source_snapshot(passage)
     if credit:
         state.source_credits[passage.id] = credit
+    # Server-side checkpoint only. Never render while the assessment is active.
+    state.review_snapshots[passage.id] = {
+        'passage': passage.model_dump(mode='json'),
+        'questions': [q.model_dump(mode='json') for q in questions],
+    }
     return PassageBundle(passage=passage, questions=questions)
 
 
@@ -294,6 +302,9 @@ def submit_current_bundle(
             selected_key=selected,
             correct_key=question.correct_key,
             option_id_map=question.answer_position_metadata.get("shuffle_map", {k: k for k in question.choices}),
+            option_rationales=question.option_rationales,
+            supporting_evidence=question.supporting_evidence,
+            performance_dimensions=performance_dimensions(passage, question),
             is_correct=selected == question.correct_key,
             # This is the observed latency from passage display to the learner's
             # final selection for this question. It is not an artificial equal
@@ -388,7 +399,10 @@ def update_history(history: UserHistory, state: SessionState) -> UserHistory:
     history.seen_passage_ids = sorted(set(history.seen_passage_ids) | set(state.completed_passage_ids))
     history.seen_family_ids = sorted(set(history.seen_family_ids) | set(state.seen_family_ids))
     history.seen_question_ids = sorted(set(history.seen_question_ids) | set(state.completed_question_ids))
-    history.response_records.extend(state.responses)
+    known = {(r.session_id,r.question_id) for r in history.response_records}
+    history.response_records.extend(r for r in state.responses if (r.session_id,r.question_id) not in known)
+    from .remediation import review_schedule
+    history.practice_review_schedule = review_schedule(history.response_records)
     if state.reading_ability.items_answered:
         history.reading_estimates.append(state.reading_ability.model_dump(mode="json"))
     if state.listening_ability.items_answered:

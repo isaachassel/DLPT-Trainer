@@ -11,6 +11,8 @@ from .source_credits import assessment_credits
 
 def demo_end_reason(state: SessionState, skill: str) -> str:
     reason = state.assessment_end_reasons.get(skill)
+    if reason == 'content_time_budget':
+        return 'Not enough time remained for another complete passage and its questions. Only submitted answers count.'
     if reason == "content_exhausted":
         return "The bank ran out of unused approved passages for this test."
     if reason == "time_limit" or state.status == "expired":
@@ -22,7 +24,7 @@ def demo_end_reason(state: SessionState, skill: str) -> str:
     return "The test ended before all questions were completed."
 
 
-def build_demo_report(state: SessionState) -> str:
+def build_demo_report(state: SessionState, bank=None) -> str:
     """Render escaped HTML with no results or answer leakage during an active test.
 
     A rough location is useful even when the strict stable-band rule fails. The
@@ -102,4 +104,6 @@ def build_demo_report(state: SessionState) -> str:
             lines.append('<p>No missed questions to review.</p>')
         lines.append('</section>')
         sections.append(''.join(lines))
-    return ''.join(sections) + assessment_credits(state)
+    from .passage_review import completed_review
+    from .remediation import recommendations_html
+    return ''.join(sections) + recommendations_html(state.responses) + completed_review(state, bank) + assessment_credits(state)

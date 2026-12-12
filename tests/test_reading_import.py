@@ -32,13 +32,13 @@ def test_lossless_mapping_and_draft_isolation(original):
     package = convert_reading_pack(original)
     assert len(package.items) == 6
     assert sum(len(i.questions) for i in package.items) == 18
-    assert package == read_package(PACK / 'package.json')
+    assert package == read_package(PACK / 'archive/pre-retirement-2026-12-12.json')
     for raw, item in zip(original['passages'], package.items):
         assert item.authoring_record == raw
         assert item.passage.passage_ru == raw['text']
         assert item.passage.family_id == raw['family_id']
         assert item.passage.calibrated_difficulty is None
-        assert item.review.status == 'draft'
+        assert item.review.status == 'draft'  # Original import stays reproducible after owner retirement.
         assert raw['source']['title'] not in item.passage.orientation_en
         assert all(q.calibrated_difficulty is None for q in item.questions)
     drafts = PresetBank(PACK / 'package.json').load()

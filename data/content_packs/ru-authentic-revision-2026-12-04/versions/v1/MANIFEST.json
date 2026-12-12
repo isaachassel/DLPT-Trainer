@@ -1,0 +1,346 @@
+{
+  "package_id": "ru-authentic-revision-2026-12-04",
+  "hash_algorithm": "SHA-256",
+  "files": [
+    {
+      "path": "ATTRIBUTION.md",
+      "bytes": 16830,
+      "sha256": "98d03aa8e08344096bb37f12da3111c22b971f2c6efd4bffc2e08fedf7c3224c"
+    },
+    {
+      "path": "CODEX_IMPORT.md",
+      "bytes": 4394,
+      "sha256": "02d9e0f73baeed6a989b4789da3de3b34e846a9aafb74e5e4e94f08389627a57"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6506,
+      "sha256": "4482638c2920e80784ef7634115c46773be1e3a638a976c98245e985b8d61227"
+    },
+    {
+      "path": "TEACHER_REVIEW.html",
+      "bytes": 8331503,
+      "sha256": "7da533eb0f9ed6275df30dd6e1fec2921330e60cc211c9eed872d8708c321db5"
+    },
+    {
+      "path": "TEACHER_REVIEW.md",
+      "bytes": 139952,
+      "sha256": "00348c3b1c5f3a1cef8b943bbfa1f44c1ea09ce0fb13ec571306a10ca97d577c"
+    },
+    {
+      "path": "VALIDATION_REPORT.json",
+      "bytes": 1044,
+      "sha256": "1d4223d50c1ef2e8288efaa745d68c3bb571885b96c97d65c87c45c7bcf0ee4c"
+    },
+    {
+      "path": "audio/ru-rev26-l-baunov.mp3",
+      "bytes": 1022371,
+      "sha256": "3e0dfa76feae963dddb5f7293badfec21172abeeed8a628ec9e547431888e676"
+    },
+    {
+      "path": "audio/ru-rev26-l-baunov.original.oga",
+      "bytes": 1082279,
+      "sha256": "c10cc62cfcb6e4927575dc169a202455b1535f22cdb99f53263bf8617b87ff5f"
+    },
+    {
+      "path": "audio/ru-rev26-l-kolesnikov.mp3",
+      "bytes": 1098021,
+      "sha256": "d3ea62932d2754db295290c868b95c6dea854d3fb152b8999a2c85f68dbb159e"
+    },
+    {
+      "path": "audio/ru-rev26-l-kolesnikov.original.oga",
+      "bytes": 1256819,
+      "sha256": "06d000747f98c7e36ddc21efdf24af9f19cd68a8377f0de7398382bf79f5a612"
+    },
+    {
+      "path": "audio/ru-rev26-l-nemtsov.mp3",
+      "bytes": 1200003,
+      "sha256": "949110c3cb3795714cebcdda6f7ecafa953f7de180d25b345065bd41a2376ae8"
+    },
+    {
+      "path": "audio/ru-rev26-l-nemtsov.original.oga",
+      "bytes": 3448313,
+      "sha256": "a8e2929f3ef22d930d1c8deb77b0f18ffd3f5713cbdc2740721a9569c6a9ef93"
+    },
+    {
+      "path": "audio/ru-rev26-l-osetinskaya.mp3",
+      "bytes": 798763,
+      "sha256": "a20317accd9f5de175fc9bb300c2db7214afb098a3eecac071236382976af5fc"
+    },
+    {
+      "path": "audio/ru-rev26-l-osetinskaya.original.oga",
+      "bytes": 867558,
+      "sha256": "e115b3005b25349ec6dd38b6d5f60da93ddf5c1e90d03bd516bfd0008864b255"
+    },
+    {
+      "path": "audio/ru-rev26-l-pochinok.mp3",
+      "bytes": 977649,
+      "sha256": "da6d3378f3cbcdd91b9a81399124bb586f193afddeef5e2f38875e774dd90767"
+    },
+    {
+      "path": "audio/ru-rev26-l-pochinok.original.oga",
+      "bytes": 548639,
+      "sha256": "e41a8ef59590ebbf7151b3194c00ce7eb6d059256924c57e54d1f96fbf011dbf"
+    },
+    {
+      "path": "audio/ru-rev26-l-tsipko.mp3",
+      "bytes": 1027386,
+      "sha256": "b39557a97577623c84b461d852a358de62d980ebb2a7b3476893bc79f42d4814"
+    },
+    {
+      "path": "audio/ru-rev26-l-tsipko.original.oga",
+      "bytes": 935906,
+      "sha256": "894a6ca784c572d990484e31c85696531d67299a3eb05c1ac3608cd6de0c9950"
+    },
+    {
+      "path": "bank.json",
+      "bytes": 235889,
+      "sha256": "b0b210239a01d2cbc5adb23190cceb9a62090015757dbdadbe5513dc558d6327"
+    },
+    {
+      "path": "learner_preview.json",
+      "bytes": 46463,
+      "sha256": "14d182fa36e42cf7ff6291043a1da75c17d8aa670ad48857a88fb0f95c709a85"
+    },
+    {
+      "path": "passages/ru-rev26-r-access.en.txt",
+      "bytes": 1949,
+      "sha256": "c8e86c97ac143c4a2f8539a44a11b5fb7761f27dc1ce89a071868c593646b529"
+    },
+    {
+      "path": "passages/ru-rev26-r-access.ru.txt",
+      "bytes": 3620,
+      "sha256": "73910e9f8f0c377e35166f637ba81af027d300e503e377667b5d3fe06e79681a"
+    },
+    {
+      "path": "passages/ru-rev26-r-energy.en.txt",
+      "bytes": 1543,
+      "sha256": "b21e04b03f51ce9742c05320eb6c5b5a02154e5b46bec291a158d0e03fec72fd"
+    },
+    {
+      "path": "passages/ru-rev26-r-energy.ru.txt",
+      "bytes": 3062,
+      "sha256": "1b3df0f7f71e0b81c10673c5b11b821bc209cb9753f1439a997100436843f820"
+    },
+    {
+      "path": "passages/ru-rev26-r-luxembourg.en.txt",
+      "bytes": 902,
+      "sha256": "3514c53df122507248d57436400d3e3fa504f7ccb0f607ce93f2e7075d40892e"
+    },
+    {
+      "path": "passages/ru-rev26-r-luxembourg.ru.txt",
+      "bytes": 1771,
+      "sha256": "38272a99799d79f24242fc9539fe2fb97017994077a65d2a341a04faaf73446c"
+    },
+    {
+      "path": "passages/ru-rev26-r-smithsonian.en.txt",
+      "bytes": 772,
+      "sha256": "e75fb49eabeba992d71b4228b394d80d4e6215a73883eed9f14a5231c0c54165"
+    },
+    {
+      "path": "passages/ru-rev26-r-smithsonian.ru.txt",
+      "bytes": 1451,
+      "sha256": "00ef7250d3b8898505bf387d84ab91cb0b6edaae3ffaabeba6f0113e90d8fafe"
+    },
+    {
+      "path": "passages/ru-rev26-r-white.en.txt",
+      "bytes": 1218,
+      "sha256": "2ed9fd2802a85efb696e13907aee7e22b741696417c95dd07a0bbc9fed106e58"
+    },
+    {
+      "path": "passages/ru-rev26-r-white.ru.txt",
+      "bytes": 2421,
+      "sha256": "3224c7bedad66a0d0c69c438033bb406621e687f132b5c1f7ee84c5023a5102c"
+    },
+    {
+      "path": "passages/ru-rev26-r-workweek.en.txt",
+      "bytes": 1476,
+      "sha256": "2be7b672afac1ddbe42e264ddcd35dda6942bcafbe1790948ad02a85e57b33c6"
+    },
+    {
+      "path": "passages/ru-rev26-r-workweek.ru.txt",
+      "bytes": 2788,
+      "sha256": "0fbfb3f36300d3241a4b1a5b5788d64408036edb412a52da8fb52aa67f6ada5b"
+    },
+    {
+      "path": "provenance/access_source_paragraphs.json",
+      "bytes": 7445,
+      "sha256": "4f297c3524010a1b9aafc55b8349d3ce6f9b1e900738a6b6934d640c0203729a"
+    },
+    {
+      "path": "provenance/access_source_snapshot.json",
+      "bytes": 16033,
+      "sha256": "aadd63e1f753a1061e9dd99d92dca31f6c3286253fad7f9c7d067d837c1737ec"
+    },
+    {
+      "path": "provenance/audio_metadata.json",
+      "bytes": 59691,
+      "sha256": "0bc28c9d0ecc10aef88d1a2aab14399caf2a3f39d923ad488b08793cb8ced5c3"
+    },
+    {
+      "path": "provenance/candidate_transcripts.json",
+      "bytes": 13983,
+      "sha256": "15190729aea449ce1e16431e36dd30f271da831456bb3f41f8b31baaa4469c0f"
+    },
+    {
+      "path": "provenance/commons.wikimedia.org_rights.json",
+      "bytes": 194,
+      "sha256": "b90b0ea780a087a5344dc67e632c1a15e30c50f2e76550450339dd8105a8cab6"
+    },
+    {
+      "path": "provenance/energy_source_paragraphs.json",
+      "bytes": 4282,
+      "sha256": "c68aec20f36ad0972235db98997666cfe89102dc06cec738c17772c47114aa4a"
+    },
+    {
+      "path": "provenance/energy_source_snapshot.json",
+      "bytes": 16890,
+      "sha256": "9670840cdad6fe6f6e7beacd8c943c2aba19c6f4d108b6a9fb51bd82aa39592f"
+    },
+    {
+      "path": "provenance/luxembourg_source_paragraphs.json",
+      "bytes": 1832,
+      "sha256": "f1e3f43fb761b2583aca5b70548046f93174d48359c3b5abbeb146651aa802cb"
+    },
+    {
+      "path": "provenance/luxembourg_source_snapshot.json",
+      "bytes": 13323,
+      "sha256": "6e56aebce626c43468b147f77b31f4f475b97991de49b41abb63140b36ff8c25"
+    },
+    {
+      "path": "provenance/ru.wikinews.org_rights.json",
+      "bytes": 179,
+      "sha256": "89318c37f806e3b752396be564a1c2ffc926c30ba1b72aae0324a0834bcaec87"
+    },
+    {
+      "path": "provenance/smithsonian_source_paragraphs.json",
+      "bytes": 1500,
+      "sha256": "030b7d94adc1a44fe6eb45281787af716653f2b520424d586a3f472544ed60a1"
+    },
+    {
+      "path": "provenance/smithsonian_source_snapshot.json",
+      "bytes": 13899,
+      "sha256": "af91ea6f42978de3b3aba14cf59d15af74d656db268bc1f9ff16c32c4002739e"
+    },
+    {
+      "path": "provenance/white_source_paragraphs.json",
+      "bytes": 4068,
+      "sha256": "03295e03939173d4a3019d917a86e63d297a5331ec68a9613e965959c2b3ba57"
+    },
+    {
+      "path": "provenance/white_source_snapshot.json",
+      "bytes": 15509,
+      "sha256": "4fe9f58f1adf7378233bece185b02dc2af7f375dd3065869f785918aecc8fe1d"
+    },
+    {
+      "path": "provenance/workweek_source_paragraphs.json",
+      "bytes": 10463,
+      "sha256": "9ef8e30a575602b3c0a895568bb7764fecc2497c1d48b71c4d8441a7a02d7f71"
+    },
+    {
+      "path": "provenance/workweek_source_snapshot.json",
+      "bytes": 22579,
+      "sha256": "8ec66d419309a4a1f5e936ea9ae522f9b9f6adbc2f8d48dd580e00e624850ec7"
+    },
+    {
+      "path": "schema.json",
+      "bytes": 4190,
+      "sha256": "91a59fba28d503ec9994dd16c19379f4c7695a5c648ce13728c11c4e4cdb47e0"
+    },
+    {
+      "path": "transcripts/ru-rev26-l-baunov.en.txt",
+      "bytes": 1021,
+      "sha256": "9d322a7e3a6b5818655423364f88beb771652ec9fd15d34770903fc60a7a5240"
+    },
+    {
+      "path": "transcripts/ru-rev26-l-baunov.original.ru.srt",
+      "bytes": 2211,
+      "sha256": "8f77d45cf1469fbe6cd12ee9f8563311d4a4e36bc845e34ea384601d40da0909"
+    },
+    {
+      "path": "transcripts/ru-rev26-l-baunov.ru.vtt",
+      "bytes": 2240,
+      "sha256": "7dd24011828cb9e9b87db5600e05df3e2fd58d426badc7773305d593e91f91e8"
+    },
+    {
+      "path": "transcripts/ru-rev26-l-kolesnikov.en.txt",
+      "bytes": 640,
+      "sha256": "fe3d3f76102c19e9634ca68aefae4728c3c585345c5f0b6b80180d0ee763da7e"
+    },
+    {
+      "path": "transcripts/ru-rev26-l-kolesnikov.original.ru.srt",
+      "bytes": 1600,
+      "sha256": "85fabde3e8a7025f207b8ab6456ea99dcbbedd6c52bf176d84aa957b4d3a2367"
+    },
+    {
+      "path": "transcripts/ru-rev26-l-kolesnikov.ru.vtt",
+      "bytes": 1623,
+      "sha256": "8f0f0b5d6463b436c6004521a761920f93ad88412dedf30ac20ab07b83f772bb"
+    },
+    {
+      "path": "transcripts/ru-rev26-l-nemtsov.en.txt",
+      "bytes": 1130,
+      "sha256": "46f10b7735e8ab5a3154b3afe2112fff36c411d65d3870174e78c9f4f6fb1793"
+    },
+    {
+      "path": "transcripts/ru-rev26-l-nemtsov.original.ru.srt",
+      "bytes": 2619,
+      "sha256": "65e568585c63a4e2dbf458cb5f30eba0cd2ca9cba90ad873fbf1b9fad0e7590b"
+    },
+    {
+      "path": "transcripts/ru-rev26-l-nemtsov.ru.vtt",
+      "bytes": 2648,
+      "sha256": "e7ba020b47d57ac66059cb109663bf3817cda1f1b2c229fc3c1eb3b755909576"
+    },
+    {
+      "path": "transcripts/ru-rev26-l-osetinskaya.en.txt",
+      "bytes": 772,
+      "sha256": "6f7ca5e3e9b690d3b4a94299c8248159ac99d4597a7d225d22b7ebb7efc4a3d9"
+    },
+    {
+      "path": "transcripts/ru-rev26-l-osetinskaya.original.ru.srt",
+      "bytes": 1623,
+      "sha256": "0764e8ff39ecf4429dbe260f4b96132b3e92cd8efddf2ca7d97e098c58cbddd3"
+    },
+    {
+      "path": "transcripts/ru-rev26-l-osetinskaya.ru.vtt",
+      "bytes": 1644,
+      "sha256": "11ab6298f8239a3eea674868bfd954ce82044a7b5414a3dffa776afd34206491"
+    },
+    {
+      "path": "transcripts/ru-rev26-l-pochinok.en.txt",
+      "bytes": 846,
+      "sha256": "db5efb9c030ba8e80f74065d8e5793726041ea138448e7f1affe1e04cb00132a"
+    },
+    {
+      "path": "transcripts/ru-rev26-l-pochinok.original.ru.srt",
+      "bytes": 1813,
+      "sha256": "7ea2abae1db1a70dd55a387f9942bcfeffec4fe9f17ea30827390941631c548d"
+    },
+    {
+      "path": "transcripts/ru-rev26-l-pochinok.ru.vtt",
+      "bytes": 1839,
+      "sha256": "0b140171c1c100964681568fad31573228e9c0a8617f3cfdb8aba0caa5a7a1cc"
+    },
+    {
+      "path": "transcripts/ru-rev26-l-tsipko.en.txt",
+      "bytes": 876,
+      "sha256": "853a1c514e602754b1b9de000549e97e06ec3eada6c3cda7183b4b035800e503"
+    },
+    {
+      "path": "transcripts/ru-rev26-l-tsipko.original.ru.srt",
+      "bytes": 1974,
+      "sha256": "8b844ad3d55acf6d675e236f1c5ae38ad5a740226252aaf5d8cbcc6142fe62d3"
+    },
+    {
+      "path": "transcripts/ru-rev26-l-tsipko.ru.vtt",
+      "bytes": 2002,
+      "sha256": "47329a2c0d189c4a30ca6721a7d25acd9cacbd8a845789a80d884478312258fe"
+    },
+    {
+      "path": "validate_package.py",
+      "bytes": 7548,
+      "sha256": "a7d4adf8e0e27ef10a254c83ea60263d96ccfcf1f92215cb45abfaa5399bae58"
+    }
+  ]
+}

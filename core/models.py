@@ -88,6 +88,9 @@ class QuestionItem(StrictModel):
     rationale_en: str
     evidence_ru: str
     question_type: str
+    comprehension_skill: str = ""
+    option_rationales: dict[str, str] = Field(default_factory=dict)
+    supporting_evidence: list[dict[str, Any]] = Field(default_factory=list)
     target_ilr: str
     provisional_difficulty: float
     calibrated_difficulty: float | None = None
@@ -132,6 +135,8 @@ class QuestionItem(StrictModel):
         normalized = [v.strip().casefold() for v in self.choices.values()]
         if any(not value for value in normalized) or len(set(normalized)) != 4:
             raise ValueError("choices must be non-empty and unique")
+        if self.option_rationales and (set(self.option_rationales)!=set(LETTERS) or not all(v.strip() for v in self.option_rationales.values())):
+            raise ValueError('Option rationales must cover all four choices')
         return self
 
     @property
@@ -156,6 +161,12 @@ class PassageItem(StrictModel):
     provenance: dict[str, str] = Field(default_factory=dict)
     license: str = "Project-authored synthetic content"
     word_count: int
+    english_translation: str = ""
+    translation_status: str = "unknown"
+    listening_format: Literal["monologue", "dialogue", "unknown"] = "unknown"
+    english_rendition_seconds: float | None = Field(default=None, gt=0)
+    authenticity: Literal["authentic_reading", "authentic_audio", "authentic_text_synthesized", "generated_reading", "generated_listening", "unknown"] = "unknown"
+    transcript_cues: list[dict[str, Any]] = Field(default_factory=list)
     audio_duration_seconds: float | None = None
     segment_count: int = 1
     vocabulary_metadata: dict[str, Any] = Field(default_factory=dict)
@@ -267,6 +278,9 @@ class ResponseRecord(StrictModel):
     correct_key: str
     # Display letters can change; retain the contributor's stable option IDs.
     option_id_map: dict[str, str] = Field(default_factory=dict)
+    performance_dimensions: dict[str, Any] = Field(default_factory=dict)
+    option_rationales: dict[str, str] = Field(default_factory=dict)
+    supporting_evidence: list[dict[str, Any]] = Field(default_factory=list)
     is_correct: bool
     response_time_seconds: float
     listening_play_count: int = 0
@@ -292,6 +306,7 @@ class UserHistory(StrictModel):
     reading_estimates: list[dict[str, Any]] = Field(default_factory=list)
     listening_estimates: list[dict[str, Any]] = Field(default_factory=list)
     response_records: list[ResponseRecord] = Field(default_factory=list)
+    practice_review_schedule: list[dict[str, Any]] = Field(default_factory=list)
     updated_at: datetime = Field(default_factory=utc_now)
 
 
@@ -338,6 +353,7 @@ class SessionState(StrictModel):
     # Attribution snapshots survive a later bank revision, including an unanswered
     # passage displayed before a timeout. These remain server-side during testing.
     source_credits: dict[str, dict[str, str]] = Field(default_factory=dict)
+    review_snapshots: dict[str, dict[str, Any]] = Field(default_factory=dict)
     completed_question_ids: list[str] = Field(default_factory=list)
     responses: list[ResponseRecord] = Field(default_factory=list)
     reading_ability: AbilityEstimate

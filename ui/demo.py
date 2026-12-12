@@ -138,7 +138,7 @@ def present(result, *, preserve_audio=False):
     finished = bool(state and state.status != 'active')
     if finished:
         status = gr.update(value='', visible=False)
-    report = gr.update(value=build_demo_report(state) if finished else '', visible=finished)
+    report = gr.update(value=build_demo_report(state, cb.PRESET_BANK) if finished else '', visible=finished)
     audio = (gr.skip() if preserve_audio else gr.update(
         value=audio_markup(state, bundle) if listening else '', visible=bool(listening)))
     can_submit = active and (not listening or state.current_listening_completed == 2)
@@ -241,10 +241,12 @@ def menu_view(destination):
     return [gr.update(visible=destination == name) for name in ('menu', 'test', 'teacher')]
 
 
-def build_app():
+def build_app(qa_banner=None):
     with gr.Blocks(title='DLPT-style Adaptive Test · Demo', analytics_enabled=False) as app:
         with gr.Column(elem_classes=['app-shell', 'demo-shell']):
             gr.Markdown('# Language practice')
+            if qa_banner:
+                gr.Markdown(qa_banner)
             gr.Markdown('Independent practice—not an official DLPT or an official score.', elem_classes=['demo-intro'])
             state, bundle, nonce = gr.State(), gr.State(), gr.State()
             # Only public family IDs, no identity, answers or secrets. This is a
@@ -263,7 +265,7 @@ def build_app():
                 teacher_audio = build_teacher_preview(exposure)
             with gr.Column(visible=False) as assessment_view:
                 gr.Markdown('## Language test')
-                report = gr.HTML(visible=False)
+                report = gr.HTML(visible=False, js_on_load=Path(__file__).with_name('review_audio.js').read_text(encoding='utf-8'))
                 with gr.Column(elem_classes=['demo-setup']) as setup:
                     test_back = gr.Button('Back to main menu')
                     language = gr.Radio(['Russian', 'Chinese'], value='Russian', label='Choose your language')

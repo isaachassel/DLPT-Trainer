@@ -3,7 +3,8 @@ import json
 from uuid import UUID, uuid4, uuid5
 import gradio as gr
 from core.teacher_preview import load_catalog, select_review
-from core.teacher_feedback import CATEGORIES, RECOMMENDATIONS, make_feedback, send_feedback, FeedbackUnavailable
+from core.teacher_feedback import CATEGORIES, RECOMMENDATIONS, make_feedback, send_feedback, save_local_feedback, FeedbackUnavailable
+from core.demo_hosting import is_hosted_demo
 
 LANGUAGES = {'Russian': 'ru', 'Chinese': 'zh-CN'}
 
@@ -39,7 +40,8 @@ def build_teacher_preview(exposure):
         submission_nonce = gr.State(str(uuid4()))
         with gr.Column(visible=False) as feedback_form:
             gr.Markdown('### Leave feedback\nChoose the passage or a specific question. '
-                        'Feedback is saved privately for the project owner on isaachassel.com. '
+                        + ('Feedback is saved privately for the project owner on isaachassel.com. ' if is_hosted_demo()
+                           else 'Feedback is saved on this computer in the local review inbox. ')+
                         'Please do not include student information or other sensitive details.')
             target = gr.Dropdown([('Whole passage / recording', 'passage')], value='passage',
                                  label='Feedback about')
@@ -91,7 +93,7 @@ def build_teacher_preview(exposure):
                 # Exact retries/double clicks reuse a receipt; edited comments get a new one.
                 identifier = str(uuid5(UUID(nonce), json.dumps([shown,question,kind,verdict,text,name], ensure_ascii=False)))
                 payload = make_feedback(catalog, shown, question, kind, verdict, text, name, identifier)
-                reference = send_feedback(payload)
+                reference = send_feedback(payload) if is_hosted_demo() else save_local_feedback(payload)
             except (ValueError, FeedbackUnavailable) as exc:
                 raise gr.Error(str(exc)) from exc
             return '', f'**Feedback saved.** Thank you! Reference: `{reference}`. The project owner will review it.', str(uuid4())

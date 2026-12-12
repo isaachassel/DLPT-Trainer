@@ -1,0 +1,15 @@
+{
+  "source_sha256": "b0b210239a01d2cbc5adb23190cceb9a62090015757dbdadbe5513dc558d6327",
+  "zip_sha256": "ed211e5565030f05b80b0cefa3a3d7302342319021bf2b7afb01cc0f598e2472",
+  "decoded_durations": {
+    "ru-rev26-l-baunov": 63.84325,
+    "ru-rev26-l-pochinok": 61.0481875,
+    "ru-rev26-l-tsipko": 64.14475,
+    "ru-rev26-l-kolesnikov": 68.5714375,
+    "ru-rev26-l-nemtsov": 74.9453125,
+    "ru-rev26-l-osetinskaya": 49.86775
+  },
+  "passages": 12,
+  "questions": 36,
+  "human_aural_review": false
+}

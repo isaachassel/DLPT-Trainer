@@ -150,7 +150,7 @@ def build_skill_report(state: SessionState, skill: str, bank: ItemBank, include_
 
 
 def build_full_report(state: SessionState, bank: ItemBank) -> str:
-    if state.mode == "assessment" and state.status == "active":
+    if state.mode in {"assessment","diagnostic","simulation"} and state.status == "active":
         return "Assessment in progress. Results and explanations are withheld until all selected skill sections end."
     lines = [
         "# Session Report",
@@ -168,6 +168,10 @@ def build_full_report(state: SessionState, bank: ItemBank) -> str:
         lines.append(build_skill_report(state, skill, bank, include_review=True))
     if credits := assessment_credits(state, bank):
         lines.append(credits)
+    if state.status != 'active':
+        from .passage_review import completed_review
+        from .remediation import recommendations_html
+        lines.extend([completed_review(state, bank), recommendations_html(state.responses)])
     if state.mode == "assessment":
         return "\n\n".join(lines)
     return "\n\n---\n\n".join(lines)

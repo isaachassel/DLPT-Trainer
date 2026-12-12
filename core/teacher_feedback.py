@@ -68,3 +68,21 @@ def send_feedback(payload, *, transport=None):
         raise FeedbackUnavailable('Feedback was not confirmed saved. Your text is still here; please retry. '
                                   'If the problem continues, copy your feedback before leaving this page.') from None
     return payload['submission_id']
+
+
+def save_local_feedback(payload, directory=None):
+    """Local preview never sends development comments to the production inbox."""
+    from pathlib import Path
+    import sqlite3
+    from .preset_bank import ROOT
+    directory=directory or ROOT/'storage/teacher_feedback'
+    directory.mkdir(parents=True,exist_ok=True)
+    identifier=str(UUID(payload['submission_id']))
+    encoded=json.dumps(payload,ensure_ascii=False,sort_keys=True)
+    with sqlite3.connect(directory/'feedback.sqlite3') as conn:
+        conn.execute('CREATE TABLE IF NOT EXISTS feedback (id TEXT PRIMARY KEY, payload TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)')
+        previous=conn.execute('SELECT payload FROM feedback WHERE id=?',(identifier,)).fetchone()
+        if previous and previous[0]!=encoded:
+            raise ValueError('Submission changed; reselect the passage before retrying')
+        conn.execute('INSERT OR IGNORE INTO feedback (id,payload) VALUES (?,?)',(identifier,encoded))
+    return identifier

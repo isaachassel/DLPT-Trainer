@@ -16,7 +16,7 @@ def validate_authentic_audio(item, root):
     from core.reading_import import public_url
     native = ContentItem.model_validate(item)
     p, audio = native.passage, native.audio
-    if (native.review.status != 'approved' or not native.review.reuse_attested or
+    if (native.review.status not in {'approved','approved_diagnostic'} or not native.review.reuse_attested or
             not audio or audio.synthetic_tts or audio.source_type != 'authentic/open-licensed' or
             p.source_type != 'authentic/open-licensed' or native.recording.provider != 'authentic radio'):
         raise ValueError('Authentic audio requires explicit named curator approval and reuse attestation')
@@ -39,14 +39,14 @@ def validate_authentic_audio(item, root):
 
 def package_files(root: Path = ROOT) -> list[Path]:
     paths = [root / name for name in ("app.py", "requirements.txt", "LICENSE")]
-    for pattern in ("core/*.py", "ui/*.py", "ui/*.js", "data/schemas/*.json"):
+    for pattern in ("core/*.py", "ui/*.py", "ui/*.js", "data/schemas/*.json", "data/specs/*.json"):
         paths.extend(root.glob(pattern))
     # Only ship active manifest references, never retired/orphan recordings.
     bank_path = root / "data/assessment/bank.json"
     if not bank_path.is_file():
         raise ValueError("Missing or unsafe package entry: bank.json")
     for item in json.loads(bank_path.read_text(encoding="utf-8"))["items"]:
-        if item.get("review", {}).get("status") != "approved":
+        if item.get("review", {}).get("status") not in {"approved","approved_diagnostic"} or item.get('passage',{}).get('provenance',{}).get('diagnostic_eligible')=='false':
             continue
         if item.get("audio"):
             authentic = item['audio'].get('source_type') == 'authentic/open-licensed'
@@ -138,7 +138,7 @@ def build_package(root: Path = ROOT) -> Path:
             if name == "data/assessment/bank.json":
                 bank = json.loads(content)
                 bank["items"] = [{k: v for k, v in item.items() if k != "authoring_record"}
-                                 for item in bank["items"] if item.get("review", {}).get("status") == "approved"]
+                                 for item in bank["items"] if item.get("review", {}).get("status") in {"approved","approved_diagnostic"} and item['passage']['provenance'].get('diagnostic_eligible')!='false']
                 content = json.dumps(bank, ensure_ascii=False, indent=2).encode("utf-8")
             bundle.writestr(name, content)
             manifest.append({"path": name, "bytes": len(content),
@@ -149,7 +149,7 @@ def build_package(root: Path = ROOT) -> Path:
         from core.preset_bank import read_package
         from core.source_credits import credits_html, source_snapshot
         credits = {i.id: source_snapshot(i.passage) for i in read_package(root / 'data/assessment/bank.json').items
-                   if i.review.status == 'approved' and i.passage.source_type != 'synthetic'}
+                   if i.review.status in {'approved','approved_diagnostic'} and i.passage.source_type != 'synthetic'}
         from core.teacher_preview import load_catalog
         teacher_credits = {i.id: source_snapshot(i.passage) for i in load_catalog(root).values()}
         notice = ('<!doctype html><html lang="en"><meta charset="utf-8"><title>Source credits</title><body>' +

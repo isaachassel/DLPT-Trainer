@@ -40,7 +40,9 @@ def test_sparse_report_does_not_invent_skill_specific_recommendations(bank):
 
 
 def test_short_simulation_report_is_labeled(bank):
-    report = build_full_report(make_completed_piece(bank, mode="simulation"), bank)
+    state = make_completed_piece(bank, mode="simulation")
+    state.status = 'completed'
+    report = build_full_report(state, bank)
     assert "shortened simulation" in report.lower()
 
 

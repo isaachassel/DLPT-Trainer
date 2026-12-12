@@ -134,6 +134,9 @@ def select(state: SessionState, bank, history=None):
         difficulty = sum(ILR_THETA[q.target_ilr] for q in questions) / len(questions)
         topic_penalty = int(bool(state.topics) and passage.topic not in state.topics)
         competency_matches = sum(q.question_type in state.competencies for q in questions)
-        return (abs(theta - difficulty), topic_penalty, -competency_matches,
-                state.topic_exposure.get(passage.topic, 0), passage.id)
+        from .passage_specs import authenticity
+        authentic_penalty = int(authenticity(passage) not in {'authentic_audio','authentic_reading'})
+        return (abs(theta - difficulty), authentic_penalty, topic_penalty, -competency_matches,
+                state.topic_exposure.get(passage.topic, 0), state.genre_exposure.get(passage.genre,0),
+                sum(state.question_type_exposure.get(q.question_type,0) for q in questions)/len(questions), passage.id)
     return min(candidates, key=rank)

@@ -22,7 +22,7 @@ def test_recovered_audio_text_questions_and_drafts():
     assert [len(i.questions) for i in package.items] == [2,3,3,3,3,3]
     for item,audio in zip(package.items,BeautifulSoup(HTML.read_bytes(),'html.parser').select('audio')):
         validate_item(item,PACK)
-        assert item.review.status == 'draft' and not item.review.reuse_attested
+        assert item.review.status == 'retired' and not item.review.reuse_attested
         assert item.audio.source_type == 'authentic/open-licensed' and not item.audio.synthetic_tts
         assert not item.audio.validated and item.passage.calibrated_difficulty is None
         blob=(PACK/item.audio.path).read_bytes()

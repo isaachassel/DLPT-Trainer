@@ -1,13 +1,14 @@
 """Read-only public instructor review, separate from the scored preset bank."""
 from html import escape
 from pathlib import Path
+import json
 
 from .preset_bank import ROOT, local_asset, read_package, validate_item
 from .source_credits import credits_html, source_snapshot
 
 REVIEW_DIR = Path('data/teacher_preview')
 CATALOG = REVIEW_DIR / 'catalog.json'
-SOURCE_PACKS = ('ru-authentic-reading-pilot-01', 'ru-authentic-listening-pilot-01', 'chinese-authentic-pilot-01')
+SOURCE_PACKS = tuple(json.loads((ROOT/'data/specs/review_packs.json').read_text(encoding='utf-8')))
 
 
 def passage_html(item):
@@ -46,13 +47,14 @@ def load_catalog(root=ROOT):
     package = read_package(path)
     for item in package.items:
         validate_item(item, path.parent)
-    return {item.id: item for item in package.items}
+    return {item.id: item for item in package.items if item.review.status != 'retired'}
 
 
 def review_html(item):
     p = item.passage
     status = 'Teacher-review draft' if item.review.status == 'draft' else item.review.status.title()
     record = item.authoring_record
+    from .passage_specs import measurement_html, authenticity
     rows = [f'<h2>{escape(p.skill.title())} passage · {escape(status)}</h2>',
             '<p>Public materials-development preview. Answers are shown for review. '
             'Viewing this does not approve the passage or change the assessment bank.</p>',
@@ -61,6 +63,13 @@ def review_html(item):
             f'<p><strong>Context:</strong> {escape(p.orientation_en)}</p>',
             '<h3>' + ('Published transcript' if p.skill == 'listening' else 'Reading passage') + '</h3>',
             passage_html(item),
+            '<h3>English translation</h3>',
+            '<p style="white-space:pre-wrap">'+escape(p.english_translation or 'Translation not supplied; review needed.')+'</p>',
+            '<p>'+escape(p.translation_status)+'</p>',
+            '<p><strong>Content:</strong> '+escape(authenticity(p).replace('_',' '))+'</p>',
+            measurement_html(p),
+            '<p>Maximums are guidance, not minimums. Short-context flags are review prompts only. '
+            'Russian/Chinese recording time cannot establish English-rendition compliance.</p>',
             '<h3>Questions and answer key</h3>']
     for n, q in enumerate(item.questions, 1):
         original = record.get('questions', [])[n-1] if record.get('questions') else {}
@@ -69,10 +78,12 @@ def review_html(item):
         rows += ['</ul>',f'<p><strong>Answer: {q.correct_key}.</strong> {escape(q.rationale_en)}</p>']
         evidence = original.get('evidence') or [{'quote_ru': q.evidence_ru}]
         for e in evidence:
-            location = ' · '.join(str(e[k]) for k in ('paragraph_id','caption_id','cue_id','timing') if e.get(k))
+            location = ' · '.join(str(e[k]) for k in ('unit_id','paragraph_id','caption_id','cue_id','timing') if e.get(k))
             if 'clip_start_seconds' in e:
                 location += f" · {e['clip_start_seconds']:.3f}–{e['clip_end_seconds']:.3f} s in this clip"
-            rows.append(f'<p><strong>Evidence {escape(location)}:</strong> {escape(e.get("quote_zh", e.get("quote_ru", "")))}</p>')
+            if 'start_seconds' in e:
+                location += f" · {e['start_seconds']:.3f}–{e['end_seconds']:.3f} s"
+            rows.append(f'<p><strong>Evidence {escape(location)}:</strong> {escape(e.get("quote", e.get("quote_zh", e.get("quote_ru", ""))))}</p>')
         rationales = original.get('option_rationales') or {o['id']:o['rationale_en'] for o in original.get('options',[])}
         if rationales:
             rows.append('<details><summary>Distractor reasoning</summary>')
@@ -85,7 +96,7 @@ def review_html(item):
     if isinstance(record.get('transcript'), dict) and record['transcript'].get('cues'):
         rows.append('<details><summary>Transcript cue times · relative to this clip</summary>')
         for c in record['transcript']['cues']:
-            rows.append(f'<p>{escape(c["id"])} · {c["start_seconds"]:.3f}–{c["end_seconds"]:.3f} s · {escape(c["text_zh"])}</p>')
+            rows.append(f'<p>{escape(c["id"])} · {c["start_seconds"]:.3f}–{c["end_seconds"]:.3f} s · {escape(c.get("text",c.get("text_zh","")))}</p>')
         rows.append('</details>')
         rows.append('<p>Use the recording timeline to revisit the evidence times. These are clip-relative times; '
                     'the original recording offset has already been removed. Listening difficulty has not been rated by ear.</p>')

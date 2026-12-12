@@ -30,11 +30,12 @@ def reject_secret_fields(value):
 
 
 class Review(StrictModel):
-    status: Literal["draft", "approved", "rejected"] = "draft"
+    status: Literal["draft", "approved", "rejected", "pending_review", "approved_practice", "approved_diagnostic", "needs_revision", "retired"] = "draft"
     reviewer: str = ""
     reviewed_at: str = ""
     notes: str = "Pending pronunciation, naturalness, question and ILR review."
     reuse_attested: bool = False
+    measurement_attested: bool = False
 
 
 class Turn(StrictModel):
@@ -96,10 +97,12 @@ class ContentItem(StrictModel):
                 raise ValueError("Transcript must match the speaker turns")
         if self.audio and (self.audio.id != p.audio_asset_id or self.audio.url):
             raise ValueError("Audio must match its passage and use a local path, never a provider URL")
-        if self.review.status == "approved" and not (
+        if self.review.status in {"approved", "approved_practice", "approved_diagnostic"} and not (
             self.review.reviewer.strip() and self.review.reviewed_at and self.review.reuse_attested
         ):
             raise ValueError("Approval requires a named reviewer, date and reuse attestation")
+        if self.review.status == 'approved_diagnostic' and not self.review.measurement_attested:
+            raise ValueError('Diagnostic approval requires measurement review attestation')
         return self
 
 
@@ -133,7 +136,9 @@ def local_asset(base: Path, name: str | None) -> Path:
 
 
 def validate_item(item: ContentItem, base: Path) -> None:
-    reports = [validate_passage(item.passage, item.questions)]
+    # Archival validation checks source integrity without making the item eligible.
+    passage = item.passage.model_copy(update={'status':'active'}) if item.review.status == 'retired' else item.passage
+    reports = [validate_passage(passage, item.questions)]
     reports += [validate_question(q, item.passage) for q in item.questions]
     failures = [reason for report in reports for reason in report.failure_reasons]
     if failures:
@@ -175,7 +180,7 @@ class PresetBank(ItemBank):
             self.load_warnings.append("Preset manifest is missing or invalid. Run the local curator validate command.")
             package = ContentPackage()
         for item in package.items:
-            if item.review.status != "approved" or item.passage.provenance.get('diagnostic_eligible') == 'false':
+            if item.review.status not in {"approved", "approved_diagnostic"} or item.passage.provenance.get('diagnostic_eligible') == 'false' or item.passage.status == 'retired':
                 self.pending_count += 1
                 continue
             try:

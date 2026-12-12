@@ -433,7 +433,9 @@ def _bank_bundle(state: SessionState) -> PassageBundle:
     try:
         bundle = select_next_bundle(state, bank, history)
     except LookupError:
-        # Controlled profile-history reuse only after the currently available bank is exhausted.
+        if state.mode != 'training':
+            raise  # Previously practiced content is not fresh diagnostic evidence.
+        # Explicit study mode may revisit seen material; diagnostic modes never do.
         bundle = select_next_bundle(state, bank, None)
     origin = bank.origin_for(bundle.passage.id)
     if history and bundle.passage.family_id:
@@ -1505,8 +1507,9 @@ def _assessment_next_or_end(state: SessionState) -> PassageBundle | None:
                 return None
         try:
             return _bank_bundle(state)
-        except LookupError:
-            state.assessment_end_reasons[state.active_skill] = "content_exhausted"
+        except LookupError as exc:
+            from core.passage_specs import ContentTimeBudgetError
+            state.assessment_end_reasons[state.active_skill] = "content_time_budget" if isinstance(exc,ContentTimeBudgetError) else "content_exhausted"
             if advance_skill_or_finish(state, force=True):
                 return None
     return None

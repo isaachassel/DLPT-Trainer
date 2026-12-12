@@ -18,8 +18,10 @@ def prepare(root=ROOT):
         if not source.exists():
             continue
         for original in read_package(source).items:
+            if original.review.status == 'retired':
+                continue
             validate_item(original,source.parent)
-            if original.review.status not in ('draft','approved') or original.passage.source_type != 'authentic/open-licensed':
+            if original.review.status not in ('draft','approved','pending_review','approved_practice','approved_diagnostic','needs_revision') or original.passage.source_type != 'authentic/open-licensed':
                 raise ValueError('Only the selected authentic review packs can be published for teachers')
             item=original.model_copy(deep=True)
             if item.audio:

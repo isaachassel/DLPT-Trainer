@@ -21,13 +21,14 @@ def catalog():
 def test_complete_public_catalog_does_not_change_scored_bank(catalog):
     assert len(catalog) == 24
     assert sum(i.passage.skill == 'reading' for i in catalog.values()) == 12
-    assert sum(len(i.questions) for i in catalog.values()) == 70
+    assert sum(len(i.questions) for i in catalog.values()) == 71
     assert {i.review.status for i in catalog.values()} == {'draft'}
     active = read_package(MANIFEST).items
     assert len(active) == 66
     assert not set(catalog).intersection(i.id for i in active)
     for name in SOURCE_PACKS:
-        assert {i.review.status for i in read_package(ROOT / 'data/content_packs' / name / 'package.json').items} == {'draft'}
+        expected = 'retired' if name in SOURCE_PACKS[:2] else 'draft'
+        assert {i.review.status for i in read_package(ROOT / 'data/content_packs' / name / 'package.json').items} == {expected}
 
 
 def test_every_review_renders_answers_evidence_and_licensed_audio(catalog):
@@ -61,7 +62,7 @@ def test_review_escapes_text_and_rejects_unknown_selection(catalog):
 
 
 def test_corrupt_audio_prevents_snapshot(tmp_path):
-    name = SOURCE_PACKS[1]
+    name = 'chinese-authentic-pilot-01'
     dest = tmp_path / 'data/content_packs' / name
     shutil.copytree(ROOT / 'data/content_packs' / name, dest,
                     ignore=shutil.ignore_patterns('versions', '*.html', '*.md'))

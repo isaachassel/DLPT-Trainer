@@ -4,6 +4,7 @@ __pycache__/
 .pytest_cache/
 storage/test-tmp/
 storage/tools/
+storage/teacher_feedback/
 .venv/
 storage/workshop/
 storage/sessions/*.json

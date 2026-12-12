@@ -1,0 +1,9 @@
+The American publisher American Chemical Society (ACS) won a lawsuit against the pirate website Sci-Hub, the world's largest database of openly accessible scientific publications. The court ordered the project's management to pay the plaintiff 4.8 million dollars in compensation for unlawfully posting ACS articles in violation of copyright.
+
+According to Nature, the ruling had been issued a week earlier, on November 3. The court ordered Sci-Hub's management to pay ACS 4.8 million US dollars for damage caused by copyright and trademark infringement. The owners of the pirate research resource did not attend the hearing.
+
+The judge also ruled that any party “in active concert or participation” with the Sci-Hub project must “cease facilitating” access to this repository of scientific publications. This means that ACS can ask various internet services, including providers, search engines and domain-name registrars, to disable links to Sci-Hub or block access to the resource and the various domains hosting it.
+
+Such a ruling and the phrase “any party in active concert or participation” with the project leave enormous room for interpretation, commented Michael Carroll, a lawyer at American University in Washington. “American courts do not usually issue rulings that concern not only the parties to a lawsuit but also a very broad and undefined group of third parties that were not originally part of the proceedings,” the expert explained. According to Carroll, this case was an exception.
+
+ACS filed its lawsuit against Sci-Hub in June of that year in a Virginia court. In its November 6 statement, the publisher called the ruling “a victory for copyright law and the entire publishing industry.” ACS says it will now seek to enforce the court order. However, providers are expected to resist enforcement, viewing it as unjustified censorship. Moreover, the Sci-Hub website can be accessed through the Tor browser.

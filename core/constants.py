@@ -24,6 +24,13 @@ QUESTION_TYPES = [
     "cause and effect",
     "relationship of ideas",
     "meaning from context",
+    "supporting detail",
+    "paraphrase recognition",
+    "argument structure",
+    "competing viewpoints",
+    "implied meaning",
+    "fact versus opinion",
+    "qualification and uncertainty",
 ]
 PASSAGE_STATUS = ["active", "quarantined", "retired"]
 SOURCE_TYPES = ["authentic/open-licensed", "transformed/adapted", "synthetic"]

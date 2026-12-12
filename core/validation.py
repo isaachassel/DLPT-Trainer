@@ -287,7 +287,9 @@ def validate_question(question: QuestionItem, passage: PassageItem) -> Validatio
     checks["choices_are_primarily_english"] = all(_cyrillic_ratio(choice) < 0.55 for choice in choices)
     checks["evidence_present"] = bool(question.evidence_ru.strip())
     evidence_words = len(_words(question.evidence_ru))
-    checks["evidence_not_entire_passage"] = evidence_words <= max(24, int(passage.word_count * 0.35))
+    checks["evidence_not_entire_passage"] = (evidence_words <= max(24, int(passage.word_count * 0.35)) or
+        (passage.source_type == 'authentic/open-licensed' and bool(question.supporting_evidence) and
+         all(e.get('quote') and e['quote'] in passage.passage_ru for e in question.supporting_evidence)))
     checks["evidence_in_passage"] = bool(normalize_text(question.evidence_ru)) and normalize_text(question.evidence_ru) in normalize_text(passage.passage_ru)
     checks["rationale_present"] = len(question.rationale_en.strip()) >= 12
     checks["no_near_duplicate_choices"] = not any(

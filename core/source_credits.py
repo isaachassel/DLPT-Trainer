@@ -53,6 +53,8 @@ def credits_html(credits):
         if credit.get("source_license_basis"):
             rows.append('<p>' + escape(credit["source_license_basis"]) + ' ' +
                         _link("License evidence", credit.get("source_license_evidence_url", "")) + '</p>')
+        if credit.get('translation_license'):
+            rows.append('<p>English translation: '+escape(credit['translation_license'])+'. '+escape(credit.get('translation_attribution','Contributor-supplied translation; teacher verification pending.'))+'</p>')
         rows.append('</article>')
     rows.append('</section>')
     return ''.join(rows)

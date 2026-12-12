@@ -17,8 +17,12 @@ def promote(package_path, item_id, reviewer, notes, reuse_attested, manifest=MAN
     if not item:
         raise ValueError("Item ID not found")
     base = root if package_path.resolve() == manifest.resolve() else package_path.parent
+    if not reject and item.passage.provenance.get('supplied_review_status') == 'draft_teacher_review':
+        raise ValueError('Use the instructor workbench for explicit diagnostic and measurement approval of revised authentic content')
     if not reject:
         validate_item(item, base)
+        item.passage.status = 'active'
+        item.passage.provenance['diagnostic_eligible'] = 'true'
     item.review = Review(status="rejected" if reject else "approved", reviewer=reviewer,
                          notes=notes, reviewed_at=datetime.now(timezone.utc).isoformat(), reuse_attested=reuse_attested)
     shared = read_package(manifest) if manifest.exists() else ContentPackage()
