@@ -97,8 +97,8 @@ def review_html(item):
         if p.provenance.get(key):
             rows.append(f'<p>{escape(p.provenance[key])}</p>')
     rows += [f'<p><strong>Item reference:</strong> {escape(item.id)} · version {item.content_version}. '
-             'Send review notes and corrections to the project owner, citing this reference. '
-             'This page does not collect or save reviews.</p>', credits_html({item.id:source_snapshot(p)})]
+             'Use the feedback form below to send passage or question corrections to the project owner.</p>',
+             credits_html({item.id:source_snapshot(p)})]
     return ''.join(rows)
 
 

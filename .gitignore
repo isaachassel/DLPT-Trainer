@@ -3,6 +3,7 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 storage/test-tmp/
+storage/tools/
 .venv/
 storage/workshop/
 storage/sessions/*.json
