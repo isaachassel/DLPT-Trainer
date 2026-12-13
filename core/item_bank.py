@@ -230,6 +230,10 @@ class ItemBank:
             return "listening audio file is missing or empty"
         return None
 
+    def _bundle_validation_ok(self, passage, questions):
+        return (validate_passage(passage, questions).status == 'accepted'
+                and all(validate_question(q, passage).status == 'accepted' for q in questions))
+
     def active_passages(self, skill: str, language: str | None = None) -> list[PassageItem]:
         if skill not in {"reading", "listening"}:
             raise ItemBankError(f"Unsupported skill: {skill}")
@@ -250,9 +254,7 @@ class ItemBank:
             questions = self.questions_by_passage.get(passage.id, [])
             if len(questions) != len(passage.question_ids):
                 continue
-            if validate_passage(passage, questions).status != "accepted":
-                continue
-            if any(validate_question(question, passage).status != "accepted" for question in questions):
+            if not self._bundle_validation_ok(passage, questions):
                 continue
             if self._audio_relationship_error(passage):
                 continue
@@ -555,6 +557,8 @@ class ItemBank:
 
 
 def shuffle_question(question: QuestionItem, rng: random.Random | None = None) -> QuestionItem:
+    if question.answer_position_metadata.get('preserve_source_order'):
+        return question.model_copy(deep=True)
     rng = rng or random.Random()
     original = [(letter, question.choices[letter]) for letter in LETTERS]
     shuffled = original.copy()
@@ -577,6 +581,8 @@ def shuffle_question_to_key(question: QuestionItem, target_key: str, rng: random
     """Shuffle choices while placing the correct answer at a bank-balancing target key."""
     if target_key not in LETTERS:
         raise ValueError("target_key must be A, B, C, or D")
+    if question.answer_position_metadata.get('preserve_source_order'):
+        return question.model_copy(deep=True)
     rng = rng or random.Random()
     correct_text = question.choices[question.correct_key]
     distractors = [(letter, text) for letter, text in question.choices.items() if letter != question.correct_key]

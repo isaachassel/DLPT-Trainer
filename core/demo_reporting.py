@@ -52,7 +52,8 @@ def build_demo_report(state: SessionState, bank=None) -> str:
         else:
             lines += ['<h3>Not enough answers to estimate a level yet</h3>',
                       '<p>Try a complete test. We need answers from several different passages.</p>']
-        lines.append(f'<p><strong>{correct} of {count} correct</strong> · {passages} passages</p>')
+        unit = 'passage' if passages == 1 else 'passages'
+        lines.append(f'<p><strong>{correct} of {count} correct</strong> · {passages} {unit}</p>')
         if enough:
             confidence = "Limited" if estimate.stable else "Low"
             lines.append(f'<div class="demo-result-confidence"><strong>Confidence: {confidence}</strong>'
@@ -97,8 +98,9 @@ def build_demo_report(state: SessionState, bank=None) -> str:
                 lines += [f'<h4>{index}. {escape(record.stem_en)}</h4>',
                           f'<p><strong>Your answer:</strong> {escape(answer)}</p>',
                           f'<p><strong>Correct answer:</strong> {escape(right)}</p>',
-                          f'<p>{escape(record.rationale_en)}</p>',
-                          f'<p><strong>Passage evidence:</strong> {escape(record.evidence_ru)}</p>']
+                          f'<p>{escape(record.rationale_en)}</p>']
+                if record.evidence_ru:
+                    lines.append(f'<p><strong>Passage evidence:</strong> {escape(record.evidence_ru)}</p>')
             lines.append('</details>')
         elif records:
             lines.append('<p>No missed questions to review.</p>')

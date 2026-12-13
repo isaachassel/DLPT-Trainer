@@ -16,6 +16,15 @@ from .validation import content_hash, validate_passage, validate_question
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "data/assessment/bank.json"
 
+# Editorial heuristics may not rewrite instructor-approved restricted source text.
+# Structural relationships, language, keys, operational status and audio hashes
+# are still mandatory. Exceptions are recorded individually in the private bank.
+SOURCE_REVIEW_EXCEPTIONS = frozenset({
+    'evidence_present', 'evidence_in_passage', 'evidence_not_entire_passage',
+    'listening_duration_proxy_limit', 'no_near_duplicate_choices',
+    'no_extreme_length_leak', 'no_absolute_word_leak', 'no_markup_artifacts',
+})
+
 
 def reject_secret_fields(value):
     if isinstance(value, dict):
@@ -79,6 +88,7 @@ class ContentItem(StrictModel):
     recording: Recording = Field(default_factory=Recording)
     review: Review = Field(default_factory=Review)
     authoring_record: dict[str, Any] = Field(default_factory=dict)
+    validation_exceptions: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def relationships(self):
@@ -103,6 +113,13 @@ class ContentItem(StrictModel):
             raise ValueError("Approval requires a named reviewer, date and reuse attestation")
         if self.review.status == 'approved_diagnostic' and not self.review.measurement_attested:
             raise ValueError('Diagnostic approval requires measurement review attestation')
+        if self.validation_exceptions and not (
+            p.source_type == 'authentic/permission-granted'
+            and p.provenance.get('source_approval') == 'preapproved_as_reported_by_project_owner'
+            and self.review.reuse_attested
+            and set(self.validation_exceptions) <= SOURCE_REVIEW_EXCEPTIONS
+        ):
+            raise ValueError('Validation exceptions require documented source approval and permitted checks')
         return self
 
 
@@ -140,7 +157,8 @@ def validate_item(item: ContentItem, base: Path) -> None:
     passage = item.passage.model_copy(update={'status':'active'}) if item.review.status == 'retired' else item.passage
     reports = [validate_passage(passage, item.questions)]
     reports += [validate_question(q, item.passage) for q in item.questions]
-    failures = [reason for report in reports for reason in report.failure_reasons]
+    failures = [reason for report in reports for reason in report.failure_reasons
+                if reason not in item.validation_exceptions]
     if failures:
         raise ValueError("; ".join(failures))
     if item.passage.skill == "listening":
@@ -165,11 +183,16 @@ def write_package(path: Path, package: ContentPackage) -> None:
 
 class PresetBank(ItemBank):
     """Read-only deployment snapshot. Invalid approved items fail closed with warnings."""
-    def __init__(self, manifest: Path = MANIFEST, asset_root: Path = ROOT):
+    def __init__(self, manifest: Path = MANIFEST, asset_root: Path = ROOT,
+                 *, private_manifest: Path | None = None):
         super().__init__(manifest)
         self.asset_root = asset_root
         self.reviewed_items: dict[str, ContentItem] = {}
         self.pending_count = 0
+        from .private_presets import configured_manifest
+        self.private_manifest = private_manifest
+        if private_manifest is None and manifest.resolve() == MANIFEST.resolve():
+            self.private_manifest = configured_manifest(asset_root)
 
     def load(self):
         if self._loaded:
@@ -179,7 +202,16 @@ class PresetBank(ItemBank):
         except (OSError, ValueError):
             self.load_warnings.append("Preset manifest is missing or invalid. Run the local curator validate command.")
             package = ContentPackage()
-        for item in package.items:
+        packages = [package]
+        if self.private_manifest:
+            # An explicitly enabled private bank must never silently disappear.
+            private = read_package(self.private_manifest)
+            all_ids = [i.id for p in [package, private] for i in p.items]
+            if len(all_ids) != len(set(all_ids)):
+                raise ValueError('Private preset IDs collide with existing content')
+            ContentPackage(items=[*package.items, *private.items])
+            packages.append(private)
+        for item in (i for p in packages for i in p.items):
             if item.review.status not in {"approved", "approved_diagnostic"} or item.passage.provenance.get('diagnostic_eligible') == 'false' or item.passage.status == 'retired':
                 self.pending_count += 1
                 continue
@@ -199,6 +231,16 @@ class PresetBank(ItemBank):
         self._reindex()
         self._loaded = True
         return self
+
+    def _bundle_validation_ok(self, passage, questions):
+        item = self.reviewed_items.get(passage.id)
+        if not item or not item.validation_exceptions:
+            return super()._bundle_validation_ok(passage, questions)
+        try:
+            validate_item(item.model_copy(update={'passage': passage, 'questions': questions}), self.asset_root)
+        except ValueError:
+            return False
+        return True
 
     def active_passages(self, skill, language=None):
         # Recheck files: a removed/corrupted asset must never trigger a remote fallback.
@@ -251,6 +293,11 @@ class PracticeBank(ItemBank):
             self._reindex()
             self._loaded = True
         return self
+
+    def _bundle_validation_ok(self, passage, questions):
+        if self.approved_bank and passage.id in self.approved_bank.passages:
+            return self.approved_bank._bundle_validation_ok(passage, questions)
+        return super()._bundle_validation_ok(passage, questions)
 
     def active_passages(self, skill, language=None):
         approved_ids = {p.id for p in self.approved_bank.active_passages(skill, language)}

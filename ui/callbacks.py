@@ -708,7 +708,8 @@ def _passage_markdown(bundle: PassageBundle, state: SessionState) -> str:
             return (f"### Reading passage\n\nPublished: {date}\n\n{passage.passage_ru}\n\n"
                     "Source credits and license links appear after the assessment ends.")
         return f"### {language_profile(passage.language).short_label} Passage\n\n{passage.passage_ru}"
-    source = "Synthetic TTS audio" if passage.source_type == "synthetic" else passage.source_type
+    source = {"synthetic": "Synthetic TTS audio", "authentic/permission-granted": "Original source recording",
+              "authentic/open-licensed": "Original source recording"}.get(passage.source_type, "Adapted recording")
     return (
         "### Listening Passage\n\n"
         f"**Audio source:** {source}. The transcript is hidden during the active test.\n\n"
@@ -851,7 +852,9 @@ def expire_section_callback(
             state.current_answer_timestamps.get(question.id, float("inf")) <= state.skill_deadline_epoch
             for question in bundle.questions
         )
-        if all_answered and all_before_deadline:
+        playback_complete = not (state.demo_mode and bundle.passage.skill == 'listening'
+                                 and state.current_listening_completed < 2)
+        if all_answered and all_before_deadline and playback_complete:
             records = submit_current_bundle(
                 state,
                 bundle.passage,
@@ -982,6 +985,7 @@ def start_session_callback(
             assessment_max_passages=assessment_max_passages if mode == "assessment" else 18,
             assessment_target_sd=assessment_target_sd if mode == "assessment" else 0.55,
         )
+        state.demo_mode = simulation_start_level is not None
         state.seen_family_ids = sorted({x for x in (seen_family_ids or []) if isinstance(x, str) and len(x) <= 100})
         LOGGER.info(
             "Session audio preference session=%s mode=%s language=%s selected_label=%s speed=%s",
@@ -1588,6 +1592,15 @@ def submit_passage_callback(state: SessionState | None, bundle_data: dict | None
             rendered[26] = gr.update(value=feedback, visible=True)
         return rendered
     except Exception as exc:
+        # A deadline can pass while saving a graded passage, before selection
+        # of the next one. Never present an already submitted bundle again.
+        if state.demo_mode and state.status == 'active' and remaining_seconds(state) == 0:
+            state.assessment_end_reasons[state.active_skill] = 'time_limit'
+            return expire_section_callback(state, bundle_data, nonce)
+        if state.demo_mode and state.current_passage_id is None and state.status == 'active':
+            LOGGER.exception("Demo interrupted after scoring")
+            state.status = 'error'
+            return _assessment_finished(state)
         state.last_error = str(exc)
         STORAGE.save_checkpoint(state)
         rendered = _test_render(state, bundle, f"Recoverable submission issue: {html.escape(str(exc))}")

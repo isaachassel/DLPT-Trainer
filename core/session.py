@@ -212,6 +212,14 @@ def activate_bundle(state: SessionState, passage: PassageItem, questions: list[Q
     state.current_started_at_epoch = time.time()
     if passage.family_id:
         state.seen_family_ids = sorted(set(state.seen_family_ids) | {passage.family_id})
+    # Restricted sources can identify the answer-bearing widget. Only store
+    # their review material after grading the complete passage.
+    if passage.source_type != 'authentic/permission-granted':
+        _snapshot_review(state, passage, questions)
+    return PassageBundle(passage=passage, questions=questions)
+
+
+def _snapshot_review(state, passage, questions):
     from .source_credits import source_snapshot
     credit = source_snapshot(passage)
     if credit:
@@ -221,7 +229,6 @@ def activate_bundle(state: SessionState, passage: PassageItem, questions: list[Q
         'passage': passage.model_dump(mode='json'),
         'questions': [q.model_dump(mode='json') for q in questions],
     }
-    return PassageBundle(passage=passage, questions=questions)
 
 
 def record_answer_change(
@@ -272,6 +279,10 @@ def submit_current_bundle(
             raise SessionFlowError("Play the listening passage once before submitting")
     if passage.id != state.current_passage_id:
         raise SessionFlowError("The submitted passage does not match the active session passage.")
+    if passage.source_type == 'authentic/permission-granted' and (
+        [q.id for q in questions] != passage.question_ids or passage.question_ids != state.current_question_ids
+    ):
+        raise SessionFlowError("Submit the complete active passage")
     missing = [q.id for q in questions if not answers.get(q.id)]
     if missing:
         raise SessionFlowError("Answer every question on the current passage before advancing.")
@@ -319,6 +330,8 @@ def submit_current_bundle(
         )
         records.append(record)
     state.responses.extend(records)
+    if passage.source_type == 'authentic/permission-granted':
+        _snapshot_review(state, passage, questions)
     state.completed_passage_ids.append(passage.id)
     state.completed_question_ids.extend(q.id for q in questions)
     state.topic_exposure[passage.topic] = state.topic_exposure.get(passage.topic, 0) + 1

@@ -35,6 +35,7 @@ sys.unraisablehook = _dlpt_unraisable_hook
 from core.config import get_settings
 from core.demo_hosting import is_hosted_demo
 from core.teacher_preview import REVIEW_DIR
+from core.private_presets import PRIVATE_DIR, SLS_AUDIO, configured_manifest
 # This branch is a self-contained demo: no generation, remote restore or sync.
 for _demo_setting in ("AUTO_PROVISION_DATASET_BANK", "SYNC_GENERATED_BANK_ON_STARTUP", "SYNC_GENERATED_BANK_ON_WRITE"):
     os.environ[_demo_setting] = "false"
@@ -78,8 +79,13 @@ def launch_kwargs() -> dict:
         # Serve only approved audio and the controlled runtime assets.
         "allowed_paths": [str(preset_audio), str(runtime_audio), str(runtime_exports), *teacher_paths],
         "blocked_paths": [str(ROOT / "data/content_packs"), str(ROOT / "data/assessment/bank.json"),
+                          str(ROOT / PRIVATE_DIR), str(settings.session_runtime_path(ROOT)), str(settings.history_runtime_path(ROOT)),
                           str(ROOT / REVIEW_DIR / 'catalog.json'), str(ROOT / ".env"), str(ROOT / ".git")],
     }
+    if configured_manifest(ROOT):
+        kwargs.update(server_name='127.0.0.1', share=False)
+    else:
+        kwargs['blocked_paths'].append(str(ROOT / SLS_AUDIO))
     if is_hosted_demo():
         # Public demo endpoints serve recordings, never learner checkpoints or
         # exports. The local resume workflow remains available on this machine.

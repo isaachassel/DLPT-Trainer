@@ -134,6 +134,23 @@ def test_timer_does_not_restart_audio_and_expiry_advances(local_demo):
     assert saved.assessment_end_reasons['listening'] == 'time_limit'
 
 
+def test_deadline_between_grading_and_selection_retains_submitted_answers(local_demo, monkeypatch):
+    result = local_demo.start_demo('Russian', 'Reading', '2')
+    state, bundle, nonce = result[:3]
+    answers = [q['correct_key'] for q in bundle['questions']]
+    original = local_demo.cb._select_with_safe_history
+
+    def after_deadline(state, progress):
+        state.skill_deadline_epoch = time.time() - 1
+        return original(state, progress)
+
+    monkeypatch.setattr(local_demo.cb, '_select_with_safe_history', after_deadline)
+    ended = local_demo.submit_demo(state, bundle, nonce, *answers, *([None] * (5-len(answers))))
+    assert ended[0].status == 'completed' and ended[1] is None
+    assert len(ended[0].responses) == len(answers)
+    assert 'time limit' in ended[-3]['value']
+
+
 def test_missing_answer_keeps_completed_audio(local_demo):
     result = listening_result()
     finish_audio(result)

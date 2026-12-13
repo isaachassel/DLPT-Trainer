@@ -334,7 +334,7 @@ def validate_passage(passage: PassageItem, questions: list[QuestionItem]) -> Val
     reading_limit_ok = passage.skill != "reading" or exact_word_count <= reading_limit
     listening_limit_ok = passage.skill != "listening" or exact_word_count <= listening_limit
     target_ratio_ok = target_language_ratio(passage.passage_ru, passage.language) >= 0.65
-    authentic = passage.source_type == 'authentic/open-licensed'
+    authentic = passage.source_type in {'authentic/open-licensed', 'authentic/permission-granted'}
     table_rows = [row for row in passage.passage_ru.replace('\\n','\n').splitlines() if '|' in row]
     source_table = (authentic and passage.skill == 'reading' and
                     passage.provenance.get('content_format') == 'four-column-source-table' and

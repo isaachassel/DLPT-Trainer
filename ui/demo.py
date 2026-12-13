@@ -1,5 +1,6 @@
 """Simple language and skill selection over the adaptive simulation engine."""
 from pathlib import Path
+from hashlib import sha256
 import html
 import time
 
@@ -106,6 +107,19 @@ bind();
 TAIL = 10 + cb.MAX_SLOTS * 2
 
 
+def _browser_id(value):
+    # Source widget codes are also locators for the original instructor keys.
+    if value and value.startswith(('ru-sls-qhrwp4-', 'sls-widget-')):
+        return sha256(value.encode()).hexdigest()
+    return value
+
+
+def _seen_families(browser_ids):
+    known = {_browser_id(p.family_id): p.family_id for p in cb.PRESET_BANK.passages.values()
+             if p.family_id and p.source_type == 'authentic/permission-granted'}
+    return [known.get(value, value) for value in (browser_ids or []) if isinstance(value, str)]
+
+
 def audio_markup(state, bundle):
     if state.current_listening_completed >= 2:
         return '<div class="controlled-audio-wrap">Both listens complete. Submit your answers when ready.</div>'
@@ -113,7 +127,7 @@ def audio_markup(state, bundle):
     source = html.escape(gradio_audio_url(asset.path), quote=True)
     return f'''<div class="controlled-audio-wrap demo-audio">
       <audio data-demo-audio="true" data-session="{state.session_id}"
-        data-passage="{state.current_passage_id}" data-round="{state.current_listening_completed + 1}"
+        data-passage="{_browser_id(state.current_passage_id)}" data-round="{state.current_listening_completed + 1}"
         data-started="{str(state.current_listening_plays > state.current_listening_completed).lower()}"
         src="{source}" preload="metadata" playsinline></audio>
       <button type="button" data-demo-play>Play passage · two listens</button>
@@ -142,7 +156,7 @@ def present(result, *, preserve_audio=False):
     audio = (gr.skip() if preserve_audio else gr.update(
         value=audio_markup(state, bundle) if listening else '', visible=bool(listening)))
     can_submit = active and (not listening or state.current_listening_completed == 2)
-    timer = gr.update(value=(f'<div class="timer-card" data-demo-passage="{html.escape(state.current_passage_id, quote=True)}" data-demo-deadline="{int(state.skill_deadline_epoch * 1000)}" role="timer">Time remaining</div>'
+    timer = gr.update(value=(f'<div class="timer-card" data-demo-passage="{html.escape(_browser_id(state.current_passage_id), quote=True)}" data-demo-deadline="{int(state.skill_deadline_epoch * 1000)}" role="timer">Time remaining</div>'
                              if active else ''), visible=active)
     return [state, bundle, nonce, status, timer, result[5], result[6], audio,
             *result[10:TAIL],
@@ -164,7 +178,7 @@ def start_demo(language, skill='Reading', starting_level='1+', seen_family_ids=N
         'Shortened practice — 12 questions per skill / 30 minutes', 'Strict countdown',
         [], [], 'End of session', False, False, 'Automatic natural Russian voice', 'Normal', '',
         language_label='Mandarin Chinese' if language == 'Chinese' else 'Russian',
-        simulation_start_level=starting_level, seen_family_ids=seen_family_ids, progress=None)
+        simulation_start_level=starting_level, seen_family_ids=_seen_families(seen_family_ids), progress=None)
     state = result[0]
     if state:
         state.demo_mode = True
@@ -182,7 +196,7 @@ def audio_event(state, event):
     if not state or not state.demo_mode or state.status != 'active' or state.active_skill != 'listening':
         return skip
     parts = (event or '').split('|')
-    if len(parts) != 3 or parts[:2] != [state.session_id, state.current_passage_id]:
+    if len(parts) != 3 or parts[:2] != [state.session_id, _browser_id(state.current_passage_id)]:
         return skip
     phase = parts[2]
     plays, completed = state.current_listening_plays, state.current_listening_completed
@@ -328,7 +342,7 @@ def build_app(qa_banner=None):
                 families = set(seen or [])
                 if result[0]:
                     families.update(result[0].seen_family_ids)
-                return [*result, sorted(families)]
+                return [*result, sorted({_browser_id(f) for f in families if isinstance(f, str)})]
             begin.click(lambda *args: remember(start_demo(*args)), [language, skill, starting_level, exposure],
                         [*outputs, exposure], trigger_mode='once', **common)
             submit.click(lambda *args: remember(submit_demo(*args[:-1]), args[-1]), [state, bundle, nonce, *answers, exposure],

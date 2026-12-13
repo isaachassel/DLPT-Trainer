@@ -46,6 +46,9 @@ def package_files(root: Path = ROOT) -> list[Path]:
     if not bank_path.is_file():
         raise ValueError("Missing or unsafe package entry: bank.json")
     for item in json.loads(bank_path.read_text(encoding="utf-8"))["items"]:
+        if (item.get('passage', {}).get('source_type') == 'authentic/permission-granted'
+                or item.get('passage', {}).get('provenance', {}).get('distribution_scope') == 'authorized_trainer_only'):
+            raise ValueError('Restricted instructor content cannot be publicly packaged')
         if item.get("review", {}).get("status") not in {"approved","approved_diagnostic"} or item.get('passage',{}).get('provenance',{}).get('diagnostic_eligible')=='false':
             continue
         if item.get("audio"):

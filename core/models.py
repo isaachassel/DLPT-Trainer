@@ -49,7 +49,7 @@ class ValidationReport(StrictModel):
 
 class AudioAsset(StrictModel):
     id: str
-    source_type: Literal["authentic/open-licensed", "transformed/adapted", "synthetic"] = "synthetic"
+    source_type: Literal["authentic/open-licensed", "authentic/permission-granted", "transformed/adapted", "synthetic"] = "synthetic"
     path: str | None = None
     url: str | None = None
     content_hash: str
@@ -91,6 +91,9 @@ class QuestionItem(StrictModel):
     comprehension_skill: str = ""
     option_rationales: dict[str, str] = Field(default_factory=dict)
     supporting_evidence: list[dict[str, Any]] = Field(default_factory=list)
+    source_feedback: str = ""
+    key_basis: str = ""
+    evidence_status: str = ""
     target_ilr: str
     provisional_difficulty: float
     calibrated_difficulty: float | None = None
@@ -157,7 +160,7 @@ class PassageItem(StrictModel):
     subtopic: str
     orientation_en: str
     passage_ru: str
-    source_type: Literal["authentic/open-licensed", "transformed/adapted", "synthetic"] = "synthetic"
+    source_type: Literal["authentic/open-licensed", "authentic/permission-granted", "transformed/adapted", "synthetic"] = "synthetic"
     provenance: dict[str, str] = Field(default_factory=dict)
     license: str = "Project-authored synthetic content"
     word_count: int

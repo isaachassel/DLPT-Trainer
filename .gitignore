@@ -20,3 +20,5 @@ storage/item_bank/*.json
 storage/vocabulary/
 storage/study/
 data/teacher_preview/
+storage/private_content/
+data/assessment/audio/private_sls/

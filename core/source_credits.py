@@ -23,8 +23,8 @@ def credits_html(credits):
     skills = {c.get('skill', 'reading') for c in credits.values()}
     label = next(iter(skills)) if len(skills) == 1 else 'assessment'
     rows = [f'<section class="source-credits"><h3>Sources for your {escape(label)}</h3>',
-            '<p>These excerpts come from published sources. Questions and explanations '
-            'were written for this practice activity. The speakers, publishers, archive, NFLC and DLI do not endorse it.</p>']
+            '<p>Source and authorship details are listed below. Source use does not imply '
+            'endorsement of this independent trainer or its scores.</p>']
     for number, credit in enumerate(credits.values(), 1):
         title = credit.get("source_title", "Source passage")
         url = credit.get("source_original_url", credit.get("source_locator", ""))
@@ -47,10 +47,10 @@ def credits_html(credits):
             rows.append('<p>License: ' + _link(credit.get("license", "See source"), credit.get("source_license_url", "")) + '</p>')
         if credit.get('source_history_url'):
             rows.append('<p>'+_link('Source contributor history',credit['source_history_url'])+'</p>')
-        for key in ("attribution", "selection", "modifications", "source_modifications", "authenticity_notes", "source_archive_notice"):
+        for key in ("attribution", "question_authorship", "selection", "modifications", "source_modifications", "authenticity_notes", "source_archive_notice"):
             if credit.get(key):
                 rows.append(f'<p>{escape(credit[key])}</p>')
-        if credit.get("source_license_basis"):
+        if credit.get("source_license_basis") and credit["source_license_basis"] != credit.get("license"):
             rows.append('<p>' + escape(credit["source_license_basis"]) + ' ' +
                         _link("License evidence", credit.get("source_license_evidence_url", "")) + '</p>')
         if credit.get('translation_license'):
@@ -63,7 +63,9 @@ def credits_html(credits):
 def assessment_credits(state, bank=None):
     if state.status == "active":
         return ""
-    credits = dict(state.source_credits)
+    credits = {pid: credit for pid, credit in state.source_credits.items()
+               if credit.get('source_type') != 'authentic/permission-granted'
+               or pid in state.completed_passage_ids}
     # Backward compatibility for checkpoints saved before attribution snapshots.
     if bank is not None:
         for pid in dict.fromkeys(r.passage_id for r in state.responses):

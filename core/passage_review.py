@@ -31,7 +31,7 @@ def material_html(passage, questions, audio_url=None, responses=()):
             text+=escape(passage.passage_ru[pos:a])+'<mark>'+escape(passage.passage_ru[a:b])+'</mark>';pos=b
         text+=escape(passage.passage_ru[pos:])
         rows.append('<div style="white-space:pre-wrap">'+text+'</div>')
-    rows.append('<h4>English translation</h4><p style="white-space:pre-wrap">'+escape(passage.english_translation or 'No English translation is available for this older passage.')+'</p>')
+    rows.append('<h4>English translation</h4><p style="white-space:pre-wrap">'+escape(passage.english_translation or 'No English translation was supplied for this passage.')+'</p>')
     rows.append('<p>'+escape(passage.translation_status)+'</p>')
     selected={r.question_id:r.selected_key for r in responses}
     for q in questions:
@@ -40,6 +40,8 @@ def material_html(passage, questions, audio_url=None, responses=()):
         for k,v in q['choices'].items():
             rows.append('<li>'+escape(k+'. '+v)+' — '+escape(q.get('option_rationales',{}).get(k,''))+'</li>')
         rows.append('</ul><p>'+escape(q['rationale_en'])+'</p>')
+        if q.get('source_feedback'):
+            rows.append('<details><summary>Original instructor feedback</summary><div style="white-space:pre-wrap">'+escape(q['source_feedback'])+'</div></details>')
         for e in q.get('supporting_evidence',[]):
             rows.append('<blockquote>'+escape(e.get('quote',''))+'</blockquote>')
             if audio_url and e.get('start_seconds') is not None:
@@ -54,6 +56,8 @@ def completed_review(state, bank=None):
     rows=[]
     for pid,snapshot in state.review_snapshots.items():
         p=PassageItem.model_validate(snapshot['passage'])
+        if p.source_type == 'authentic/permission-granted' and pid not in state.completed_passage_ids:
+            continue
         url=None
         if bank and p.audio_asset_id:
             audio=bank.get_audio(p.audio_asset_id)
