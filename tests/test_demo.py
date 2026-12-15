@@ -38,7 +38,10 @@ def finish_audio(result):
 @pytest.mark.parametrize('skill', ['Reading', 'Listening'])
 @pytest.mark.parametrize('pattern', ['strong', 'weak', 'mixed'])
 @pytest.mark.parametrize('starting_level', ['1+', '2'])
-def test_demo_completes_only_selected_skill_and_adapts(local_demo, language, skill, pattern, starting_level):
+def test_demo_completes_only_selected_skill_and_adapts(local_demo, language, skill, pattern, starting_level, monkeypatch):
+    # A system suspend should not turn a routing test into a deadline test.
+    now = time.time()
+    monkeypatch.setattr(time, 'time', lambda: now)
     from core.adaptive import initialize_ability
     from core.constants import ILR_LEVELS
     result = local_demo.start_demo(language, skill, starting_level)

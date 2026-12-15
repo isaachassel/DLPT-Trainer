@@ -189,10 +189,7 @@ class PresetBank(ItemBank):
         self.asset_root = asset_root
         self.reviewed_items: dict[str, ContentItem] = {}
         self.pending_count = 0
-        from .private_presets import configured_manifest
         self.private_manifest = private_manifest
-        if private_manifest is None and manifest.resolve() == MANIFEST.resolve():
-            self.private_manifest = configured_manifest(asset_root)
 
     def load(self):
         if self._loaded:
@@ -211,8 +208,9 @@ class PresetBank(ItemBank):
                 raise ValueError('Private preset IDs collide with existing content')
             ContentPackage(items=[*package.items, *private.items])
             packages.append(private)
+        from .private_presets import training_only
         for item in (i for p in packages for i in p.items):
-            if item.review.status not in {"approved", "approved_diagnostic"} or item.passage.provenance.get('diagnostic_eligible') == 'false' or item.passage.status == 'retired':
+            if training_only(item.passage) or item.review.status not in {"approved", "approved_diagnostic"} or item.passage.provenance.get('diagnostic_eligible') == 'false' or item.passage.status == 'retired':
                 self.pending_count += 1
                 continue
             try:

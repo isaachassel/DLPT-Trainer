@@ -85,7 +85,7 @@ def test_import_is_additive_idempotent_and_preserves_reviews(source,tmp_path):
     assert not changed and (root/SLS_MANIFEST).read_bytes()==original
     assert (public.read_bytes(),history.read_bytes())==before
     bank=PresetBank(public,root,private_manifest=root/SLS_MANIFEST).load()
-    assert len(bank.passages)==88 and len(bank.questions)==264
+    assert not bank.passages and not bank.questions  # SLS is training only
     assert not bank.load_warnings
 
 
@@ -132,7 +132,7 @@ def test_missing_marker_still_requires_agreement_with_explanation():
 def test_complete_testlet_scoring_feedback_and_exposure(level):
     item=importer.convert_item(row(level=level))
     from core.assessment import initialize
-    state=SessionState(mode='assessment',selected_skills=['listening'],language='ru',
+    state=SessionState(mode='training',selected_skills=['listening'],language='ru',
         session_started_at_epoch=time.time(), reading_ability=initialize('reading'),
         listening_ability=initialize('listening'))
     activate_bundle(state,item.passage,item.questions)
@@ -188,8 +188,8 @@ def test_real_local_collection_if_available():
     assert original['source_marked_option_id'] is None
     assert original['option_rationales'][special.questions[2].correct_key].lower().startswith('correct')
     bank=PresetBank(path,ROOT).load()
-    assert len(bank.passages)==89 and not bank.load_warnings
-    assert len(bank.active_passages('listening','ru'))==89
+    assert not bank.passages and not bank.load_warnings
+    assert not bank.active_passages('listening','ru')
     for i in package.items:
         r=i.authoring_record
         assert i.passage.passage_ru==r['transcript']['text']
@@ -201,31 +201,18 @@ def test_real_local_collection_if_available():
 
 
 @pytest.mark.parametrize('level',['2','2+','3'])
-def test_real_source_selection_grading_and_feedback(level):
+def test_real_simulation_excludes_training(level):
     from core.preset_bank import ROOT
     from core.adaptive import initialize_ability
     from core.session import select_next_bundle
-    from html import escape
     if not (ROOT/SLS_MANIFEST).exists():pytest.skip('Restricted collection is local only')
     bank=PresetBank(ROOT/'data/assessment/bank.json',ROOT,private_manifest=ROOT/SLS_MANIFEST).load()
     state=SessionState(mode='simulation', selected_skills=['listening'],language='ru',start_level=level,
         adaptive_start_policy='selected',session_started_at_epoch=time.time(),
         reading_ability=initialize_ability('reading'), listening_ability=initialize_ability('listening',level))
     bundle=select_next_bundle(state,bank)
-    assert bundle.passage.source_type=='authentic/permission-granted'
-    assert bundle.passage.target_ilr==level and len(bundle.questions)==3
-    assert completed_review(state,bank)==''
-    records=submit_current_bundle(state,bundle.passage,bundle.questions,
-        {q.id:q.correct_key for q in bundle.questions},'source-complete')
-    assert len(records)==3 and all(r.is_correct for r in records)
-    assert len(state.completed_passage_ids)==1
-    state.status='completed'
-    report=completed_review(state,bank)
-    assert escape(bundle.passage.passage_ru) in report
-    assert escape(bundle.questions[0].source_feedback) in report
-    assert bundle.passage.provenance['source_original_url'] in report
-    history=update_history(UserHistory(profile_id='source-fixture'),state)
-    assert bundle.passage.family_id in history.seen_family_ids
+    assert not bundle.passage.id.startswith('ru-sls-')
+    assert all(not pid.startswith('ru-sls-') for pid in bank.passages)
 
 
 def test_local_launch_blocks_private_metadata(monkeypatch):
@@ -239,7 +226,7 @@ def test_local_launch_blocks_private_metadata(monkeypatch):
     assert str(ROOT/'data/assessment/audio/private_sls') in launch_kwargs()['blocked_paths']
 
 
-def test_private_demo_timeout_withholds_incomplete_source(source, monkeypatch):
+def test_private_demo_cannot_start_sls_diagnostic(source, monkeypatch):
     from ui import demo
     from core.storage import LocalStorage
     root = source.parent / 'app'
@@ -248,25 +235,25 @@ def test_private_demo_timeout_withholds_incomplete_source(source, monkeypatch):
     monkeypatch.setattr(demo.cb, 'PRESET_BANK', bank)
     monkeypatch.setattr(demo.cb, 'STORAGE', LocalStorage(root/'sessions', root/'history'))
     monkeypatch.setattr(demo.cb, 'EXPORT_DIR', root/'exports')
-    result = demo.start_demo('Russian', 'Listening', '2')
-    state, bundle, nonce = result[:3]
-    item = bank.reviewed_items[state.current_passage_id]
-    visible = json.dumps(result[3:], ensure_ascii=False)
-    assert item.id not in visible and item.passage.passage_ru not in visible
-    assert 'Private source title' not in visible and 'Original fixture feedback' not in visible
-    family = demo._browser_id(item.passage.family_id)
-    assert family != item.passage.family_id and demo._seen_families([family]) == [item.passage.family_id]
-    token = demo._browser_id(item.id)
-    assert token in visible
-    for phase in ('start1', 'end1', 'start2'):
-        demo.audio_event(state, f'{state.session_id}|{token}|{phase}')
-    assert state.current_listening_completed == 1
-    for slot in range(3):
-        demo.cb.answer_changed_callback(state, bundle, 'A', slot)
-    state.skill_deadline_epoch = time.time() - 1
-    ended = demo.expire_demo(state, bundle, nonce)
-    assert not ended[0].responses and item.passage.family_id in ended[0].seen_family_ids
-    assert not state.source_credits and not state.review_snapshots
-    assert 'Private source title' not in ended[-3]['value']
-    assert 'Original fixture feedback' not in ended[-3]['value']
-    assert 'Original fixture feedback' not in next((root/'exports').glob('*.json')).read_text(encoding='utf-8')
+    import gradio as gr
+    with pytest.raises(gr.Error):
+        demo.start_demo('Russian','Listening','2')
+
+
+@pytest.mark.parametrize('mode', ['diagnostic', 'simulation', 'assessment'])
+def test_legacy_form_cannot_be_reactivated(mode):
+    from core.assessment import initialize
+    from core.private_presets import retired_form
+    item=importer.convert_item(row())
+    state=SessionState(mode=mode,selected_skills=['listening'],language='ru',
+        session_started_at_epoch=time.time(),reading_ability=initialize('reading'),
+        listening_ability=initialize('listening'))
+    with pytest.raises(SessionFlowError,match='training'):
+        activate_bundle(state,item.passage,item.questions)
+    state.current_passage_id=item.id
+    assert retired_form(state)
+    with pytest.raises(SessionFlowError,match='retired'):
+        submit_current_bundle(state,item.passage,item.questions,{},'cached')
+    assert not state.responses
+    state.status='completed'
+    assert not retired_form(state)

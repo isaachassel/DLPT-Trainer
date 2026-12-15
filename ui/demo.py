@@ -256,6 +256,8 @@ def menu_view(destination):
 
 
 def build_app(qa_banner=None):
+    from ui.russian_study import available, build_study
+    study_enabled = available() and not qa_banner
     with gr.Blocks(title='DLPT-style Adaptive Test · Demo', analytics_enabled=False) as app:
         with gr.Column(elem_classes=['app-shell', 'demo-shell']):
             gr.Markdown('# Language practice')
@@ -272,8 +274,18 @@ def build_app(qa_banner=None):
                 with gr.Row():
                     test_choice = gr.Button('Language test', variant='primary')
                     teacher_choice = gr.Button('Teacher preview')
+                    if study_enabled:
+                        study_choice = gr.Button('Russian study')
                 gr.Markdown('**Language test:** take an adaptive reading or listening assessment.\n\n'
                             '**Teacher preview:** review authentic passages, recordings and answer keys.')
+                if study_enabled:
+                    gr.Markdown('**Russian study** · Practice SLS listening, review weak skills, or join an approved pilot.')
+            if study_enabled:
+                study_screen, study_back = build_study(exposure)
+                study_choice.click(lambda: [gr.update(visible=False),gr.update(visible=True)],
+                                   outputs=[menu,study_screen])
+                study_back.click(lambda: [gr.update(visible=True),gr.update(visible=False)],
+                                 outputs=[menu,study_screen])
             with gr.Column(visible=False) as teacher_view:
                 teacher_back = gr.Button('Back to main menu')
                 teacher_audio = build_teacher_preview(exposure)
@@ -342,6 +354,9 @@ def build_app(qa_banner=None):
                 families = set(seen or [])
                 if result[0]:
                     families.update(result[0].seen_family_ids)
+                    if study_enabled and result[0].current_passage_id:
+                        from core.russian_study import remember_legacy
+                        remember_legacy([result[0].current_passage_id,*result[0].seen_family_ids])
                 return [*result, sorted({_browser_id(f) for f in families if isinstance(f, str)})]
             begin.click(lambda *args: remember(start_demo(*args)), [language, skill, starting_level, exposure],
                         [*outputs, exposure], trigger_mode='once', **common)

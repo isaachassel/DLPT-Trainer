@@ -18,6 +18,7 @@ from .item_bank import ItemBank, shuffled_bundle
 from .models import PassageItem, QuestionItem, ResponseRecord, SessionState, UserHistory
 from . import assessment
 from .remediation import performance_dimensions
+from .private_presets import training_only, retired_form
 
 
 class SessionFlowError(RuntimeError):
@@ -190,6 +191,8 @@ def select_next_bundle(state: SessionState, bank: ItemBank, history: UserHistory
 
 def activate_bundle(state: SessionState, passage: PassageItem, questions: list[QuestionItem]) -> PassageBundle:
     """Make a validated passage bundle current without coupling selection to its source."""
+    if training_only(passage) and state.mode != 'training':
+        raise SessionFlowError('This recording is available only in Russian training.')
     skill = state.active_skill
     if passage.skill != skill:
         raise SessionFlowError(f"Cannot activate a {passage.skill} passage in the {skill} section.")
@@ -262,6 +265,8 @@ def submit_current_bundle(
     now: float | None = None,
     enforce_deadline: bool = True,
 ) -> list[ResponseRecord]:
+    if (training_only(passage) or retired_form(state)) and state.mode != 'training':
+        raise SessionFlowError('This form has been retired. Begin a fresh assessment.')
     if enforce_deadline:
         ensure_not_expired(state, now)
     if request_nonce in state.handled_nonces:

@@ -78,6 +78,8 @@ def build_teacher_preview(exposure):
                 raise gr.Error(str(exc)) from exc
             if family:
                 families.add(family)
+                from core.russian_study import remember_legacy
+                remember_legacy([family,item_id])
             return [gr.update(value=content,visible=True),gr.update(value=path,visible=bool(path)),sorted(families),
                     *reset_feedback(catalog[item_id])]
 

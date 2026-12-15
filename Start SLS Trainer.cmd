@@ -7,8 +7,8 @@ if not exist ".venv\Scripts\python.exe" (
     pause
     exit /b 1
 )
-if not exist "storage\private_content\sls\package.json" (
-    echo The private SLS bank has not been imported. See docs\SLS_LOCAL_IMPORT.md.
+if not exist "storage\private_content\russian-study.sqlite3" (
+    echo The Russian study catalog has not been imported. See docs\SLS_LOCAL_IMPORT.md.
     pause
     exit /b 1
 )

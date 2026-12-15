@@ -82,10 +82,9 @@ def launch_kwargs() -> dict:
                           str(ROOT / PRIVATE_DIR), str(settings.session_runtime_path(ROOT)), str(settings.history_runtime_path(ROOT)),
                           str(ROOT / REVIEW_DIR / 'catalog.json'), str(ROOT / ".env"), str(ROOT / ".git")],
     }
+    kwargs['blocked_paths'].append(str(ROOT / SLS_AUDIO))
     if configured_manifest(ROOT):
         kwargs.update(server_name='127.0.0.1', share=False)
-    else:
-        kwargs['blocked_paths'].append(str(ROOT / SLS_AUDIO))
     if is_hosted_demo():
         # Public demo endpoints serve recordings, never learner checkpoints or
         # exports. The local resume workflow remains available on this machine.

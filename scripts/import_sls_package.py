@@ -89,7 +89,7 @@ def convert_item(r):
         source_approval=APPROVAL, approval_basis='Dr. Zhang permission and diagnostic approval reported by Isaac Hassel.',
         source_level_basis=r['level_basis'], source_level=level, source_license_basis=LICENSE,
         attribution=src['attribution'], pack_id='ru-sls-langnet-qhrwp4',
-        distribution_scope='authorized_trainer_only', diagnostic_eligible='true', practice_eligible='true',
+        distribution_scope='authorized_trainer_only', diagnostic_eligible='false', practice_eligible='true',
         measurement_exception='Source approval retained unchanged; English rendition and speaker classification unresolved.',
         selection='Complete supplied original recording and transcript.', modifications='None; original source order retained.',
         question_authorship='Original supplied SLS / Langnet questions and explanations, unchanged.')
@@ -112,7 +112,7 @@ def convert_item(r):
     require(set(exceptions) <= SOURCE_REVIEW_EXCEPTIONS, 'Structural validation failure: '+str(set(exceptions)-SOURCE_REVIEW_EXCEPTIONS))
     return ContentItem(id=pid, passage=passage, questions=questions, audio=audio, audio_sha256=a['sha256'],
         recording=Recording(provider='SLS original source', usage_terms=LICENSE),
-        review=Review(status='approved_diagnostic', reviewer='Dr. Zhang (approval reported by Isaac Hassel)',
+        review=Review(status='approved_practice', reviewer='Dr. Zhang (approval reported by Isaac Hassel)',
             reviewed_at='2026-12-12', reuse_attested=True, measurement_attested=True,
             notes='Instructor approval retained with documented exceptions: no English rendition or cue-aligned evidence; '
                   'speaker count unknown; original lengths and answer wording preserved. No public redistribution or calibrated score claim.'),

@@ -1025,6 +1025,9 @@ def resume_session_callback(session_code: str, progress=gr.Progress()):
     try:
         _progress(progress, 0.15, "Loading and verifying checkpoint…")
         state = STORAGE.load_checkpoint(session_code.strip())
+        from core.private_presets import retired_form
+        if retired_form(state):
+            return _inactive_render(None, 'This form has been retired. Your history is preserved. Begin a new test.')
         if state.mode == "assessment":
             if state.status != "active":
                 return _assessment_finished(state, persist=False)
