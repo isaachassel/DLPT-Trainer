@@ -388,6 +388,27 @@ class Practice(TestCase):
         self.assertNotContains(self.client.get('/start/drill/'),'Practice again')
         self.assertEqual(self.client.post('/start/drill/',{'saved':str(saved.id)}).status_code,404)
 
+    @override_settings(VOICE_DAILY=3000,AI_DAILY=10,LOCAL=False)
+    @patch('portal.drills.ElevenLabs.monologue')
+    @patch('portal.drills.httpx.post')
+    def test_wrong_language_does_not_spend_speech(self,post,tts):
+        import json
+        draft = dict(passage='Открыли лишь два музея.', stem='How many museums opened?',
+                     choices=['1','2','3','4'], correct_index=1,
+                     explanation='Лишь два means only two.')
+        with patch.dict('os.environ',PORTAL_HF_INFERENCE_TOKEN='fixture'):
+            for change in (dict(stem='Сколько музеев открыли?'), dict(choices=['1','Два','3','4']),
+                           dict(explanation='Открыли лишь два музея.')):
+                post.return_value.json.return_value={'choices':[{'message':{'content':json.dumps(draft | change)}}]}
+                with self.assertRaisesMessage(drills.Unavailable,'No speech requested'):
+                    drills.generate(self.user,STATUS,'1+','listening',True,True)
+            post.return_value.json.return_value={'choices':[{'message':{'content':json.dumps(draft)}}]}
+            drills.generate(self.user,STATUS,'1+','reading',True,False)
+        tts.assert_not_called()
+        self.assertEqual(drills.budget()['speech_left'],3000)
+        self.assertEqual(drills.budget()['ai_left'],6)
+        self.assertFalse(SavedDrill.objects.exists())
+
     @override_settings(VOICE_DAILY=3000)
     @patch('portal.drills.ElevenLabs.monologue')
     def test_same_voice_and_script_hit_cache_even_at_limit(self,tts):

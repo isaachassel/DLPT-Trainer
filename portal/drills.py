@@ -32,12 +32,18 @@ class InferenceWriter:
     def generate_json(self, system, prompt, schema, *, max_tokens):
         shape = schema.model_json_schema()
         shape['additionalProperties'] = False
+        fields = shape['properties']
+        fields['passage']['description'] = 'Original Russian text in Cyrillic.'
+        fields['stem']['description'] = 'One comprehension question in English only.'
+        fields['choices']['items']['description'] = 'An answer option in English only.'
+        fields['explanation']['description'] = 'Explain the correct answer in English, quoting a short Russian cue.'
         request = {
             'model': HF_MODEL, 'max_tokens': max_tokens, 'temperature': 0.8,
             'messages': [
-                {'role':'system','content':system+' Use natural Russian with no speaker labels, stage directions or markup. '
-                 'Use one unambiguous correct answer. Include the decisive Russian words in the explanation.'},
-                {'role':'user','content':prompt}],
+                {'role':'system','content':system+' Use natural Russian for the passage only, without speaker '
+                 'labels, stage directions or markup. Use one unambiguous correct answer.'},
+                {'role':'user','content':prompt+' My native language is English. Write the stem and all four '
+                 'choices exclusively in English. Explain in English with a short quotation from the Russian passage.'}],
             'response_format':{'type':'json_schema','json_schema':{
                 'name':'exercise','strict':True,'schema':shape}}}
         response = httpx.post('https://router.huggingface.co/v1/chat/completions',
@@ -46,7 +52,15 @@ class InferenceWriter:
         if response.status_code in (401,402,403,429):
             raise Unavailable('Check the Hugging Face inference token and available credits. No speech requested.')
         response.raise_for_status()
-        return schema.model_validate_json(response.json()['choices'][0]['message']['content'])
+        draft = schema.model_validate_json(response.json()['choices'][0]['message']['content'])
+        # The model may follow the passage language despite the schema descriptions.
+        # Reject before recording. Numeric and time-only options are valid.
+        if (any(re.search(r'[\u0400-\u052f]', field) for field in (draft.stem, *draft.choices))
+                or not re.search('[a-zA-Z]', draft.stem)
+                or not re.search('[a-zA-Z]', draft.explanation)):
+            raise Unavailable('The writer did not return an English question, choices and explanation. '
+                              'No speech requested. Try a built-in example or start a new drill.')
+        return draft
 
 
 def capabilities():
