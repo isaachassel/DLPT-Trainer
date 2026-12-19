@@ -7,6 +7,7 @@ import time
 import gradio as gr
 
 from core.audio import gradio_audio_url
+from core.news_sprint import available as news_available
 from core.constants import SIMULATION_MODE_LABEL
 from core.demo_reporting import build_demo_report
 from core.demo_hosting import is_hosted_demo
@@ -15,8 +16,9 @@ from ui import callbacks as cb
 from ui.components import answer_radio
 from ui.teacher_preview import build_teacher_preview
 from ui.layout import CUSTOM_CSS as BASE_CSS
+from ui import news_sprint
 
-CUSTOM_CSS = BASE_CSS + """
+CUSTOM_CSS = BASE_CSS + news_sprint.CSS + """
 .demo-shell {max-width: 1180px; margin: 24px auto;}
 .demo-setup {max-width: 760px; width: 100%; margin: 0 auto;}
 .demo-test {border: 2px solid #25256b; border-radius: 4px; overflow: hidden; gap: 0 !important;}
@@ -258,6 +260,7 @@ def menu_view(destination):
 def build_app(qa_banner=None):
     from ui.russian_study import available, build_study
     study_enabled = available() and not qa_banner
+    news_enabled = not qa_banner and news_available()
     with gr.Blocks(title='DLPT-style Adaptive Test · Demo', analytics_enabled=False) as app:
         with gr.Column(elem_classes=['app-shell', 'demo-shell']):
             gr.Markdown('# Language practice')
@@ -276,10 +279,16 @@ def build_app(qa_banner=None):
                     teacher_choice = gr.Button('Teacher preview')
                     if study_enabled:
                         study_choice = gr.Button('Russian study')
+                    if news_enabled:
+                        news_choice = gr.Button('News Sprint')
                 gr.Markdown('**Language test:** take an adaptive reading or listening assessment.\n\n'
                             '**Teacher preview:** review authentic passages, recordings and answer keys.')
                 if study_enabled:
                     gr.Markdown('**Russian study** · Practice SLS listening, review weak skills, or join an approved pilot.')
+                if news_enabled:
+                    gr.Markdown('**News Sprint** · Train with short Russian news clips at original speed.')
+            if news_enabled:
+                news_sprint.build_news(menu, news_choice)
             if study_enabled:
                 study_screen, study_back = build_study(exposure)
                 study_choice.click(lambda: [gr.update(visible=False),gr.update(visible=True)],

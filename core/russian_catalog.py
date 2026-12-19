@@ -39,6 +39,15 @@ CREATE TABLE IF NOT EXISTS attempts(ticket TEXT PRIMARY KEY, profile TEXT, item 
     level TEXT, modality TEXT, results TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS quarantine(package TEXT, digest TEXT, reason TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY(package,digest));
+CREATE TABLE IF NOT EXISTS news_clips(
+    package TEXT, id TEXT, raw TEXT NOT NULL, digest TEXT NOT NULL, audio BLOB NOT NULL,
+    PRIMARY KEY(package,id));
+CREATE TABLE IF NOT EXISTS news_plays(
+    ticket TEXT PRIMARY KEY, profile TEXT NOT NULL, package TEXT, clip TEXT,
+    preview INTEGER NOT NULL, repeated INTEGER NOT NULL, results TEXT,
+    created TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(package,clip) REFERENCES news_clips(package,id));
+CREATE INDEX IF NOT EXISTS news_history ON news_plays(profile,package,clip);
 """
 
 
@@ -86,7 +95,7 @@ def measure(record, timing=None):
 
 
 @contextmanager
-def connect(root=ROOT, *, install=False):
+def connect(root=ROOT, *, install=False, news_only=False):
     path = root / DATABASE
     if install:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -100,7 +109,8 @@ def connect(root=ROOT, *, install=False):
             db.executescript(SCHEMA)
         with db:
             db.execute('BEGIN IMMEDIATE')
-            if not install and not db.execute('SELECT 1 FROM installation WHERE enabled=1').fetchone():
+            if not install and not db.execute('SELECT 1 FROM installation WHERE enabled=1').fetchone() and not (
+                    news_only and not db.execute('SELECT 1 FROM installation').fetchone()):
                 raise ValueError('The private update is inactive.')
             yield db
     finally:

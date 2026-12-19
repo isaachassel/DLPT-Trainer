@@ -16,6 +16,8 @@ pinned: false
 
 For the private Russian update, see [training, instructor review and fresh evaluation](docs/RUSSIAN_STUDY.md). SLS is training-only. The private catalog stays outside the public build.
 
+[News Sprint](docs/RUSSIAN_STUDY.md#news-sprint) adds private, one-listen Russian news practice with timestamped review and retries by missed detail.
+
 ## SLS assessment development
 
 On `codex/sls-assessment-pilot`, the demo offers **Preparation · Level 1+** or

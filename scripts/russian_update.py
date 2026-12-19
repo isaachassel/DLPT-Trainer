@@ -14,16 +14,19 @@ from core.demo_hosting import is_hosted_demo
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('action',choices=['import','rollback','review','notes'])
+    p.add_argument('action',choices=['import','news','rollback','review','notes'])
     p.add_argument('--notes',type=Path,help='Private JSON export from the offline review page')
-    p.add_argument('--source',type=Path,default=ROOT/SOURCE)
+    p.add_argument('--source',type=Path)
     p.add_argument('--profile',default='local')
     p.add_argument('--port',type=int,default=7875)
     args = p.parse_args()
     if is_hosted_demo():
         p.error('Local only')
     if args.action=='import':
-        print(json.dumps(install(args.source),indent=2))
+        print(json.dumps(install(args.source or ROOT/SOURCE),indent=2))
+    elif args.action=='news':
+        from core import news_sprint
+        print(json.dumps(news_sprint.install(args.source or ROOT/news_sprint.SOURCE),indent=2))
     elif args.action=='notes':
         if not args.notes:
             p.error('Provide --notes with the exported JSON path')

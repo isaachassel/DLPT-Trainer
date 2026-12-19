@@ -20,11 +20,13 @@ def main():
     from core.russian_catalog import connect
     if is_hosted_demo() or not args.profile.strip():
         p.error('A local profile is required.')
-    with connect():
-        pass
     os.environ.update(DLPT_LOCAL_SLS='1', GRADIO_SERVER_NAME='127.0.0.1',
                       GRADIO_SERVER_PORT=str(args.port), DLPT_STUDY_PROFILE=args.profile,
                       PYTHON_DOTENV_DISABLED='1', GRADIO_ANALYTICS_ENABLED='False')
+    from core import news_sprint
+    if not news_sprint.available():
+        with connect():
+            pass
     if args.enable_drills:
         os.environ['DLPT_DRILL_PROVIDER'] = os.getenv('GENERATION_PROVIDER','gemini_then_groq')
     else:
