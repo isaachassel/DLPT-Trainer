@@ -3,7 +3,7 @@ from datetime import timedelta
 import json
 import os
 import re
-from threading import Lock
+from threading import RLock
 
 import httpx
 from django.conf import settings
@@ -20,7 +20,8 @@ from .models import ProviderUse, SavedDrill
 TARGETS = (*russian_drills.ADDITIONAL,*russian_study.TARGETS)
 VOICE_SPEC = (ElevenLabs.monologue_model, ElevenLabs.monologue_format)
 HF_MODEL = 'Qwen/Qwen3-30B-A3B-Instruct-2507:nebius'
-_generation = Lock()
+generation_lock = RLock()
+BLOCK_SIZE = 5
 
 
 class Unavailable(ValueError):
@@ -134,7 +135,7 @@ def record(user,exercise,ai):
         raise Unavailable('Unable to create or save audio. Check usage before retrying. No automatic retry was made.') from None
 
 
-def generate(user, target, level, skill, ai, spend):
+def generate(user, target, level, skill, ai, spend, *, previous=None):
     if target not in TARGETS or level not in russian_study.LEVELS or skill not in ('reading','listening'):
         raise Unavailable('Choose a valid focus, skill and level.')
     listening = skill=='listening'
@@ -143,7 +144,10 @@ def generate(user, target, level, skill, ai, spend):
         raise Unavailable('Listening needs an enabled ElevenLabs account and the credit checkbox.')
     if ai and not enabled['ai_enabled']:
         raise Unavailable('AI generation is unavailable. Choose a built-in example.')
-    with _generation:
+    with generation_lock:
+        block_index = None if previous is None else len(previous)
+        if block_index is not None and block_index >= BLOCK_SIZE:
+            raise Unavailable('This block is complete.')
         provider = None
         if ai:
             if listening and budget()['speech_left']<10:
@@ -155,9 +159,15 @@ def generate(user, target, level, skill, ai, spend):
                 provider = HostedProvider(get_settings())
             reserve(writing=1)
         try:
-            number = user.activity_set.filter(label='Built-in drill',passages__label=target).count() if not ai else 0
-            exercise = russian_drills.create(target,level,provider,listening=listening,example=number)
+            number = (user.activity_set.filter(label='Built-in drill',passages__label=target).count()
+                      if not ai and previous is None else 0)
+            exercise = russian_drills.create(target,level,provider,listening=listening,example=number,
+                                             block_index=block_index)
             exercise['id'] = 'drill-'+digest(exercise['body'].encode())
+            if previous and any(russian_study.normalized(item['body']) == russian_study.normalized(exercise['body'])
+                                for item in previous):
+                raise Unavailable('That passage already appeared in this block. No speech requested. '
+                                  'Try the next passage again or finish here.')
             if (ROOT/DATABASE).is_file():
                 russian_study.guard_drill(exercise)
         except Unavailable:

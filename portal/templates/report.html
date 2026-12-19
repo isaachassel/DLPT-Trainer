@@ -5,17 +5,42 @@
 {% if simulation %}{{ simulation|safe }}
 {% else %}<h1>{{ right }} of {{ total }} answers correct</h1>
 {% if not logs %}<p>No complete passage was submitted.</p>{% endif %}
-{% for l in logs %}<div class="line"><b>{% if activity.mode == 'assessment' %}<a href="?review={{ forloop.counter0 }}">{{ l.label }}</a>{% else %}{{ l.label }}{% endif %}</b><span>{% for s in l.results %}{{ s.target }} {% if s.correct %}✓{% else %}✕{% endif %} &nbsp;{% endfor %}</span></div>{% endfor %}
+{% if activity.state.size %}<p>{{ total }} of {{ activity.state.size }} passages completed. Drill scores stay separate from your assessment history.</p>{% endif %}
+{% if after %}
+<section class="card tip"><p class="eyebrow">Listening · Level {{ activity.level }} · {{ activity.state.focus }}</p>
+<h2>Progress on new passages</h2>
+{% if activity.state.before.total %}<p>Before practice · <strong>{{ activity.state.before.correct }} of {{ activity.state.before.total }}</strong> passages</p>
+{% else %}<p>No earlier independent assessment matched this focus and level.</p>{% endif %}
+{% if after.total %}<p>After practice · <strong>{{ after.correct }} of {{ after.total }}</strong> passages</p>
+{% if trend %}<p>Your success rate was {{ trend }} on this sample. Passage difficulty varies, so a small sample cannot establish a change in level.</p>{% endif %}
+{% else %}<p>Complete a matching passage to see a comparison.</p>{% endif %}
+<p class="muted">A passage counts when every question on this focus was correct without a marked guess. The overall score above includes other questions too.</p>
+<a href="/practice/{{ activity.state.after }}/">Review the drill block</a></section>
+{% endif %}
+{% for l in logs %}<div class="line"><b>{% if activity.state.size %}<a href="?review={{ forloop.counter0 }}">Review passage {{ forloop.counter }}</a>{% elif activity.mode == 'assessment' %}<a href="?review={{ forloop.counter0 }}">{{ l.label }}</a>{% else %}{{ l.label }}{% endif %}</b><span>{% for s in l.results %}{{ s.target }} {% if s.correct %}✓{% else %}✕{% endif %} &nbsp;{% endfor %}</span></div>{% endfor %}
 <p>These results are for practice only. Each label suggests a detail to check.</p>
-{% if activity.mode == 'drill' %}<a class="primary" href="/start/assessment/?focus={{ return_focus|urlencode }}">Return to assessment</a>
-<a href="/start/drill/?target={{ logs.0.label|urlencode }}">Choose another drill</a>
-{% if activity.state.exercise.recording %}<p><a href="/start/drill/#saved">Practice saved recordings without using credits</a></p>{% endif %}
+{% if activity.mode == 'drill' %}
+{% if linked %}<p><a class="primary" href="/practice/{{ linked.id }}/">{% if linked.finished %}View follow-up results{% else %}Resume follow-up assessment{% endif %}</a></p>
+{% elif block_complete %}<section class="card tip">
+<p class="eyebrow">Return to assessment</p><h2>Check {{ activity.state.focus|lower }} on fresh material</h2>
+{% if available_count %}
+<p>{{ collection }} · Level {{ activity.level }} listening · {{ available_count }} unseen passage{{ available_count|pluralize }}</p>
+{% if activity.skill == 'reading' %}<p>The matching assessment uses listening. It can check how the skill transfers to audio.</p>{% endif %}
+{% if activity.state.before.total %}<p>Before this block, you answered the focus questions correctly on {{ activity.state.before.correct }} of {{ activity.state.before.total }} matching listening passages without a marked guess.</p>
+{% else %}<p>This check will establish a starting point for this focus and level.</p>{% endif %}
+<form method="post" action="/start/assessment/">{% csrf_token %}<input type="hidden" name="after" value="{{ activity.id }}">
+<button class="primary">Start follow-up assessment</button></form>
+{% else %}<p>No unseen assessment recordings match this focus and level. Try a different level or review earlier material separately.</p>{% endif %}
+</section>{% endif %}
+<a {% if not available_count and not linked %}class="primary"{% endif %} href="/start/assessment/?focus={{ return_focus|urlencode }}">{% if available_count or linked %}Choose a different assessment{% else %}Return to assessment{% endif %}</a>
+<a href="/start/drill/?target={% firstof activity.state.focus|urlencode logs.0.label|urlencode %}&amp;level={{ activity.level|urlencode }}&amp;skill={{ activity.skill }}">Choose another drill</a>
+{% if activity.skill == 'listening' %}<p><a href="/start/drill/#saved">Practice saved recordings without using credits</a></p>{% endif %}
 {% else %}
 {% if total %}<p>{{ independent }} of {{ total }} correct without a marked guess. The practice goal is {{ threshold }}%.</p>{% endif %}
 {% if drill_next %}<h2>Practice {{ practice_focus|lower }} next</h2>
 <a class="primary" href="/start/drill/?target={{ practice_focus|urlencode }}&amp;level={{ drill_level|urlencode }}">Start a targeted drill</a>
 {% elif total %}<h2>Ready for another block</h2>{% endif %}
-<a {% if not drill_next %}class="primary"{% endif %} href="/start/assessment/?source={{ activity.state.source }}&amp;level={{ activity.level|urlencode }}&amp;focus={{ activity.state.focus|urlencode }}">Choose another assessment</a>{% endif %}
+<a {% if not drill_next %}class="primary"{% endif %} href="/start/assessment/?source={{ activity.state.source }}&amp;level={{ activity.level|urlencode }}{% if activity.state.source == 'news' %}&amp;focus={{ activity.state.focus|urlencode }}{% endif %}">Choose another assessment</a>{% endif %}
 {% endif %}</section>
 {% if simulation %}{% include "recommend.html" %}{% endif %}
 <div class="row"><a href="/">Practice menu</a><a href="/progress/">My progress →</a></div>{% endblock %}

@@ -17,6 +17,22 @@ if (source) {
   source.onchange();
 }
 if (byId('teacher')) byId('teacher').onchange = e => e.target.form.requestSubmit();
+const size = byId('drillSize');
+if (size) {
+  size.onchange = () => {
+    byId('blockTip').hidden = size.value === '1';
+    size.form.querySelector('button.primary').textContent = size.value === '5' ? 'Start 5-passage block' : 'Start drill';
+  };
+  size.onchange();
+}
+const task = byId('task');
+if (task) task.addEventListener('submit', event => {
+  if (task.dataset.busy) { event.preventDefault(); return; }
+  if (event.submitter?.value === 'next' && event.submitter.textContent.startsWith('Next passage')) {
+    task.dataset.busy = 'yes';
+    event.submitter.textContent = 'Preparing next passage…';
+  }
+});
 if (byId('speech')) {
   const skill = byId('drillSkill');
   skill.onchange = () => {
@@ -35,7 +51,7 @@ if (byId('setup')) byId('setup').onsubmit = e => {
   e.target.querySelectorAll('button').forEach(b => {b.style.pointerEvents='none'});
 };
 window.addEventListener('pageshow', event => {
-  if (event.persisted && byId('setup')?.dataset.busy) location.reload();
+  if (event.persisted && (byId('setup')?.dataset.busy || task?.dataset.busy)) location.reload();
 });
 const clock = byId('clock');
 if (clock) {

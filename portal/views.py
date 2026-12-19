@@ -1,3 +1,6 @@
+from contextlib import nullcontext
+from uuid import UUID
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -44,22 +47,28 @@ def setup(request,mode):
     if request.method=='POST':
         data = request.POST
         try:
+            size = 1
             if mode=='drill' and 'saved' in data:
-                from uuid import UUID
                 saved = get_object_or_404(SavedDrill,user=request.user,pk=UUID(data['saved']))
                 exercise,skill,ai = saved.exercise,'listening',saved.ai
             elif mode=='drill':
                 # Network calls and usage reservations happen outside the activity transaction.
+                if data.get('size','1') not in ('1',str(drills.BLOCK_SIZE)):
+                    raise engine.Invalid('Choose one or five passages.')
+                size = int(data.get('size','1'))
                 skill,ai = data.get('skill'),bool(data.get('ai'))
                 exercise = drills.generate(request.user,data.get('target'),data.get('level'),
-                                           skill,ai,bool(data.get('spend')))
+                                           skill,ai,bool(data.get('spend')),previous=[] if size>1 else None)
             with transaction.atomic():
                 if mode=='simulation':
                     a = engine.start_simulation(request.user,data)
+                elif mode=='assessment' and 'after' in data:
+                    block = get_object_or_404(Activity,user=request.user,pk=UUID(data['after']),mode='drill')
+                    a = engine.followup(block)
                 elif mode=='assessment':
                     a = engine.focused(request.user,data)
                 else:
-                    a = engine.start_drill(request.user,exercise,skill,ai)
+                    a = engine.start_drill(request.user,exercise,skill,ai,size)
                 a.save()
             return redirect('practice',pk=a.pk)
         except (engine.Invalid,drills.Unavailable) as exc:
@@ -71,7 +80,8 @@ def setup(request,mode):
     library = {}
     if mode=='drill':
         saved = SavedDrill.objects.filter(user=request.user).order_by('-created')
-        library = dict(saved=Paginator(saved,10).get_page(request.GET.get('page')),**drills.budget())
+        library = dict(saved=Paginator(saved,10).get_page(request.GET.get('page')),
+                       single=initial.get('size')=='1',**drills.budget())
     return render(request,'setup.html',dict(mode=mode,levels=LEVELS,targets=drills.TARGETS,scenes=SCENES,
         news_skills=NEWS_SKILLS.values(),available=engine.private_available(),recommended=recommended,
         ales=settings.PRIVATE_TRAINING and DIRECTORY.is_dir(),
@@ -81,11 +91,17 @@ def setup(request,mode):
         skill=initial.get('skill','listening' if mode=='drill' else 'reading'), **library, **drills.capabilities()))
 
 
-@login_required
-@require_http_methods(['GET','POST'])
-def practice(request,pk):
-    deliver = False
-    try:
+def advance(request,pk,action):
+    # Serialize Next across devices in the single-process portal. Never hold a
+    # database transaction while waiting for writing, speech or a checkpoint.
+    with drills.generation_lock if action=='next' else nullcontext():
+        exercise = None
+        if action=='next':
+            block = get_object_or_404(Activity,pk=pk,user=request.user)
+            if request.POST.get('version')==str(block.version) and engine.needs_passage(block):
+                st = block.state
+                exercise = drills.generate(request.user,st['focus'],block.level,block.skill,
+                    st['ai'],block.skill=='listening',previous=list(st['exercises'].values()))
         with transaction.atomic():
             a = get_object_or_404(Activity.objects.select_for_update(),pk=pk,user=request.user)
             if a.mode=='assessment' and not settings.PRIVATE_TRAINING:
@@ -95,25 +111,35 @@ def practice(request,pk):
                 a.save()
             elif request.method=='POST':
                 if a.finished or request.POST.get('version')!=str(a.version):
-                    return redirect('practice',pk=pk)
-                action = request.POST.get('action')
-                engine.act(a,action,request.POST)
+                    return a,False
+                engine.act(a,action,request.POST,next_exercise=exercise)
                 a.version += 1
                 a.save()
-                deliver = action=='play'
-                if not deliver:
-                    return redirect('practice',pk=pk)
+                return a,action=='play'
+            return a,False
+
+
+@login_required
+@require_http_methods(['GET','POST'])
+def practice(request,pk):
+    try:
+        a,deliver = advance(request,pk,request.POST.get('action'))
+        if request.method=='POST' and not deliver:
+            return redirect('practice',pk=pk)
         if a.finished:
-            if a.mode=='assessment' and 'review' in request.GET:
+            if (a.mode=='assessment' or 'exercises' in a.state) and 'review' in request.GET:
                 index = request.GET['review']
-                if not index.isascii() or not index.isdigit() or len(index)>2 or int(index)>=len(a.state['queue']):
+                if (not index.isascii() or not index.isdigit() or len(index)>2
+                        or int(index)>=a.passages.filter(completed__isnull=False).count()):
                     raise Http404
                 engine.review_at(a,int(index))
                 return render(request,'practice.html',dict(activity=a,archived=True,**engine.display(a)))
             return render(request,'report.html',dict(activity=a,**engine.report(a),**overview(request.user)))
         return render(request,'practice.html',dict(activity=a,**engine.display(a,deliver)))
-    except (engine.Invalid,SessionFlowError) as exc:
+    except (engine.Invalid,drills.Unavailable,SessionFlowError) as exc:
         messages.error(request,str(exc))
+        if request.method=='GET':
+            return redirect('home')
         return redirect('practice',pk=pk)
     except (KeyError,ValueError,OSError):
         messages.error(request,'This recording or passage is unavailable. Your submitted answers are saved.')

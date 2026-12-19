@@ -282,6 +282,159 @@ class Practice(TestCase):
         self.assertFalse(overview(self.user)['signals'])
         self.assertGreaterEqual(overview(self.user)['counts'][1]['total'],6)
 
+    def test_block_examples_cover_every_focus(self):
+        from core import russian_drills
+        for target in drills.TARGETS:
+            with self.subTest(target=target):
+                items=[russian_drills.create(target,'1+',block_index=i,listening=True) for i in range(5)]
+                self.assertEqual(len({catalog.normalized(item['body']) for item in items}),5)
+                for item in items:
+                    q,=item['questions']
+                    self.assertEqual(q['skill'],target)
+                    self.assertEqual(len(q['options']),4)
+                    self.assertTrue(q['rationale'])
+                    self.assertFalse(re.search('[А-Яа-яЁё]',q['stem']))
+
+    def test_block_review_resume_early_end_and_history(self):
+        self.assertContains(self.client.get('/start/drill/'),'5 passages · focused block')
+        self.assertContains(self.client.post('/start/drill/',dict(size='6',target=STATUS,skill='reading',level='2')),
+                            'Choose one or five')
+        self.assertFalse(Activity.objects.exists())
+        ready=self.start('drill',target=STATUS,skill='reading',level='2',size='5')
+        self.assertContains(ready,'Passage 1 of 5')
+        first=practice.material(self.a)[0]['body']
+        self.assertContains(self.answer(True),'Next passage')
+        self.assertContains(self.client.get('/'),self.path)
+        self.assertContains(self.client.get(self.path),'Answer review')
+        self.assertContains(self.client.post('/start/assessment/',{'after':self.a.pk}),'Complete all five')
+        self.assertContains(self.step('next'),'Passage 2 of 5')
+        self.answer(False)
+        self.step('next')
+        report=self.step('end')
+        self.assertContains(report,'1 of 2 answers correct')
+        self.assertNotContains(report,'Start follow-up assessment')
+        self.assertContains(self.client.get(self.path+'?review=0'),first)
+        self.assertEqual(self.client.get(self.path+'?review=2').status_code,404)
+        self.assertEqual(overview(self.user)['counts'][2]['total'],2)
+        self.assertFalse(overview(self.user)['signals'])
+        self.assertFalse(ProviderUse.objects.exists())
+
+    @skipUnless((catalog.ROOT/news.SOURCE).exists(),'Local recordings unavailable')
+    @override_settings(VOICE_DAILY=3000)
+    @patch('portal.drills.ElevenLabs.monologue',return_value=b'ID3'+b'0'*16000)
+    def test_five_listens_then_new_assessment_and_comparison(self,tts):
+        focus='Scope and qualifiers'
+        self.start('assessment',source='news',level='1+',focus=focus)
+        self.listen()
+        self.answer(False)
+        self.step('end')
+        self.step('next')
+        seen=set(self.a.passages.values_list('family',flat=True))
+        self.start('drill',target=focus,level='1+',skill='listening',size='5',spend='yes')
+        block=self.a.pk
+        path=self.path
+        self.assertEqual(self.a.state['before'],{'correct':0,'total':1})
+        for i in range(5):
+            self.assertEqual(tts.call_count,i+1)
+            self.assertContains(self.listen(),f'Passage {i+1} of 5')
+            self.answer(True)
+            self.assertContains(self.client.get(path),'Answer review')
+            version=self.a.version
+            page=self.step('next')
+            self.client.post(path,dict(action='next',version=version))
+        self.assertEqual(tts.call_count,5)
+        self.assertEqual(SavedDrill.objects.count(),5)
+        self.assertEqual(len(set(self.a.state['queue'])),5)
+        self.assertEqual(set(self.a.passages.values_list('label',flat=True)),{focus})
+        self.assertContains(page,'Start follow-up assessment')
+        self.assertContains(page,'5 of 5 answers correct')
+        # The prior round presented a second passage before we ended it.
+        # Both exposures are excluded, but only the answered one is in the baseline.
+        self.assertEqual(page.context['available_count'],2)
+        self.assertEqual(self.a.state['before']['total'],1)
+        self.assertEqual(overview(self.user)['signals'][0]['correct'],0)
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.post('/start/assessment/',dict(after=block)).status_code,404)
+        self.client.force_login(self.user)
+        self.start('assessment',after=block,level='3',focus='Direction',repeat='yes',source='ales')
+        self.assertContains(self.client.get(path),'Resume follow-up assessment')
+        self.assertRedirects(self.client.post('/start/assessment/',{'after':block}),self.path)
+        self.assertEqual(self.a.level,'1+')
+        self.assertFalse(self.a.state['repeat'])
+        self.assertEqual(self.a.state['focus'],focus)
+        for i in range(2):
+            self.listen()
+            self.answer(True)
+        self.assertFalse(seen & set(self.a.passages.values_list('family',flat=True)))
+        for i in range(2):
+            q=next(j for j,s in enumerate(self.a.passages.get(pk=self.a.state['current']).results)
+                   if s['target']==focus)
+            report=self.step('next',**{f'reason{q}':'guess' if i==0 else 'clear'})
+        self.assertContains(report,'4 of 4 answers correct')
+        self.assertEqual(report.context['after'],dict(correct=1,total=2))
+        self.assertContains(report,'success rate was higher')
+        self.assertContains(self.client.get(path),'View follow-up results')
+        self.assertRedirects(self.client.post('/start/assessment/',{'after':block}),self.path)
+        self.assertEqual(Activity.objects.filter(mode='assessment').count(),2)
+        self.assertContains(self.client.get(self.path),'Before practice')
+        self.start('drill',target=focus,level='1+',skill='reading',size='5')
+        for _ in range(5):
+            self.answer(True)
+            page=self.step('next')
+        self.assertContains(page,'No unseen assessment recordings')
+        self.assertContains(self.client.post('/start/assessment/',dict(after=self.a.pk)),'No unseen recordings')
+        self.assertEqual(tts.call_count,5)
+
+    @override_settings(VOICE_DAILY=3000,AI_DAILY=10,LOCAL=False)
+    @patch('portal.drills.ElevenLabs.monologue',return_value=b'ID3'+b'0'*16000)
+    @patch('portal.drills.InferenceWriter.generate_json')
+    def test_block_generation_is_lazy_and_recoverable(self,writer,tts):
+        from core.russian_drills import Exercise
+        def example(text):
+            return Exercise(passage=text,stem='When will it open?',choices=['Today','Tomorrow','Yesterday','Never'],
+                            correct_index=0,explanation='Сегодня means today.')
+        writer.side_effect=[example(t) for t in ('Музей откроют сегодня.','Музей откроют сегодня!',
+                                                'Магазин откроют сегодня.','Школу откроют сегодня.')]
+        with patch.dict('os.environ',PORTAL_HF_INFERENCE_TOKEN='fixture'):
+            self.start('drill',target=STATUS,size='5',level='2',skill='listening',spend='yes',ai='yes')
+            self.listen()
+            self.answer(False)
+            version=self.a.version
+            self.assertContains(self.step('next'),'already appeared')
+            self.assertEqual(self.a.version,version)
+            with override_settings(AI_DAILY=2):
+                self.assertContains(self.step('next'),'Writing limit reached')
+            with override_settings(VOICE_DAILY=0):
+                self.assertContains(self.step('next'),'Listening needs')
+            self.assertEqual(tts.call_count,1)
+            self.assertEqual(writer.call_count,2)
+            self.assertEqual(self.a.passages.count(),1)
+            self.assertContains(self.step('next'),'Passage 2 of 5')
+            self.client.post(self.path,dict(action='next',version=version))
+            self.assertEqual(tts.call_count,2)
+            self.assertEqual(writer.call_count,3)
+            self.assertEqual(self.a.passages.count(),2)
+            self.assertEqual(self.a.state['focus'],STATUS)
+
+    @skipUnless((catalog.ROOT/catalog.SOURCE).exists(),'Local recordings unavailable')
+    def test_reading_block_can_check_transfer_on_sls_without_baseline(self):
+        self.start('drill',target='Main idea',skill='reading',level='2+',size='5')
+        for i in range(5):
+            self.answer(i%2==0)
+            report=self.step('next')
+        self.assertContains(report,'3 of 5 answers correct')
+        self.assertContains(report,'SLS listening')
+        self.assertContains(report,'transfers to audio')
+        self.start('assessment',after=self.a.pk)
+        self.assertEqual(self.a.state['source'],'sls')
+        self.listen()
+        self.answer(True)
+        self.step('end')
+        report=self.step('next')
+        self.assertContains(report,'No earlier independent assessment')
+        self.assertEqual(report.context['after'],dict(correct=1,total=1))
+        self.assertNotContains(report,'success rate was higher')
+
     def test_status_recommendation_and_repeat_isolation(self):
         for i in range(3):
             a=Activity.objects.create(user=self.user,mode='assessment',language='ru',skill='listening',

@@ -29,18 +29,20 @@
 <p class="muted">Retry uses your selected detail across all sets, levels and speeds.</p>{% endif %}
 {% else %}<p>Authentic recordings require the private study installation. You can still take a simulation or practice a drill.</p>{% endif %}
 {% else %}
-<p class="eyebrow">Russian · Individual practice</p><h1>Drill</h1>
+<p class="eyebrow">Russian · Focused practice</p><h1>Drill</h1>
 {% if recommended %}<p>Suggested from your recent work · <strong>{{ recommended.target }}</strong></p>{% endif %}
-<label>Focus<select name="target">{% for t in targets %}<option {% if t == target %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+<div class="grid"><label>Focus<select name="target">{% for t in targets %}<option {% if t == target %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+<label>Length<select name="size" id="drillSize"><option value="5" {% if not single %}selected{% endif %}>5 passages · focused block</option><option value="1" {% if single %}selected{% endif %}>1 passage · quick drill</option></select></label></div>
+<p class="muted" id="blockTip">Review one answer at a time. After five passages, check the same skill on fresh assessment recordings when available.</p>
 <div class="grid"><label>Skill<select name="skill" id="drillSkill"><option value="reading">Reading</option><option value="listening" {% if skill == 'listening' and speech_enabled %}selected{% endif %} {% if not speech_enabled %}disabled{% endif %}>Listening · ElevenLabs</option></select></label>
 <label>Target level<select name="level">{% for l in levels %}<option {% if l == band %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label></div>
-<label class="check"><input type="checkbox" name="ai" {% if ai_enabled and ai_left %}checked{% else %}disabled{% endif %}> Generate a new AI passage for this skill and level</label>
-{% if ai_enabled %}<p class="muted">{{ ai_left }} of {{ ai_limit }} writing requests left. Use a built-in example to skip AI writing.</p>{% endif %}
-{% if not ai_enabled %}<p class="muted">AI writing is offline. {% if speech_enabled %}You can still listen to built-in passages. {% endif %}Action status has four examples. Other skills have one example each. Built-in examples have a fixed difficulty.</p>{% endif %}
+<label class="check"><input type="checkbox" name="ai" {% if ai_enabled and ai_left %}checked{% else %}disabled{% endif %}> Generate new passages for this focus and level</label>
+{% if ai_enabled %}<p class="muted">{{ ai_left }} of {{ ai_limit }} writing requests left. Each new passage uses one request when you reach it. {% if ai_left < 5 %}Choose built-in examples to finish five now, or resume when your limit resets. {% endif %}Uncheck for built-in examples at a fixed difficulty.</p>
+{% else %}<p class="muted">AI writing is offline. Each focus has five built-in examples at a fixed difficulty.</p>{% endif %}
 {% if speech_enabled %}<div id="speech" class="card tip">
 <b>{{ speech_left }} of {{ speech_limit }} speech characters left</b>
 <p class="muted">Usage drops off 24 hours after each request. Failed requests can count toward these limits.</p>
-<label class="check"><input type="checkbox" name="spend"> Use ElevenLabs for new audio only (up to 800 characters). Save the recording for free retries.</label>
+<label class="check"><input type="checkbox" name="spend"> Use ElevenLabs as I advance, up to 800 characters per new recording within my daily limit. Save recordings for free retries.</label>
 </div>
 {% else %}<p>Listening drills need an enabled ElevenLabs key and speech budget.</p>{% endif %}
 <p class="muted">Providers receive only the practice instructions or original drill text. Drill scores stay out of your level estimate.</p>

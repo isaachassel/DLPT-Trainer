@@ -4,6 +4,7 @@
 {% if simulation %}<span>{{ completed }} / 12 questions completed</span><span id="clock" data-deadline="{{ seconds_left }}">Time remaining</span>
 {% else %}<span>Passage {{ position }} of {{ count }} · {{ log.level }}</span>{% endif %}</div>
 <section class="card task">
+{% if activity.state.after %}<p class="eyebrow">Progress check · {{ activity.state.focus }}</p>{% endif %}
 <form method="post" id="task">{% csrf_token %}<input type="hidden" name="version" value="{{ activity.version }}">
 {% if phase == 'review' %}
 <h1>Answer review</h1>
@@ -23,7 +24,10 @@
 <details><summary>Russian passage{% if translation %} and translation{% endif %}</summary><p class="reading" lang="ru">{{ body }}</p><p>{{ translation|default:'' }}</p></details>
 {% if source %}<p><a href="{{ source.url }}" target="_blank" rel="noopener noreferrer">{{ source.title }}</a> · Source level {{ source.source_level }}</p><p class="muted">{{ source.attribution }}</p>{% endif %}
 {% if archived %}<a href="/practice/{{ activity.id }}/">Return to results</a>{% else %}
-<button class="primary" name="action" value="next">{% if position == count %}View results{% else %}Save and continue review{% endif %}</button>{% endif %}
+{% if activity.state.size and position < count %}
+<p class="muted">{% if activity.state.ai %}{{ ai_left }} writing requests left. {% endif %}{% if activity.skill == 'listening' %}{{ speech_left }} speech characters left. {% endif %}You can leave and resume from the practice menu.</p>
+{% endif %}
+<button class="primary" name="action" value="next">{% if position == count %}View results{% elif activity.state.size %}Next passage →{% else %}Save and continue review{% endif %}</button>{% endif %}
 {% else %}
 {% if phase == 'ready' %}
 <div class="playback"><button class="primary" name="action" value="play">Play passage</button>
@@ -46,5 +50,5 @@
 {% endfor %}</div></div>
 {% if phase == 'answer' %}<button name="action" value="submit" class="primary">Submit answers</button>{% endif %}
 {% endif %}
-{% if not archived %}<button name="action" value="end" formnovalidate>{% if phase == 'review' %}Finish review{% else %}End activity{% endif %}</button>{% endif %}
+{% if not archived %}{% if not activity.state.size or position < count or phase != 'review' %}<button name="action" value="end" formnovalidate>{% if activity.state.size %}End block early{% elif phase == 'review' %}Finish review{% else %}End activity{% endif %}</button>{% endif %}{% endif %}
 </form></section>{% endblock %}

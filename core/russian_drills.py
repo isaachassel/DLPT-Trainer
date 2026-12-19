@@ -82,7 +82,7 @@ STATUS_EXAMPLES = (
 )
 
 
-def create(target, level, provider=None, *, listening=False, example=0):
+def create(target, level, provider=None, *, listening=False, example=0, block_index=None):
     if target not in (*TARGETS, *ADDITIONAL) or level not in LEVELS:
         raise ValueError('Invalid drill target')
     if provider is not None:
@@ -91,14 +91,23 @@ def create(target, level, provider=None, *, listening=False, example=0):
             ' Contrast completed, currently ongoing and planned actions using Russian aspect and tense. '
             'Make the question hinge on the status of one specific action. Keep actors and dates constant '
             'across distractors. Explain the verb forms that establish its status.' if target == STATUS else '')
+        if block_index is not None:
+            contexts = ('public services', 'travel', 'work', 'local trade', 'culture and leisure')
+            instruction += (f' Set the passage in the context of {contexts[block_index]}. '
+                            'Make the answer depend on the requested skill. Use plausible alternatives '
+                            'that differ in that detail. Keep the passage under 450 characters.')
         draft = provider.generate_json(
             f'Write an original Russian {kind} of 2 to 5 sentences under 700 characters. Invent all facts. '
             'Provide one English comprehension question and four distinct English options, a zero-based '
             'correct_index and a clear English explanation without option letters. Return JSON.' + instruction,
             f'Practice level {level}. Skill: {target}.', Exercise, max_tokens=1200)
     else:
-        text,stem,choices,why = (STATUS_EXAMPLES[example % len(STATUS_EXAMPLES)] if target==STATUS
-                                 else (ADDITIONAL if target in ADDITIONAL else OFFLINE)[target])
+        examples = STATUS_EXAMPLES if target==STATUS else ((ADDITIONAL if target in ADDITIONAL else OFFLINE)[target],)
+        if block_index is not None:
+            from .drill_examples import EXTRA
+            examples += EXTRA[target]
+            example = block_index
+        text,stem,choices,why = examples[example % len(examples)]
         draft = Exercise(passage=text,stem=stem,choices=choices,correct_index=0,explanation=why)
     if (len({s.strip().casefold() for s in draft.choices if s.strip()})!=4 or
             not re.search('[А-Яа-я]',draft.passage) or (listening and len(draft.passage)>800)):

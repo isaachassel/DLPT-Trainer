@@ -30,6 +30,26 @@ def timeline(user):
         'activity').defer('activity__state').order_by('-created','-pk')
 
 
+def focus_result(rows, target):
+    """One observation per independent passage, using only matching questions."""
+    families = {}
+    for row in rows:
+        answers = [s for s in row.results if s['target']==target]
+        if not answers or any(s.get('assisted') for s in answers):
+            continue
+        families.setdefault(row.family, all(s['correct'] and s.get('reason')!='guess' for s in answers))
+        if len(families)==5:
+            break
+    return dict(correct=sum(families.values()),total=len(families))
+
+
+def baseline(user, target, level):
+    rows = timeline(user).filter(activity__mode='assessment', activity__skill='listening',
+        activity__language='ru', activity__finished=True, completed__isnull=False,
+        level=level, activity__label__in=('News Sprint','SLS listening'))
+    return focus_result(rows,target)
+
+
 def overview(user):
     rows = list(timeline(user))
     modes = {key:{'label':name,'total':0,'correct':0,'passages':0}
