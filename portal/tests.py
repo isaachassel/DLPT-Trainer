@@ -13,7 +13,7 @@ from django.utils import timezone
 from core import news_sprint as news, russian_catalog as catalog
 from core.russian_drills import STATUS
 from portal import ales, drills, practice
-from portal.models import Activity, Challenge, Learner, PassageLog
+from portal.models import Activity, Challenge, Learner, PassageLog, ProviderUse, SavedDrill
 from portal.progress import overview
 
 PASSWORD = 'Synthetic proof sample 4192'
@@ -94,6 +94,10 @@ class Accounts(TestCase):
 @override_settings(PRIVATE_TRAINING=True)
 class Practice(TestCase):
     def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.enterContext(override_settings(RECORDING_DIR=Path(tmp.name)))
+        self.enterContext(patch.dict('os.environ',PORTAL_HF_INFERENCE_TOKEN='',ELEVENLABS_API_KEY='fixture'))
         self.user=Learner.objects.create_user(username='test',email=EMAIL)
         self.client.force_login(self.user)
         self.other=Learner.objects.create_user(username='other',email='other@example.org')
@@ -332,6 +336,90 @@ class Practice(TestCase):
             self.assertContains(self.answer(True),'стадион')
             with self.assertRaises(drills.Unavailable):
                 drills.generate(self.user,STATUS,'2','reading',True,False)
+
+    @override_settings(VOICE_DAILY=3000,AI_DAILY=10)
+    def test_budget_rolls_off_each_reservation(self):
+        now=timezone.now()
+        ProviderUse.objects.create(created=now-timedelta(hours=23),characters=2901,writing=9)
+        drills.reserve(characters=99,writing=1)
+        self.assertEqual(drills.budget()['speech_left'],0)
+        for extra in ({'characters':1},{'writing':1}):
+            with self.assertRaises(drills.Unavailable):
+                drills.reserve(**extra)
+        with patch('portal.drills.timezone.now',return_value=now+timedelta(hours=2)):
+            self.assertEqual(drills.budget()['speech_left'],2901)
+            self.assertEqual(drills.budget()['ai_left'],9)
+
+    @override_settings(VOICE_DAILY=3000,AI_DAILY=10,LOCAL=False)
+    @patch('portal.drills.ElevenLabs.monologue')
+    @patch('portal.drills.httpx.post')
+    def test_live_writer_contract_and_free_reuse(self,post,tts):
+        import json
+        draft = dict(passage='В городе уже открыли стадион.',stem='What happened?',
+                     choices=['Opened','Planned','Canceled','In progress'],correct_index=0,
+                     explanation='The past perfective signals completion.')
+        post.return_value.json.return_value={'choices':[{'message':{'content':json.dumps(draft)}}]}
+        tts.return_value=b'ID3'+b'0'*16000
+        def checkpoint():
+            if not post.called:
+                self.assertEqual(drills.budget()['ai_left'],9)
+            else:
+                self.assertFalse(tts.called)
+                self.assertEqual(drills.budget()['speech_left'],3000-len(draft['passage']))
+        with patch.dict('os.environ',PORTAL_HF_INFERENCE_TOKEN='fixture'),override_settings(SAVE_PROVIDER_USE=checkpoint):
+            self.assertTrue(drills.capabilities()['ai_enabled'])
+            self.start('drill',target=STATUS,skill='listening',ai='on',spend='yes',level='1+')
+        saved=SavedDrill.objects.get()
+        self.assertEqual(post.call_count,1)
+        self.assertNotIn(EMAIL,str(post.call_args.kwargs['json']))
+        self.assertNotIn('sound',self.a.state['exercise'])
+        self.assertEqual(drills.audio_bytes(saved.exercise),tts.return_value)
+        first=self.a.pk
+        with override_settings(VOICE_DAILY=0,AI_DAILY=0):
+            self.assertContains(self.client.get('/start/drill/'),'Practice again')
+            self.start('drill',saved=str(saved.id))
+            self.assertNotEqual(self.a.pk,first)
+            self.listen()
+            self.answer(True)
+        self.assertEqual(tts.call_count,1)
+        self.assertEqual(post.call_count,1)
+        self.assertEqual(ProviderUse.objects.count(),2)
+        self.client.force_login(self.other)
+        self.assertNotContains(self.client.get('/start/drill/'),'Practice again')
+        self.assertEqual(self.client.post('/start/drill/',{'saved':str(saved.id)}).status_code,404)
+
+    @override_settings(VOICE_DAILY=3000)
+    @patch('portal.drills.ElevenLabs.monologue')
+    def test_same_voice_and_script_hit_cache_even_at_limit(self,tts):
+        tts.return_value=b'ID3'+b'0'*16000
+        def make():
+            return drills.generate(self.user,'Scope and qualifiers','1+','listening',False,True)
+        first=make()
+        drills.reserve(characters=drills.budget()['speech_left'])
+        self.assertEqual(first['recording'],make()['recording'])
+        with override_settings(VOICE_ID='different'):
+            with self.assertRaises(drills.Unavailable):
+                make()
+        drills.recording_path(first['recording']).write_bytes(b'corrupted')
+        with self.assertRaises(drills.Unavailable):
+            make()
+        self.assertEqual(tts.call_count,1)
+
+    @override_settings(VOICE_DAILY=3000)
+    @patch('portal.drills.ElevenLabs.monologue',side_effect=TimeoutError)
+    def test_failed_reservation_or_timeout(self,tts):
+        def make():
+            drills.generate(self.user,'Vocabulary','2','listening',False,True)
+        def broken():
+            raise IOError
+        with override_settings(SAVE_PROVIDER_USE=broken),self.assertRaises(drills.Unavailable):
+            make()
+        self.assertFalse(tts.called)
+        with self.assertRaises(drills.Unavailable):
+            make()
+        self.assertFalse(SavedDrill.objects.exists())
+        self.assertEqual(tts.call_count,1)
+        self.assertEqual(ProviderUse.objects.count(),2)
 
     def test_teacher_preview_and_feedback_are_separate(self):
         with tempfile.TemporaryDirectory() as folder,override_settings(DATA=Path(folder)):

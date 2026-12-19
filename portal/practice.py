@@ -148,6 +148,9 @@ def source_record(a):
     st = a.state
     if a.mode=='drill':
         r = st['exercise']
+        if 'recording' in r:
+            from .drills import audio_bytes
+            return r,audio_bytes(r)
         return r,base64.b64decode(r.get('sound',''))
     if st['source']=='ales' and settings.PRIVATE_TRAINING:
         return ales.record(st['queue'][st['index']],a.skill)

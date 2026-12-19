@@ -12,7 +12,7 @@ from core.news_sprint import SCENES
 from core.session import SessionFlowError
 from . import practice as engine, drills
 from .ales import DIRECTORY
-from .models import Activity
+from .models import Activity, SavedDrill
 from .progress import overview, timeline, NEWS_SKILLS, retry_ids
 
 
@@ -44,17 +44,22 @@ def setup(request,mode):
     if request.method=='POST':
         data = request.POST
         try:
-            if mode=='drill':
+            if mode=='drill' and 'saved' in data:
+                from uuid import UUID
+                saved = get_object_or_404(SavedDrill,user=request.user,pk=UUID(data['saved']))
+                exercise,skill,ai = saved.exercise,'listening',saved.ai
+            elif mode=='drill':
                 # Network calls and usage reservations happen outside the activity transaction.
+                skill,ai = data.get('skill'),bool(data.get('ai'))
                 exercise = drills.generate(request.user,data.get('target'),data.get('level'),
-                                           data.get('skill'),bool(data.get('ai')),bool(data.get('spend')))
+                                           skill,ai,bool(data.get('spend')))
             with transaction.atomic():
                 if mode=='simulation':
                     a = engine.start_simulation(request.user,data)
                 elif mode=='assessment':
                     a = engine.focused(request.user,data)
                 else:
-                    a = engine.start_drill(request.user,exercise,data['skill'],bool(data.get('ai')))
+                    a = engine.start_drill(request.user,exercise,skill,ai)
                 a.save()
             return redirect('practice',pk=a.pk)
         except (engine.Invalid,drills.Unavailable) as exc:
@@ -63,13 +68,17 @@ def setup(request,mode):
             messages.error(request,'This activity is unavailable. Check the local content installation.')
     recommended = overview(request.user)['recommended'] or {}
     initial = request.POST if request.method=='POST' else request.GET
+    library = {}
+    if mode=='drill':
+        saved = SavedDrill.objects.filter(user=request.user).order_by('-created')
+        library = dict(saved=Paginator(saved,10).get_page(request.GET.get('page')),**drills.budget())
     return render(request,'setup.html',dict(mode=mode,levels=LEVELS,targets=drills.TARGETS,scenes=SCENES,
         news_skills=NEWS_SKILLS.values(),available=engine.private_available(),recommended=recommended,
         ales=settings.PRIVATE_TRAINING and DIRECTORY.is_dir(),
         retries=len(retry_ids(request.user)),focus=initial.get('focus',''),source=initial.get('source','news'),
         target=initial.get('target',recommended.get('target',drills.TARGETS[0])),
         band=initial.get('level',recommended.get('level','2') if mode=='drill' else ''),
-        skill=initial.get('skill','reading'), **drills.capabilities()))
+        skill=initial.get('skill','listening' if mode=='drill' else 'reading'), **library, **drills.capabilities()))
 
 
 @login_required

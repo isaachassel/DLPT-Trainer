@@ -62,6 +62,11 @@ class Checkpoints:
                     target.write_bytes(z.read(name))
             return z.read('secret').decode()
 
+    def persist_use(self):
+        # A paid call must have a durable reservation even on coarse file clocks.
+        self.saved = None
+        self.checkpoint()
+
     def checkpoint(self):
         stamp = tuple(p.stat().st_mtime_ns if p.exists() else None
                       for p in (self.work/n for n in DATABASES))
@@ -112,8 +117,12 @@ def start(bucket,work):
     store = Checkpoints(bucket,work)
     os.environ.update(PORTAL_ENV='production',PORTAL_HOST=HOST,PORTAL_DATA=str(work),
                       PORTAL_SIGN_IN_ONLY='1',PORTAL_OWNER=user_id,PORTAL_PRIVATE='1',
-                      PORTAL_SECRET=store.restore(),PORTAL_AI_DAILY='0',PORTAL_VOICE_DAILY='0')
+                      PORTAL_SECRET=store.restore(),PORTAL_RECORDINGS=str(bucket))
+    os.environ.setdefault('PORTAL_AI_DAILY','10')
+    os.environ.setdefault('PORTAL_VOICE_DAILY','3000')
     from .wsgi import application
+    from django.conf import settings
+    settings.SAVE_PROVIDER_USE = store.persist_use
     from django.core.management import call_command
     from .models import Learner
     from .practice import bank
@@ -135,6 +144,8 @@ def start(bucket,work):
     if not load_catalog():
         raise ValueError('Teacher catalog missing')
     store.checkpoint()
+    from .drills import capabilities
+    print('Drill configuration', capabilities(), flush=True)
     print('Private practice ready. Checkpoint',store.generation,flush=True)
     return store.wrap(application)
 

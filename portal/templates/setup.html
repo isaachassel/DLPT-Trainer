@@ -34,10 +34,26 @@
 <label>Focus<select name="target">{% for t in targets %}<option {% if t == target %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
 <div class="grid"><label>Skill<select name="skill" id="drillSkill"><option value="reading">Reading</option><option value="listening" {% if skill == 'listening' and speech_enabled %}selected{% endif %} {% if not speech_enabled %}disabled{% endif %}>Listening · ElevenLabs</option></select></label>
 <label>Target level<select name="level">{% for l in levels %}<option {% if l == band %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label></div>
-<label class="check"><input type="checkbox" name="ai" {% if ai_enabled %}checked{% else %}disabled{% endif %}> Generate a new AI passage for this skill and level</label>
-{% if not ai_enabled %}<p class="muted">AI writing is offline. The action-status drill rotates four examples. Other skills have one example each. Built-in examples have a fixed difficulty.</p>{% endif %}
-{% if speech_enabled %}<label id="speech" class="check"><input type="checkbox" name="spend"> Use ElevenLabs credits for this recording (up to 800 input characters).</label>
+<label class="check"><input type="checkbox" name="ai" {% if ai_enabled and ai_left %}checked{% else %}disabled{% endif %}> Generate a new AI passage for this skill and level</label>
+{% if ai_enabled %}<p class="muted">{{ ai_left }} of {{ ai_limit }} writing requests left. Use a built-in example to skip AI writing.</p>{% endif %}
+{% if not ai_enabled %}<p class="muted">AI writing is offline. {% if speech_enabled %}You can still listen to built-in passages. {% endif %}Action status has four examples. Other skills have one example each. Built-in examples have a fixed difficulty.</p>{% endif %}
+{% if speech_enabled %}<div id="speech" class="card tip">
+<b>{{ speech_left }} of {{ speech_limit }} speech characters left</b>
+<p class="muted">Usage drops off 24 hours after each request. Failed requests can count toward these limits.</p>
+<label class="check"><input type="checkbox" name="spend"> Use ElevenLabs for new audio only (up to 800 characters). Save the recording for free retries.</label>
+</div>
 {% else %}<p>Listening drills need an enabled ElevenLabs key and speech budget.</p>{% endif %}
 <p class="muted">Providers receive only the practice instructions or original drill text. Drill scores stay out of your level estimate.</p>
 <button class="primary">Start drill</button>
-{% endif %}</form></section>{% endblock %}
+{% endif %}</form></section>
+{% if mode == 'drill' and saved %}
+<section class="card setup" id="saved">
+<h2>Saved listening drills</h2>
+<p>Practice again with the same recording and question. No writing or speech credits needed.</p>
+{% for item in saved %}<form class="line" method="post">{% csrf_token %}
+<div><b>{{ item.exercise.questions.0.skill }}</b><br><span>{{ item.exercise.provisional_ilr }} · {% if item.ai %}AI{% else %}Built-in{% endif %} · {{ item.created|date:"M j, H:i" }} UTC</span></div>
+<button type="submit" name="saved" value="{{ item.pk }}">Practice again</button></form>{% endfor %}
+<div class="row">{% if saved.has_previous %}<a href="?page={{ saved.previous_page_number }}#saved">Newer</a>{% endif %}
+{% if saved.has_next %}<a href="?page={{ saved.next_page_number }}#saved">Older</a>{% endif %}</div>
+</section>{% endif %}
+{% endblock %}

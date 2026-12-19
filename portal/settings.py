@@ -84,8 +84,9 @@ else:
 PRIVATE_TRAINING = ((LOCAL and os.getenv('PORTAL_PRIVATE','1') == '1') or
                     (not LOCAL and bool(OWNER) and os.getenv('PORTAL_PRIVATE') == '1'))
 VOICE_ID = os.getenv('PORTAL_VOICE','cgSgspJ2msm6clMCkdW9')
-VOICE_DAILY = int(os.getenv('PORTAL_VOICE_DAILY', '2000' if LOCAL else '0'))
-AI_DAILY = int(os.getenv('PORTAL_AI_DAILY', '10' if LOCAL else '0'))
+VOICE_DAILY = min(3000, max(0, int(os.getenv('PORTAL_VOICE_DAILY', '3000' if LOCAL else '0'))))
+AI_DAILY = min(10, max(0, int(os.getenv('PORTAL_AI_DAILY', '10' if LOCAL else '0'))))
+RECORDING_DIR = Path(os.getenv('PORTAL_RECORDINGS') or DATA/'recordings')
 ASSESSMENT_THRESHOLD = float(os.getenv('PORTAL_ASSESSMENT_THRESHOLD','0.80'))
 if not 0 < ASSESSMENT_THRESHOLD <= 1:
     raise ImproperlyConfigured('Use a threshold from 0 to 1.')

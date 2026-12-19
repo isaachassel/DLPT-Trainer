@@ -27,8 +27,16 @@ if (byId('speech')) {
   skill.onchange();
 }
 if (byId('setup')) byId('setup').onsubmit = e => {
+  if (byId('drillSkill')) {
+    if (e.target.dataset.busy) {e.preventDefault();return;}
+    e.target.dataset.busy='yes';
+    e.target.querySelector('button.primary').textContent='Preparing your drill…';
+  }
   e.target.querySelectorAll('button').forEach(b => {b.style.pointerEvents='none'});
 };
+window.addEventListener('pageshow', event => {
+  if (event.persisted && byId('setup')?.dataset.busy) location.reload();
+});
 const clock = byId('clock');
 if (clock) {
   const tick = () => {

@@ -13,6 +13,8 @@ class ProviderError(RuntimeError):
 
 class ElevenLabs:
     provider_name = "ElevenLabs"
+    monologue_model = "eleven_multilingual_v2"
+    monologue_format = "mp3_44100_128"
     def __init__(self, key: str, transport=None):
         if not key.strip():
             raise ValueError("Supply your own ElevenLabs API key in this session")
@@ -79,8 +81,8 @@ class ElevenLabs:
         if not (0 < len(text.strip()) <= 800 and voice_id.isascii() and voice_id.isalnum()):
             raise ValueError("Invalid speech request")
         return self._request("POST", "/v1/text-to-speech/" + voice_id,
-                             body={"text":text, "model_id":"eleven_multilingual_v2"},
-                             audio=True, params={"output_format":"mp3_44100_128"})
+                             body={"text":text, "model_id":self.monologue_model},
+                             audio=True, params={"output_format":self.monologue_format})
 
     def dialogue(self, turns, voices, model, seed=None, language="ru"):
         if language not in {"ru", "zh-CN"}:

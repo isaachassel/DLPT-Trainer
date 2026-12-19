@@ -9,6 +9,7 @@
 <p>These results are for practice only. Each label suggests a detail to check.</p>
 {% if activity.mode == 'drill' %}<a class="primary" href="/start/assessment/?focus={{ return_focus|urlencode }}">Return to assessment</a>
 <a href="/start/drill/?target={{ logs.0.label|urlencode }}">Choose another drill</a>
+{% if activity.state.exercise.recording %}<p><a href="/start/drill/#saved">Practice saved recordings without using credits</a></p>{% endif %}
 {% else %}
 {% if total %}<p>{{ independent }} of {{ total }} correct without a marked guess. The practice goal is {{ threshold }}%.</p>{% endif %}
 {% if drill_next %}<h2>Practice {{ practice_focus|lower }} next</h2>

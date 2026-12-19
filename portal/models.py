@@ -1,6 +1,7 @@
 import uuid
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.utils import timezone
 
 
 class Learner(AbstractUser):
@@ -19,6 +20,25 @@ class Limit(models.Model):
     key = models.CharField(max_length=64, primary_key=True)
     used = models.PositiveIntegerField(default=0)
     until = models.DateTimeField(db_index=True)
+
+
+class ProviderUse(models.Model):
+    """Durable rolling-window reservations, including uncertain provider failures."""
+    created = models.DateTimeField(default=timezone.now, db_index=True)
+    writing = models.PositiveIntegerField(default=0)
+    characters = models.PositiveIntegerField(default=0)
+
+
+class SavedDrill(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(Learner, on_delete=models.CASCADE)
+    recording = models.CharField(max_length=64)
+    exercise = models.JSONField()
+    ai = models.BooleanField()
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user','recording'], name='one_copy_per_recording')]
 
 
 class Activity(models.Model):
