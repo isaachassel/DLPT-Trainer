@@ -62,11 +62,12 @@ if (player) {
   player.onpause = () => {if (!player.ended) resume.hidden=false;};
   player.onended = () => {
     if (current===count) {
-      statusText.textContent='Loading questions…';
+      statusText.textContent='Both listens complete. Enabling answers…';
       byId('heard').click();
       return;
     }
     current++;
+    statusText.textContent='Listen 2 begins after the beep.';
     const beep = context.createOscillator(), gain=context.createGain();
     beep.connect(gain); gain.connect(context.destination);
     const t=context.currentTime+0.35;

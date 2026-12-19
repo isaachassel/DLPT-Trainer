@@ -5,7 +5,7 @@
 <b>{{ c.correct }} / {{ c.total }} questions correct</b><p>{{ c.passages }} completed attempts</p></div>{% endfor %}</div>
 {% include 'recommend.html' %}
 <section class="card"><h2>Strengths and areas to practice</h2>
-<p>Each skill uses up to eight recent source families. We count the first independent attempt on each source. Marked guesses count toward the raw score only. Drills, ALES, choice previews and rounds allowing repeats stay separate.</p>
+<p>Each skill uses up to eight recent source families. We count the first independent attempt on each source. Marked guesses count toward the raw score only. Drills, ALES, earlier assisted attempts and rounds allowing repeats stay separate.</p>
 {% if reasons %}<details><summary>What shaped my answers</summary>{% for reason,n in reasons %}<div class="line">{{ reason }}<b>{{ n }}</b></div>{% endfor %}</details>{% endif %}
 {% for s in signals %}<div class="line"><span><strong>{{ s.target }}</strong><br>Russian · {{ s.skill|title }}</span>
 <span>{{ s.correct }}/{{ s.total }} sources correct · {{ s.status }}</span></div>

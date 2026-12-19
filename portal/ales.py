@@ -34,5 +34,6 @@ def record(pid, skill, directory=DIRECTORY):
         questions.append(dict(id=q['id'],stem=q['prompt'],correct_option_id='A',skill='Vocabulary',
             options=[dict(id=k,text=v) for k,v in zip('ABCD',options)],evidence_ru=q['evidence'],
             rationale=q['explanation']))
-    return dict(id=pid,provisional_ilr='ALES',body='\n'.join(t['speaker']+' · '+t['text'] for t in r['turns']),
+    return dict(id=pid,provisional_ilr='ALES',audio={'duration_seconds':meta['duration_seconds']},
+                body='\n'.join(t['speaker']+' · '+t['text'] for t in r['turns']),
                 questions=questions),raw

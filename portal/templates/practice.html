@@ -25,15 +25,19 @@
 {% if archived %}<a href="/practice/{{ activity.id }}/">Return to results</a>{% else %}
 <button class="primary" name="action" value="next">{% if position == count %}View results{% else %}Save and continue review{% endif %}</button>{% endif %}
 {% else %}
-{% if phase == 'ready' %}<p>{% if news %}Listen once at the original speed. Submit both answers together.{% else %}Listen twice. A beep separates the plays.{% endif %}</p>
-<button class="primary" name="action" value="play">Play passage</button>
+{% if phase == 'ready' %}
+<div class="playback"><button class="primary" name="action" value="play">Play passage</button>
+<span>Listen twice with a beep in between. You can select answers after the second listen.</span></div>
 {% elif phase == 'playing' %}
 {% if audio %}
-<audio id="controlled" data-plays="{% if simulation %}2{% else %}1{% endif %}" src="data:audio/mpeg;base64,{{ audio }}" preload="auto"></audio>
+<audio id="controlled" data-plays="2" src="data:audio/mpeg;base64,{{ audio }}" preload="auto"></audio>
 <p id="status" role="status">Starting recording…</p><button id="resume" type="button" hidden>Continue listening</button>
-<button id="heard" name="action" value="heard" hidden>Continue to questions</button>
-{% else %}<p>This recording was already delivered. Return to the original tab or end this activity.</p>{% endif %}
-{% elif audio %}<audio controls src="data:audio/mpeg;base64,{{ audio }}"></audio>{% endif %}
+<button id="heard" name="action" value="heard" hidden>Continue to answers</button>
+{% else %}
+<p>The recording already started. Finish listening in the original tab, then continue to answer the questions.</p>
+<button class="primary" name="action" value="heard">Continue to answers</button>
+{% endif %}
+{% endif %}
 <div {% if body %}class="split"{% endif %}>
 {% if body or orientation %}<section><p><em>{{ orientation }}</em></p><div class="reading" lang="{{ activity.language }}">{{ body|linebreaksbr }}</div></section>{% endif %}
 <div>{% for stem,options in questions %}

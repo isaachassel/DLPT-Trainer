@@ -44,6 +44,10 @@ button,.primary{display:inline-block;cursor:pointer;font-weight:650;margin:16px 
 .check,.option{display:flex;gap:8px;align-items:flex-start;font-weight:400;cursor:pointer}
 .option{border:1px solid var(--line);padding:11px;border-radius:8px;margin:9px 0}
 .option:has(:checked){border-color:var(--blue);background:#eef3ff}
+.playback{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:18px}
+.playback button{margin:0}
+.playback span{flex:1 1 250px;color:var(--muted);font-size:.95rem}
+fieldset:disabled .option{cursor:default}
 fieldset{margin:18px 0;border:none;padding:0;min-width:0}
 legend{margin-bottom:6px}
 .testbar{background:#212566;padding:15px 22px;border-radius:10px;color:white}

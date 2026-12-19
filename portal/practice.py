@@ -131,7 +131,7 @@ def focused(user, data):
     a = Activity.objects.create(user=user,mode='assessment',language='ru',skill='listening',level=level or 'Mix',
         label='News Sprint' if source=='news' else 'SLS listening',
         state=dict(queue=clips[:5],index=0,source=source,focus=focus,
-                   preview=bool(data.get('preview')) and source=='news',repeat=allow_repeat))
+                   repeat=allow_repeat))
     prepare(a)
     return a
 
@@ -193,7 +193,8 @@ def prepare(a):
         label = r['questions'][0]['skill']
     log = a.passages.create(passage=r['id'],family=r.get('source_passage_id') or r.get('exposure_family_id') or r['id'],
                             level=r['provisional_ilr'],label=label)
-    st.update(current=log.pk,order=order,phase='ready' if st['source']=='news' else 'answer')
+    st.pop('until',None)
+    st.update(current=log.pk,order=order,phase='ready' if a.skill=='listening' else 'answer')
 
 
 def material(a):
@@ -249,7 +250,7 @@ def grade(a,log,data):
                                correct=selected==q['correct_option_id'],selected=selected))
         st['phase']='review'
     for score in scores:
-        score['assisted'] = bool(st.get('preview') or st.get('repeat'))
+        score['assisted'] = bool(st.get('repeat'))
     log.results, log.completed = scores,timezone.now()
     log.save(update_fields=['results','completed'])
     if a.mode=='assessment':
@@ -306,8 +307,29 @@ def finish(a,expired=False):
         a.state['sim']=sim.model_dump(mode='json')
 
 
+def phase_for(a):
+    st = a.state
+    # Older SLS, ALES and listening drills opened directly in the answer phase.
+    if (a.skill=='listening' and st['phase']=='answer' and 'until' not in st
+            and st.get('source') in ('sls','ales','drill')):
+        return 'ready'
+    return st['phase']
+
+
+def recording_seconds(a):
+    passage,audio = material(a)
+    if a.mode=='simulation':
+        return passage.audio_duration_seconds or 0
+    if a.mode=='drill':
+        # The drill provider returns 128 kbps MP3. The browser waits for both ended events.
+        return len(audio)/16000
+    meta = passage['audio']
+    return float(meta['container_duration_seconds'] if a.state['source']=='sls' else meta['duration_seconds'])
+
+
 def act(a,action,data):
     st = a.state
+    st['phase'] = phase_for(a)
     log = a.passages.get(pk=st['current'])
     if action=='end' and a.mode=='assessment' and st['phase']!='review':
         begin_review(a)
@@ -316,10 +338,7 @@ def act(a,action,data):
             reflect(log,data)
         finish(a)
     elif action=='play' and st['phase']=='ready':
-        p,_ = material(a)
-        duration = (2*(p.audio_duration_seconds or 0) if a.mode=='simulation'
-                    else p['audio']['duration_seconds'])
-        st.update(phase='playing',until=time.time()+max(0,duration-.3))
+        st.update(phase='playing',until=time.time()+2*recording_seconds(a)+.35)
     elif action=='heard' and st['phase']=='playing' and time.time()>=st['until']:
         st['phase']='answer'
     elif action=='submit' and st['phase']=='answer' and not log.completed:
@@ -353,10 +372,10 @@ def report(a):
 
 
 def display(a,deliver=False):
-    st,phase = a.state,a.state['phase']
+    st,phase = a.state,phase_for(a)
     log = a.passages.get(pk=st['current'])
     p,qs = material(a)
-    context = dict(phase=phase,log=log,news=st.get('source')=='news',simulation=a.mode=='simulation',
+    context = dict(phase=phase,log=log,simulation=a.mode=='simulation',
                    count=len(st.get('queue',[])),position=st.get('index',0)+1)
     if a.mode=='simulation':
         context.update(seconds_left=max(1,int(st['sim']['skill_deadline_epoch']-time.time())+1),completed=len(st['sim']['responses']),
@@ -368,9 +387,9 @@ def display(a,deliver=False):
         if phase=='review':
             context.update(source=p.get('source'),body=p.get('body') or p['transcript']['text'],reasons=REASONS,
                            translation=p.get('english_translation'),review=feedback(p,log,st))
-        elif phase=='answer' or st.get('preview'):
+        else:
             context.update(questions=options(a,p),body=p['body'] if a.skill=='reading' else '')
-    if audio and (deliver or phase=='review' or (phase=='answer' and not context['news'])):
+    if audio and (deliver or phase=='review'):
         context['audio'] = base64.b64encode(audio).decode()
     return context
 

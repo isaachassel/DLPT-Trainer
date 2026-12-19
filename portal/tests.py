@@ -112,13 +112,29 @@ class Practice(TestCase):
         return response
 
     def listen(self):
+        ready=self.client.get(self.path)
+        options=ready.context['questions']
+        self.assertTrue(options)
+        self.assertContains(ready,'Play passage')
+        self.assertContains(ready,'<fieldset disabled',count=len(options))
+        self.assertNotContains(ready,'data:audio/mpeg')
+        self.assertNotContains(ready,'Submit answers')
         res=self.step('play')
+        self.assertEqual(res.context['questions'],options)
+        self.assertContains(res,'data-plays="2"')
         self.assertContains(res,'data:audio/mpeg;base64,')
-        self.assertNotContains(self.client.get(self.path),'data:audio/mpeg;base64,')
+        resumed=self.client.get(self.path)
+        self.assertNotContains(resumed,'data:audio/mpeg;base64,')
+        self.assertContains(resumed,'Continue to answers')
         self.assertContains(self.step('heard'),'Finish listening')
         self.a.state['until']=0
         self.a.save()
-        return self.step('heard')
+        answer=self.step('heard')
+        self.assertEqual(answer.context['questions'],options)
+        self.assertNotContains(answer,'<fieldset disabled')
+        self.assertNotContains(answer,'data:audio/mpeg')
+        self.assertContains(answer,'Submit answers')
+        return answer
 
     def answer(self,correct):
         record,_=practice.source_record(self.a)
@@ -176,11 +192,34 @@ class Practice(TestCase):
         self.assertFalse(self.a.passages.get().completed)
 
     @skipUnless((catalog.ROOT/news.SOURCE).exists(),'Local recordings unavailable')
+    def test_level_one_plus_news_choices_before_and_during_both_listens(self):
+        setup=self.client.get('/start/assessment/')
+        self.assertNotContains(setup,'name="preview"')
+        ready=self.start('assessment',source='news',level='1+')
+        self.assertContains(ready,'name="q0"',count=4)
+        self.assertContains(ready,'name="q1"',count=4)
+        self.assertNotContains(ready,'Replay evidence')
+        self.assertContains(self.step('submit',q0='A',q1='B'),'Finish listening')
+        self.listen()
+        next_page=self.answer(True)
+        self.assertContains(next_page,'Passage 2 of')
+        self.assertContains(next_page,'<fieldset disabled',count=2)
+        self.assertFalse(self.a.passages.order_by('pk').first().results[0]['assisted'])
+
+    @skipUnless((catalog.ROOT/news.SOURCE).exists(),'Local recordings unavailable')
+    def test_existing_news_block_now_shows_both_questions(self):
+        self.start('assessment',source='news',level='1+')
+        self.a.state['preview']=False
+        self.a.save()
+        self.listen()
+        self.assertEqual(self.a.passages.count(),1)
+
+    @skipUnless((catalog.ROOT/news.SOURCE).exists(),'Local recordings unavailable')
     def test_block_review_feedback_and_private_progress(self):
         res=self.start('assessment',source='news',level='2')
         self.assertEqual(len(self.a.state['queue']),5)
         for i in range(5):
-            self.assertNotContains(res,'name="q0"')
+            self.assertContains(res,'name="q0"',count=4)
             self.assertContains(self.listen(),'name="q0"')
             res=self.answer(False)
             if i<4:
@@ -217,6 +256,9 @@ class Practice(TestCase):
     @skipUnless((catalog.ROOT/catalog.SOURCE).exists(),'Local recordings unavailable')
     def test_sls_early_end_and_review(self):
         self.assertContains(self.start('assessment',source='sls',level='2+'),'name="q2"')
+        self.a.state['phase']='answer'  # Resume a recording assigned before the update.
+        self.a.save()
+        self.listen()
         self.answer(True)
         self.assertContains(self.step('end'),'Answer review')
         self.assertContains(self.step('next'),'3 of 3 answers correct')
@@ -224,7 +266,12 @@ class Practice(TestCase):
     @skipUnless(ales.DIRECTORY.exists(),'Optional ALES supplement unavailable')
     def test_ales_optional(self):
         for skill in ('listening','reading'):
-            self.start('assessment',source='ales',ales_skill=skill)
+            page=self.start('assessment',source='ales',ales_skill=skill)
+            if skill=='listening':
+                self.listen()
+            else:
+                self.assertNotContains(page,'Play passage')
+                self.assertContains(page,'Submit answers')
             self.answer(True)
             self.step('end')
             self.step('next')
@@ -275,7 +322,8 @@ class Practice(TestCase):
             with self.assertRaises(drills.Unavailable):
                 drills.generate(self.user,STATUS,'2','listening',True,False)
             res=self.start('drill',target=STATUS,level='2',skill='listening',spend='yes',ai='yes')
-            self.assertContains(res,'data:audio/mpeg')
+            self.assertContains(res,'Play passage')
+            self.listen()
             self.assertNotContains(res,'стадион')
             call=writer.return_value.generate_json.call_args
             self.assertIn('completed, currently ongoing',call.args[0])
