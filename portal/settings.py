@@ -59,8 +59,12 @@ AUTH_PASSWORD_VALIDATORS = [
     {'NAME':'django.contrib.auth.password_validation.CommonPasswordValidator'},
     {'NAME':'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
     {'NAME':'django.contrib.auth.password_validation.NumericPasswordValidator'}]
-FILE_MAIL = LOCAL and not os.getenv('PORTAL_SMTP_HOST')
-if FILE_MAIL:
+SIGN_IN_ONLY = os.getenv('PORTAL_SIGN_IN_ONLY') == '1'
+OWNER = os.getenv('PORTAL_OWNER', '') if SIGN_IN_ONLY else ''
+FILE_MAIL = LOCAL and not SIGN_IN_ONLY and not os.getenv('PORTAL_SMTP_HOST')
+if SIGN_IN_ONLY:
+    EMAIL_BACKEND = 'django.core.mail.backends.dummy.EmailBackend'
+elif FILE_MAIL:
     EMAIL_BACKEND = 'django.core.mail.backends.filebased.EmailBackend'
     EMAIL_FILE_PATH = DATA / 'outbox'
     EMAIL_FILE_PATH.mkdir(exist_ok=True)
@@ -76,8 +80,9 @@ else:
     DEFAULT_FROM_EMAIL = os.environ['PORTAL_FROM']
     EMAIL_TIMEOUT = 10
 
-# Draft and permission-limited training are only present on the private local launcher.
-PRIVATE_TRAINING = LOCAL and os.getenv('PORTAL_PRIVATE','1') == '1'
+# A hosted personal pilot requires both a closed account list and an explicit owner.
+PRIVATE_TRAINING = ((LOCAL and os.getenv('PORTAL_PRIVATE','1') == '1') or
+                    (not LOCAL and bool(OWNER) and os.getenv('PORTAL_PRIVATE') == '1'))
 VOICE_ID = os.getenv('PORTAL_VOICE','cgSgspJ2msm6clMCkdW9')
 VOICE_DAILY = int(os.getenv('PORTAL_VOICE_DAILY', '2000' if LOCAL else '0'))
 AI_DAILY = int(os.getenv('PORTAL_AI_DAILY', '10' if LOCAL else '0'))

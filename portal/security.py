@@ -1,5 +1,7 @@
 from datetime import timedelta
 from django.db import transaction
+from django.conf import settings
+from django.http import HttpResponseForbidden
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
 from django.utils.cache import add_never_cache_headers
@@ -18,6 +20,10 @@ class PrivatePages:
             "default-src 'self'; media-src 'self' data:; object-src 'none'; base-uri 'none'; "
             "form-action 'self'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'")
         return response
+
+    def process_view(self, request, view, args, kwargs):
+        if settings.OWNER and request.user.is_authenticated and str(request.user.pk) != settings.OWNER:
+            return HttpResponseForbidden()
 
 
 def protected(domain, value):

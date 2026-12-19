@@ -6,6 +6,7 @@ import secrets
 from django import forms
 from django.conf import settings
 from django.contrib import messages
+from django.http import Http404
 from django.contrib.auth import authenticate, login, logout, password_validation
 from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
@@ -99,6 +100,8 @@ def complete(form, email, purpose):
 
 @sensitive_post_parameters()
 def account(request, purpose):
+    if settings.SIGN_IN_ONLY and purpose != 'login':
+        raise Http404
     if request.user.is_authenticated:
         return redirect('home')
     post = request.POST if request.method == 'POST' else None
@@ -114,7 +117,7 @@ def account(request, purpose):
                 form.add_error(None,'Too many sign-in attempts. Try again in 15 minutes.')
             else:
                 user = authenticate(request,username=name,password=form.cleaned_data['password'])
-                if user:
+                if user and (not settings.OWNER or str(user.pk) == settings.OWNER):
                     request.session.pop('pending',None)
                     login(request,user)
                     return redirect('home')
@@ -153,7 +156,8 @@ def account(request, purpose):
                     request.session['pending'] = {'purpose':purpose,'email':address}
                     return redirect(purpose)
     return render(request,'access.html',dict(form=form,title=title,button=button,purpose=purpose,
-                                             pending=email if purpose!='login' else None,local_mail=settings.FILE_MAIL))
+                                             pending=email if purpose!='login' else None,local_mail=settings.FILE_MAIL,
+                                             closed=settings.SIGN_IN_ONLY))
 
 
 @require_POST

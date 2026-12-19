@@ -14,7 +14,7 @@ pinned: false
 
 # Russian & Mandarin Adaptive Proficiency Practice
 
-**Local Russian learner portal** · [Setup, practice workflow and release checklist](docs/LEARNER_PORTAL.md). Run **Start Learner Portal.cmd** to use personal accounts, simulation, focused assessments and targeted drills. Teacher Preview has a separate menu link. The existing Gradio demo remains independent.
+**Russian learner portal** · [Private pilot and local setup](docs/LEARNER_PORTAL.md). The Language Test page links to the sign-in-only practice site. Run **Start Learner Portal.cmd** for a separate local account and history. Teacher Preview has a separate menu link. The existing Gradio demo remains independent.
 
 For the private Russian update, see [training, instructor review and fresh evaluation](docs/RUSSIAN_STUDY.md). SLS is training-only. The private catalog stays outside the public build.
 

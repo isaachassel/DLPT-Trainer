@@ -7,5 +7,6 @@
 {% if purpose != 'login' and local_mail %}<p class="notice">Local preview · Open the newest message in <code>storage/private_content/accounts/outbox</code> on this computer. No email leaves this device.</p>{% endif %}
 <form method="post">{% csrf_token %}{{ form.as_div }}<button class="primary wide">{{ button }}</button></form>
 {% if pending %}<form method="post">{% csrf_token %}<button class="link" name="restart">Request a new code or change email</button></form>{% endif %}
-<div class="row">{% if purpose == 'login' %}<a href="/register/">Create account</a><a href="/reset/">Forgot password?</a>{% else %}<a href="/login/">Back to sign in</a>{% endif %}</div>
+{% if closed %}<p class="muted">Private practice · Sign in with your existing trainer account.</p>
+{% else %}<div class="row">{% if purpose == 'login' %}<a href="/register/">Create account</a><a href="/reset/">Forgot password?</a>{% else %}<a href="/login/">Back to sign in</a>{% endif %}</div>{% endif %}
 </section>{% endblock %}

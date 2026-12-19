@@ -21,6 +21,22 @@ EMAIL = 'sample@example.org'
 
 
 class Accounts(TestCase):
+    @override_settings(SIGN_IN_ONLY=True, OWNER='not-this-user')
+    def test_closed_pilot(self):
+        page = self.client.get('/login/')
+        self.assertNotContains(page, '/register/')
+        self.assertNotContains(page, '/reset/')
+        for path in ('/register/', '/reset/'):
+            self.assertEqual(self.client.get(path).status_code,404)
+            self.assertEqual(self.client.post(path,{'email':EMAIL}).status_code,404)
+        user = Learner.objects.create_user(username='owner',email=EMAIL,password=PASSWORD)
+        credentials = dict(username='owner',password=PASSWORD)
+        self.assertContains(self.client.post('/login/',credentials),'Check your username')
+        with override_settings(OWNER=str(user.pk)):
+            self.assertRedirects(self.client.post('/login/',credentials),'/')
+        self.assertEqual(self.client.get('/progress/').status_code,403)
+        self.assertFalse(mail.outbox)
+
     def code(self,purpose):
         result=self.client.post('/'+purpose+'/',{'email':EMAIL})
         self.assertEqual(result.status_code,302)

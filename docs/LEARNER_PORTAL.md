@@ -1,6 +1,14 @@
 # Russian learner portal
 
-**Local pilot.** The Django app is a separate entry point alongside the existing Gradio demo. It keeps the learner identity in the signed-in session and progress in a database on the host. It does not change the live website, migrate existing profiles or publish training files. Mandarin is paused here. The original applications and their histories remain in place.
+**Private online pilot.** Choose **Sign in to DLPT Trainer** on [Language Test](https://isaachassel.com/language-test/) or [open the portal directly](https://isaachassel-dlpt-trainer.hf.space/). Use the original learner username and password. The protected Space serves a standalone login page because the portal blocks framing. The older public demo and Teacher Preview remain available. Mandarin is paused in the portal.
+
+### Online access and persistence
+
+- The initial account transfer included one user ID, username, email and Argon2 hash. Local sessions, verification codes and prior activity were excluded. All devices using the online portal share progress. The local app remains independent, including local password changes. Registration, email reset and paid generation are disabled online. Built-in reading drills and pre-recorded listening practice are available.
+- The Space uses free CPU Basic and can take time to wake. It runs a single Waitress worker and one replica. Keep that limit. A [private storage bucket](https://huggingface.co/docs/hub/spaces-storage) mounted at `/data` holds the learner seed, 89 SLS training recordings, 20 News Sprint clips, ALES and rotating progress snapshots. The deployment excludes the reserved evaluation collection and instructor decisions. Teacher Preview still uses the public review snapshot.
+- SQLite runs on the container disk. After database changes, the worker writes a closed snapshot to the next slot and checks its bytes before returning the response. Startup validates the snapshots and uses the newest generation. The first hosted restart restored generation 1 and saved generation 2. The two slots share a failure domain. Keep independent private backups before changing the deployment. Treat the snapshots as sensitive credentials, including session data and the signing secret. Never publish, commit or share them.
+- On storage failure, stop traffic, preserve both snapshots and check their integrity offline. If either is corrupt, restore a verified backup with the Space paused before restart. Never remove both files to fix a startup problem. With neither present the app starts from the initial account seed.
+- For code updates, run `.venv\Scripts\python.exe scripts/package_learner.py`. Only deploy the three files under `storage/private_content/learner-release/space` to the **protected** Docker Space `isaachassel/dlpt-trainer`. The initial release was `76ef778a`. The separate `--private` option prepares an owner-specific transfer in the sibling `bucket` directory. It requires explicit authorization. Never put this directory in the Space repository. Do not overwrite the private bucket for routine code changes.
 
 ## Try the local build
 
@@ -45,7 +53,7 @@ Keep credentials in an untracked local environment or host secret store. Restart
 - New AI writing uses the existing `GENERATION_PROVIDER` configuration and a matching provider key such as `GEMINI_API_KEY` or `GROQ_API_KEY`. Only exercise instructions, target and level go to the writer. Listening drills require `ELEVENLABS_API_KEY` and an explicit credit checkbox. Only the short drill text goes to [speech synthesis](https://elevenlabs.io/docs/api-reference/text-to-speech/convert), capped at 800 characters. Override the voice with `PORTAL_VOICE`. Review generated material for errors.
 - Local defaults are `PORTAL_AI_DAILY=10` writing requests and `PORTAL_VOICE_DAILY=2000` speech input characters per account per 24-hour window from first use. Shared limits are five and three times those respective values. Failed requests can consume reservations. Both budgets default to zero in production. Provider billing may differ from these internal limits.
 
-## Validation and release checklist
+## Validation and wider release checklist
 
 ~~~powershell
 .venv\Scripts\python.exe manage.py check
@@ -56,11 +64,11 @@ Keep credentials in an untracked local environment or host secret store. Restart
 
 Use FFmpeg and FFprobe on the process PATH for the full suite. Some integration tests skip without local content. The local pilot passed 14 portal tests and 554 existing regression tests. Browser checks included registration, reset, listening and progression, evidence review, mobile drill navigation and separate teacher selection. Provider calls used test substitutes. Real mailbox delivery, paid generation and a production deployment remain unverified.
 
-Before any public launch:
+The hosted pilot additionally passed the closed-account access test, 44 demo checks, a clean package exercise with a temporary user, public HTTPS redirects, form validation and a hosted restart. The account holder must verify their own password and cross-device activity. Before opening registration to additional learners:
 
 The deployment check with placeholder host and mail settings raised two warnings, W005 and W021. The portal sets HSTS for its own host in production. Subdomain coverage and preload are deliberately off pending a review of the real domain and its HTTPS configuration.
 
 1. Choose a single persistent host with a production WSGI server serving `portal.wsgi:application`, HTTPS, reliable backups and a restore test. Configure trusted proxy handling for the correct scheme and client IP. Run migrations and `manage.py check --deploy` in that environment. Load-test SQLite and plan a database migration before scaling across hosts.
 2. Set `PORTAL_ENV=production`, `PORTAL_HOST` (hostname only), a strong random `PORTAL_SECRET` of at least 50 characters, private persistent `PORTAL_DATA` and SMTP settings. Link to the service as a top-level page from WordPress. Framing is blocked. Keep the development server and file mailbox local.
 3. Confirm data retention, access, mail delivery and provider budgets. Test sign-in, recovery, isolation and resume on two devices. Never upload local accounts, outbox messages or private training packages to the public demo.
-4. Production intentionally disables the private collections even if `PORTAL_PRIVATE=1`. Confirm permissions, review status and a protected delivery path before enabling any authentic assessment bank online. This needs a separate release change. The existing public demo remains unchanged.
+4. Hosted private collections require the explicit owner ID, sign-in-only mode and private training flag. Keep these restrictions until access controls and permissions for additional learners have been reviewed. Revisit authenticated course access, the database and request throttling before expanding beyond the single-owner pilot.
