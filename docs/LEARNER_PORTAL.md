@@ -2,10 +2,12 @@
 
 **Private online pilot.** Choose **Sign in to DLPT Trainer** on [Language Test](https://isaachassel.com/language-test/) or [open the portal directly](https://isaachassel-dlpt-trainer.hf.space/). Use the original learner username and password. The protected Space serves a standalone login page because the portal blocks framing. The older public demo and Teacher Preview remain available. Mandarin is paused in the portal.
 
+See [Integrity, validation and import guide](PORTAL_INTEGRITY.md) for current eligibility, audit results, release procedures and the private package format.
+
 ### Online access and persistence
 
 - The initial account transfer included one user ID, username, email and Argon2 hash. Local sessions, verification codes and prior activity were excluded. All devices using the online portal share progress. The local app remains independent, including local password changes. Registration and email reset are disabled online. New drill writing and speech each require their own Space secret.
-- The Space uses free CPU Basic and can take time to wake. It runs a single Waitress worker and one replica. Keep that limit. A [private storage bucket](https://huggingface.co/docs/hub/spaces-storage) mounted at `/data` holds the learner seed, 89 SLS training recordings, 20 News Sprint clips, ALES and rotating progress snapshots. The deployment excludes the reserved evaluation collection and instructor decisions. Teacher Preview still uses the public review snapshot.
+- The Space uses free CPU Basic and can take time to wake. It runs a single Waitress worker and one replica. Keep that limit. A [private storage bucket](https://huggingface.co/docs/hub/spaces-storage) mounted at `/data` holds the learner seed, 89 SLS simulation recordings, 20 retired News Sprint clips, ALES and rotating progress snapshots. The deployment excludes the reserved evaluation collection and instructor decisions. Teacher Preview still uses the public review snapshot.
 - SQLite runs on the container disk. After database changes, the worker writes a closed snapshot to the next slot and checks its bytes before returning the response. Startup validates the snapshots and uses the newest generation. The first hosted restart restored generation 1 and saved generation 2. The two slots share a failure domain. Keep independent private backups before changing the deployment. Treat the snapshots as sensitive credentials, including session data and the signing secret. Never publish, commit or share them.
 - On storage failure, stop traffic, preserve both snapshots and check their integrity offline. If either is corrupt, restore a verified backup with the Space paused before restart. Never remove both files to fix a startup problem. With neither present the app starts from the initial account seed.
 - For code updates, run `.venv\Scripts\python.exe scripts/package_learner.py`. Only deploy the three files under `storage/private_content/learner-release/space` to the **protected** Docker Space `isaachassel/dlpt-trainer`. The initial release was `76ef778a`. The separate `--private` option prepares an owner-specific transfer in the sibling `bucket` directory. It requires explicit authorization. Never put this directory in the Space repository. Do not overwrite the private bucket for routine code changes.
@@ -15,14 +17,15 @@
 1. Double-click **Start Learner Portal.cmd** and keep its console open. Visit [the practice menu](http://127.0.0.1:7880/). If the server is already running just open the link.
 2. Select **Create account**, enter an email address and request a code. With no SMTP host configured, open the newest log in `storage/private_content/accounts/outbox/` on this computer. Use its eight-digit code in the requesting browser. This local mailbox simulates delivery and cannot prove real email ownership. Keep it private.
 3. Choose a username (3–40 letters, digits, dots, hyphens or underscores) and a password of at least 12 characters. Sign in. Use the recovery link on the sign-in screen to change a lost password using another code.
-4. Choose **Assessment → News Sprint → Level 1+** or **Level 2**. Read the questions and choices, then select **Play passage**. Each clip plays twice with a beep in between. Both answers unlock after the second play. A full block has five clips and ten questions. Filters and past exposure may shorten a block.
-5. Review each choice, replay the evidence and optionally explain your reasoning. Try “I mixed up when the action happened” for a genuine tense error. Save the review and follow the suggestion to a drill or another block. **My progress** links back to reports, reviewed answers and unfinished work.
+4. Open **DLPT simulation** to see your account’s remaining inventory. Begin only when ready. Questions appear first, the audio plays twice with a beep, and choices unlock after listening.
+5. For repeatable practice, open **Drill** and clear generation to practice offline reading examples. **Report a problem** is available in answer review. **My progress** links to submitted work. Assessment offers independent material only after approval.
 
 For a fresh environment, install the project and portal dependencies in the virtual environment. See the [Russian study guide](RUSSIAN_STUDY.md) for the separate private content installation. The launcher runs migrations before binding to loopback.
 
 ~~~powershell
 .venv\Scripts\python.exe -m pip install -r requirements-portal.txt
 .venv\Scripts\python.exe manage.py migrate --noinput
+.venv\Scripts\python.exe manage.py integrity_audit --sync --sync-only
 .venv\Scripts\python.exe manage.py runserver 127.0.0.1:7880 --noreload
 ~~~
 
@@ -30,15 +33,14 @@ The optional command `.venv\Scripts\python.exe scripts/portal_ales.py` stages 11
 
 ## What each section measures
 
-- **DLPT simulation** uses the existing Russian preset bank and adaptive estimator. Choose reading or listening and a 1+ or 2 start. The shortened simulation lasts up to 30 minutes and targets up to 12 questions. Listening plays twice with a beep. The timer continues between visits. Familiar passages require opting in. Results are approximate practice estimates. The preset levels are provisional and the result is unofficial. The instructor-gated evaluation pool stays separate.
-- **Assessment** uses the News Sprint collection (20 clips from 17 parent recordings, draft questions at 1+ and 2) or full SLS listening material at 2 through 3. SLS retains its original questions, so five recordings can give 15 questions. ALES is an optional reading/listening supplement. Answer keys and progress breakdowns wait until review or completion. Retry missed news by detail across sets, or explicitly allow familiar material.
+- **DLPT simulation** uses professional, original questions on unseen sources. Current inventory is listening only at levels 2, 2+ and 3. The simulation lasts up to 30 minutes and aims for 12 questions. Estimated practice levels are uncalibrated.
+- **Assessment** accepts reviewed independent reading and listening. News Sprint 01 is retired because it overlaps SLS. Previous submissions remain available for review. ALES is a supplemental archive pending question review.
 - **Drill** defaults to five different passages on one focus. Each passage has one question. Review the answer and explanation, then select **Next passage**. The skill, focus and requested level stay the same. Each of the 13 focuses also has five built-in examples at a fixed difficulty. Select **1 passage** for a quick drill. Saved individual recordings still open as single drills.
 
 ### Checking progress after a block
 
-Select **View results** after passage five. Revisit any answer or start a follow-up assessment. The trainer looks for up to five unseen News Sprint clips at the selected level with at least one question on that focus. If none match, it checks SLS training recordings. SLS skill labels are approximate. Both collections are listening material, so a reading drill can test transfer to listening only. When neither collection matches, choose a different assessment. A partial block has its own score and no matched follow-up.
+Select **View results** after passage five. The trainer looks for fresh independently validated passages matching the focus, skill and level. Without a match the report explains the shortage. Otherwise the progress check compares up to five distinct matching earlier sources against up to five new ones. Treat small samples cautiously.
 
-The follow-up compares the last five available distinct sources from finished, independent listening assessments at that focus and level before the block with the new sources. Only the questions on that focus count toward the comparison. All must be correct without a marked guess for a passage to count as successful. The overall assessment score still includes every question. Drills, repeat-enabled rounds, ALES and simulations are excluded from this comparison. Without a previous sample the check establishes a baseline. Changes on small samples are descriptive and do not establish a change in proficiency. Reopen the drill report to resume the same follow-up or see its results.
 - **Teacher Preview** is separate from all three learner activities. Signed-in users can comment on a passage or individual question from the existing public Russian preview collection. Comments include the username and go to a separate editorial database. This is open feedback, with no instructor privileges, access to private review queues, learner notes or publication controls. Keep the [private instructor workflow](RUSSIAN_STUDY.md) for approval decisions.
 
 ## How practice suggestions work
@@ -63,7 +65,7 @@ Keep credentials in an untracked local environment or host secret store. Restart
 
 1. Select **Drill**, a focus, length, **Listening** and a target level. Leave **Generate new passages** checked for new AI writing or clear it for built-in examples. Confirm speech use for the selected length. Each new passage is prepared only when you start or advance. No credits are reserved for later passages. If generation fails or the budget runs out, resume from the current review later or end early. Previously submitted answers are preserved. Check generated material for errors.
 2. To repeat a saved item, use **Saved listening drills → Practice again**. Each retry has its own history and uses neither provider, even when generation is offline. New writing still counts if the resulting passage already has a recording. Identical text with the same owner, voice, model and format reuses verified audio.
-3. The single-owner Space and local app each default to at most 10 writing requests and 3,000 speech input characters over the preceding 24 hours, shared across that installation. Reduce or disable with `PORTAL_AI_DAILY` and `PORTAL_VOICE_DAILY`. Other production installations default to zero. The app reserves usage before sending a request, including failed attempts. No automatic retries. These counters exclude usage outside the installation and do not measure monetary cost.
+3. The holiday pilot temporarily allows 20,000 speech characters until January 2, 2027 at 19:00 UTC. A fresh generated drill needs three writing calls for drafting, blind solving and editorial review. The single-owner Space and local app each default to at most 10 writing requests and 3,000 speech input characters over the preceding 24 hours, shared across that installation. Reduce or disable with `PORTAL_AI_DAILY` and `PORTAL_VOICE_DAILY`. Other production installations default to zero. The app reserves usage before sending a request, including failed attempts. No automatic retries. These counters exclude usage outside the installation and do not measure monetary cost.
 
 Use [Space secrets](https://huggingface.co/docs/hub/spaces-sdks-docker) for `PORTAL_HF_INFERENCE_TOKEN` (fine-grained, only Make calls to Inference Providers) and `ELEVENLABS_API_KEY`. Keep both out of source, release files and logs. Hugging Face routes [structured writing](https://huggingface.co/docs/inference-providers/guides/structured-output) to Qwen via Nebius. Only exercise instructions, target and level go to the writer. Local development can fall back to `GENERATION_PROVIDER`. Only the new Russian text goes to [speech synthesis](https://elevenlabs.io/docs/api-reference/text-to-speech/convert), capped at 800 characters. Override the voice with `PORTAL_VOICE`.
 
@@ -74,7 +76,7 @@ Migration `0002_saved_drills` adds the library and usage ledger. Hosted startup 
 ~~~powershell
 .venv\Scripts\python.exe manage.py check
 .venv\Scripts\python.exe manage.py makemigrations --check --dry-run
-.venv\Scripts\python.exe manage.py test portal.tests --noinput
+.venv\Scripts\python.exe manage.py test portal --noinput
 .venv\Scripts\python.exe -m pytest tests
 ~~~
 

@@ -13,9 +13,10 @@ from django.views.decorators.http import require_http_methods
 from core.russian_study import LEVELS
 from core.news_sprint import SCENES
 from core.session import SessionFlowError
-from . import practice as engine, drills
+from . import practice as engine, drills, integrity
 from .ales import DIRECTORY
 from .models import Activity, SavedDrill
+from .editorial import CATEGORIES
 from .progress import overview, timeline, NEWS_SKILLS, retry_ids
 
 
@@ -36,6 +37,11 @@ def home(request):
 def progress(request):
     rows = timeline(request.user)
     page = Paginator(rows,20).get_page(request.GET.get('page'))
+    decisions=integrity.rulings()
+    for row in page.object_list:
+        current=integrity.valid_results(row,decisions)
+        row.invalidated=len(current)!=len(row.results)
+        row.results=current
     return render(request,'progress.html',dict(overview(request.user),page=page))
 
 
@@ -48,9 +54,21 @@ def setup(request,mode):
         data = request.POST
         try:
             size = 1
+            if mode=='simulation' and 'heard_number' in data:
+                with transaction.atomic():
+                    number=data['heard_number'].strip()
+                    item=next((v for v in integrity.available(request.user,'simulation')
+                               if v.collection==integrity.SLS and str(v.record['source']['exercise_number'])==number),None)
+                    if not item:
+                        raise engine.Invalid('That number is already excluded or unavailable.')
+                    integrity.observe(request.user,item.content,item.family,'self_report',version=item.pk,links=item.tokens)
+                messages.success(request,'Excluded that recording and related material from your future simulations.')
+                return redirect('setup',mode='simulation')
             if mode=='drill' and 'saved' in data:
                 saved = get_object_or_404(SavedDrill,user=request.user,pk=UUID(data['saved']))
                 exercise,skill,ai = saved.exercise,'listening',saved.ai
+                if not drills.approved(exercise):
+                    raise engine.Invalid('This recording awaits independent review.')
             elif mode=='drill':
                 # Network calls and usage reservations happen outside the activity transaction.
                 if data.get('size','1') not in ('1',str(drills.BLOCK_SIZE)):
@@ -79,12 +97,20 @@ def setup(request,mode):
     initial = request.POST if request.method=='POST' else request.GET
     library = {}
     if mode=='drill':
-        saved = SavedDrill.objects.filter(user=request.user).order_by('-created')
+        saved = [s for s in SavedDrill.objects.filter(user=request.user).order_by('-created') if drills.approved(s.exercise)]
         library = dict(saved=Paginator(saved,10).get_page(request.GET.get('page')),
                        single=initial.get('size')=='1',**drills.budget())
+    if mode=='simulation':
+        counts=[row for row in integrity.inventory(request.user) if row['role']=='simulation']
+        library=dict(inventory=counts,capacity=sum(row['questions'] for row in counts)//12,
+                     migrated=integrity.Exposure.objects.filter(user=request.user,kind='assignment',version='').count(),
+                     reading=sum(row['reading'] for row in counts),listening=sum(row['listening'] for row in counts))
+    if mode=='assessment':
+        pool=integrity.available(request.user,'assessment',repeat=True)
+        library=dict(available=bool(pool),news_ready=any(v.collection=='independent_news' for v in pool),
+                     ales=any(v.collection=='ales' for v in pool))
     return render(request,'setup.html',dict(mode=mode,levels=LEVELS,targets=drills.TARGETS,scenes=SCENES,
-        news_skills=NEWS_SKILLS.values(),available=engine.private_available(),recommended=recommended,
-        ales=settings.PRIVATE_TRAINING and DIRECTORY.is_dir(),
+        news_skills=drills.TARGETS,recommended=recommended,
         retries=len(retry_ids(request.user)),focus=initial.get('focus',''),source=initial.get('source','news'),
         target=initial.get('target',recommended.get('target',drills.TARGETS[0])),
         band=initial.get('level',recommended.get('level','2') if mode=='drill' else ''),
@@ -104,9 +130,10 @@ def advance(request,pk,action):
                     st['ai'],block.skill=='listening',previous=list(st['exercises'].values()))
         with transaction.atomic():
             a = get_object_or_404(Activity.objects.select_for_update(),pk=pk,user=request.user)
-            if a.mode=='assessment' and not settings.PRIVATE_TRAINING:
+            if a.mode in ('assessment','simulation') and not settings.PRIVATE_TRAINING:
                 raise Http404
-            if engine.expire(a):
+            if engine.close_outdated(a) or engine.expire(a):
+                messages.info(request,a.state.get('stop','Activity closed. Submitted answers are saved.'))
                 a.version += 1
                 a.save()
             elif request.method=='POST':
@@ -127,15 +154,17 @@ def practice(request,pk):
         if request.method=='POST' and not deliver:
             return redirect('practice',pk=pk)
         if a.finished:
-            if (a.mode=='assessment' or 'exercises' in a.state) and 'review' in request.GET:
+            if 'review' in request.GET:
                 index = request.GET['review']
                 if (not index.isascii() or not index.isdigit() or len(index)>2
                         or int(index)>=a.passages.filter(completed__isnull=False).count()):
                     raise Http404
+                if a.mode=='simulation' and 'versions' not in a.state:
+                    return render(request,'practice.html',dict(categories=CATEGORIES,activity=a,archived=True,**engine.legacy_review(a,int(index))))
                 engine.review_at(a,int(index))
-                return render(request,'practice.html',dict(activity=a,archived=True,**engine.display(a)))
+                return render(request,'practice.html',dict(categories=CATEGORIES,activity=a,archived=True,**engine.display(a)))
             return render(request,'report.html',dict(activity=a,**engine.report(a),**overview(request.user)))
-        return render(request,'practice.html',dict(activity=a,**engine.display(a,deliver)))
+        return render(request,'practice.html',dict(categories=CATEGORIES,activity=a,**engine.display(a,deliver)))
     except (engine.Invalid,drills.Unavailable,SessionFlowError) as exc:
         messages.error(request,str(exc))
         if request.method=='GET':

@@ -7,6 +7,7 @@
 </head><body>
 <header><nav><a class="brand" href="/"> <span aria-hidden="true">◧</span> DLPT Trainer</a>
 {% if user.is_authenticated %}<a href="/">Practice</a><a href="/progress/">My progress</a><a href="/teacher/">Teacher preview</a>
+{% if user.is_staff %}<a href="/editorial/">Question review</a>{% endif %}
 <form method="post" action="/logout/">{% csrf_token %}<button class="link">Sign out</button></form>{% endif %}</nav></header>
 <main>
 {% for message in messages %}<p class="notice" role="alert">{{ message }}</p>{% endfor %}

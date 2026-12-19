@@ -1,0 +1,15 @@
+{% extends 'base.html' %}{% block content %}
+<h1>Question review</h1>
+{% if issue %}<a href="/editorial/">All reports</a>
+<section class="card"><h2>{{ issue.question }}</h2>
+{% if audio %}<audio controls src="data:audio/mpeg;base64,{{ audio }}"></audio>{% endif %}
+<p lang="ru">{{ transcript }}</p><p>{{ translation|default:'' }}</p>
+<pre style="white-space:pre-wrap;overflow-wrap:anywhere">{{ snapshot }}</pre>
+<h2>Reports for this version</h2>
+{% for r in reports %}<p>{{ r.created }} · {{ r.category }} · {{ r.snapshot.selected }}<br>{{ r.comment }}</p>{% endfor %}
+<h2>Decisions</h2>{% for h in history %}<p>{{ h.created }} · {{ h.status }} · {{ h.note }}</p>{% empty %}Pending review{% endfor %}
+<p>Confirmed defects, retirement and corrections exclude the original question from all scores. Correct internal material by importing a separately reviewed revision. Refer professional material to its source owner.</p>
+<form method="post">{% csrf_token %}<label>Decision<select name="status">{% for s in statuses %}<option>{{ s }}</option>{% endfor %}</select></label>
+<label>Reason<textarea required maxlength="1000" name="note"></textarea></label><button>Record decision</button></form></section>
+{% else %}{% for group in groups %}<p><a href="/editorial/{{ group.issue.pk }}/">{{ group.issue.question }} · {{ group.issue.version|truncatechars:12 }}</a> · {{ group.status }} · {{ group.count }} report{{ group.count|pluralize }}</p>{% empty %}No reports yet.{% endfor %}{% endif %}
+{% endblock %}

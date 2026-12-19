@@ -23,7 +23,7 @@ def application():
     dest.mkdir(parents=True,exist_ok=True)
     paths = [p for p in package_files() if p.relative_to(ROOT).parts[0] in ('data','core','LICENSE')]
     paths += [p for p in (ROOT/'portal').rglob('*') if p.suffix in ('.html','.js','.css','.py')
-              and p.name != 'tests.py']
+              and p.name != 'tests.py' and not p.name.startswith('test_')]
     with zipfile.ZipFile(dest/'portal.zip','w',zipfile.ZIP_DEFLATED) as z:
         for p in sorted(paths):
             if not p.resolve().is_relative_to(ROOT) or p.is_symlink():

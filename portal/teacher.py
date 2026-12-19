@@ -6,13 +6,14 @@ from uuid import uuid4
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect,render
 from django.urls import reverse
 
 from core import teacher_feedback as fb
 from core.teacher_preview import load_catalog,select_review
 from .security import reserve
+from .integrity import observe,tokens
 
 
 @login_required
@@ -24,6 +25,13 @@ def teacher(request):
         if key not in catalog:
             raise Http404
         content,path,_ = select_review(key,catalog)
+        item=catalog[key]
+        if request.method=='POST' and request.POST.get('preview_play') and path:
+            observe(request.user,key,item.passage.family_id,'preview_play',plays=1)
+            return HttpResponse(status=204)
+        observe(request.user,key,item.passage.family_id,'teacher_preview',links=tokens(dict(
+            id=key,body=item.passage.passage_ru,audio={'sha256':item.audio_sha256},
+            source=item.authoring_record.get('source',{}))))
         ctx.update(key=key,content=content,questions=fb.descriptor(catalog[key])['questions'],
                    audio=base64.b64encode(Path(path).read_bytes()).decode() if path else '')
     if request.method=='POST':

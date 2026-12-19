@@ -9,14 +9,15 @@ if (source) {
     byId('ales').hidden = !ales;
     const select = byId('band');
     select.parentElement.hidden = select.disabled = ales;
-    for (const opt of select.options) {
-      opt.disabled = opt.hidden = !!opt.value && !(news ? ['1+','2'] : ['2','2+','3']).includes(opt.value);
-    }
-    if (select.selectedOptions[0]?.disabled) select.value = '';
+    source.form.elements.namedItem('focus').disabled = ales;
   };
   source.onchange();
 }
 if (byId('teacher')) byId('teacher').onchange = e => e.target.form.requestSubmit();
+if (byId('preview-audio')) byId('preview-audio').onplay=()=>{
+  const body=new URLSearchParams({preview_play:'1',csrfmiddlewaretoken:document.querySelector('[name=csrfmiddlewaretoken]').value});
+  fetch(location.href,{method:'POST',body,keepalive:true}).catch(()=>{});
+};
 const size = byId('drillSize');
 if (size) {
   size.onchange = () => {
@@ -26,6 +27,21 @@ if (size) {
   size.onchange();
 }
 const task = byId('task');
+function track(kind) {
+  const body=new URLSearchParams({kind,csrfmiddlewaretoken: task.elements.csrfmiddlewaretoken.value});
+  fetch('/events/'+task.dataset.log+'/', {method:'POST',body,keepalive:true}).catch(()=>{});
+}
+if (byId('transcript')) byId('transcript').ontoggle=e=>{if(e.target.open)track('transcript');};
+for(const form of document.querySelectorAll('form.problem')) form.onsubmit=async e=>{
+  e.preventDefault();
+  const status=byId(form.id.replace('issue','sent'));
+  status.textContent=' Sending…';
+  try {
+    const result=await fetch(form.action,{method:'POST',body:new FormData(form),headers:{'X-Report':'inline'}});
+    if(result.status!==204) throw new Error();
+    status.textContent=' Report received. Your score is unchanged.';
+  } catch { status.textContent=' Report not confirmed. Please try again.'; }
+};
 if (task) task.addEventListener('submit', event => {
   if (task.dataset.busy) { event.preventDefault(); return; }
   if (event.submitter?.value === 'next' && event.submitter.textContent.startsWith('Next passage')) {
@@ -82,7 +98,7 @@ if (player) {
       statusText.textContent='Select Continue listening to enable audio.';
     }
   };
-  player.onplaying = () => {statusText.textContent='Listen '+current+' of '+count;};
+  player.onplaying = () => {statusText.textContent='Listen '+current+' of '+count;if(current===2)track('second_play');};
   player.onpause = () => {if (!player.ended) resume.hidden=false;};
   player.onended = () => {
     if (current===count) {
@@ -108,6 +124,7 @@ if (player) {
 }
 const review=byId('review');
 if (review) {
+  review.onplay=()=>track('review_play');
   let timer;
   review.onpause=()=>clearInterval(timer);
   for(const button of document.querySelectorAll('[data-from]')) {

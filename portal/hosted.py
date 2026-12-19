@@ -54,6 +54,7 @@ class Checkpoints:
         if not copies:
             return secrets.token_urlsafe(64)
         self.generation,path = max(copies)
+        self.restored_path=path
         with ZipFile(BytesIO(path.read_bytes())) as z:
             for name in DATABASES:
                 if name == DATABASES[0] or name in z.namelist():
@@ -61,6 +62,14 @@ class Checkpoints:
                     target.parent.mkdir(parents=True,exist_ok=True)
                     target.write_bytes(z.read(name))
             return z.read('secret').decode()
+
+    def backup_before_upgrade(self,bucket):
+        backup=bucket/'pre-integrity-v1.zip'
+        if self.generation and not backup.exists():
+            original=self.restored_path.read_bytes()
+            backup.write_bytes(original)
+            if backup.read_bytes()!=original:
+                raise IOError('Upgrade backup readback failed')
 
     def persist_use(self):
         # A paid call must have a durable reservation even on coarse file clocks.
@@ -120,6 +129,8 @@ def start(bucket,work):
                       PORTAL_SECRET=store.restore(),PORTAL_RECORDINGS=str(bucket))
     os.environ.setdefault('PORTAL_AI_DAILY','10')
     os.environ.setdefault('PORTAL_VOICE_DAILY','3000')
+    # Fixed end to the owner's holiday sprint. Restarts cannot renew the allowance.
+    os.environ.setdefault('PORTAL_VOICE_SPRINT_UNTIL','1798916400')
     from .wsgi import application
     from django.conf import settings
     settings.SAVE_PROVIDER_USE = store.persist_use
@@ -129,6 +140,7 @@ def start(bucket,work):
     from .ales import index
     from core.teacher_preview import load_catalog
 
+    store.backup_before_upgrade(bucket)
     call_command('migrate',interactive=False,verbosity=0)
     if store.generation==0:
         if not owner['password'].startswith('argon2$'):
@@ -139,6 +151,8 @@ def start(bucket,work):
             pk=user_id,is_active=True,is_staff=False,is_superuser=False).exists():
         raise ValueError('Check pilot identity')
     call_command('clearsessions',verbosity=0)
+    from .integrity import sync_private
+    sync_private()
     bank()
     index()
     if not load_catalog():

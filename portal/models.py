@@ -69,3 +69,64 @@ class PassageLog(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['activity','passage'],name='one_passage_per_activity')]
+
+
+class SourceVersion(models.Model):
+    """Immutable private content snapshot. Only active and status change."""
+    digest = models.CharField(max_length=64,primary_key=True)
+    content = models.CharField(max_length=200,db_index=True)
+    family = models.CharField(max_length=200,db_index=True)
+    collection = models.CharField(max_length=120)
+    role = models.CharField(max_length=24)
+    skill = models.CharField(max_length=16)
+    level = models.CharField(max_length=12)
+    record = models.JSONField()
+    tokens = models.JSONField(default=list)
+    audio = models.CharField(max_length=64,blank=True)
+    status = models.CharField(max_length=40,default='pending')
+    active = models.BooleanField(default=False)
+    created = models.DateTimeField(auto_now_add=True)
+
+
+class Exposure(models.Model):
+    user = models.ForeignKey(Learner,on_delete=models.PROTECT)
+    attempt = models.ForeignKey(Activity,null=True,on_delete=models.PROTECT)
+    content = models.CharField(max_length=200)
+    family = models.CharField(max_length=200)
+    version = models.CharField(max_length=64,blank=True)
+    activity = models.CharField(max_length=24)
+    kind = models.CharField(max_length=32)
+    tokens = models.JSONField(default=list)
+    first = models.DateTimeField(default=timezone.now)
+    last = models.DateTimeField(default=timezone.now)
+    plays = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        indexes = [models.Index(fields=['user','family'],name='portal_seen_family')]
+
+
+class Validation(models.Model):
+    version = models.CharField(max_length=64,db_index=True)
+    question = models.CharField(max_length=200)
+    status = models.CharField(max_length=32)
+    detail = models.JSONField()
+    created = models.DateTimeField(auto_now_add=True)
+
+
+class Problem(models.Model):
+    log = models.ForeignKey(PassageLog,on_delete=models.PROTECT)
+    question = models.CharField(max_length=200)
+    version = models.CharField(max_length=64,db_index=True)
+    category = models.CharField(max_length=80)
+    comment = models.TextField(blank=True)
+    snapshot = models.JSONField()
+    created = models.DateTimeField(auto_now_add=True)
+
+
+class Ruling(models.Model):
+    version = models.CharField(max_length=64,db_index=True)
+    question = models.CharField(max_length=200)
+    status = models.CharField(max_length=32)
+    reviewer = models.ForeignKey(Learner,on_delete=models.PROTECT)
+    note = models.TextField()
+    created = models.DateTimeField(auto_now_add=True)

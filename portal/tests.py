@@ -102,6 +102,14 @@ class Practice(TestCase):
         self.client.force_login(self.user)
         self.other=Learner.objects.create_user(username='other',email='other@example.org')
 
+        from portal.test_fixtures import news_set
+        news_set()
+
+    @classmethod
+    def setUpTestData(cls):
+        from portal.integrity import sync_private
+        sync_private()
+
     def start(self,mode,**kwargs):
         response=self.client.post('/start/'+mode+'/',kwargs)
         self.assertEqual(response.status_code,302)
@@ -151,16 +159,17 @@ class Practice(TestCase):
     def test_simulation_and_owner_isolation(self):
         self.assertEqual(self.client.post('/start/simulation/',dict(language='zh-CN',level='2',skill='reading')).status_code,200)
         self.assertFalse(Activity.objects.exists())
-        self.start('simulation',level='2',skill='reading')
-        self.assertEqual(self.a.state['sim']['profile_id'],str(self.user.pk))
+        self.assertContains(self.client.post('/start/simulation/',dict(level='2',skill='reading')),'No unseen')
+        self.start('simulation',level='2',skill='listening')
+        self.assertEqual(self.a.user,self.user)
         first=self.a.passages.get().passage
         other=Client()
         other.force_login(self.other)
         self.assertEqual(other.get(self.path).status_code,404)
         self.assertEqual(other.post(self.path,dict(version=0,action='end')).status_code,404)
         for _ in range(12):
-            _,qs=practice.material(self.a)
-            response=self.step('submit',**{f'q{i}':q.correct_key for i,q in enumerate(qs)})
+            self.listen()
+            response=self.answer(True)
             if self.a.finished:
                 break
             self.assertNotContains(response,'Correct answer')
@@ -168,26 +177,19 @@ class Practice(TestCase):
         self.assertContains(response,'Estimated practice level')
         self.assertEqual(overview(self.user)['counts'][0]['correct'],12)
         self.assertEqual(overview(self.other)['seen'],0)
-        available = [p for p in practice.bank().passages.values() if p.skill=='reading' and
-                     p.target_ilr=='2' and p.language=='ru' and p.id not in self.a.state['sim']['completed_passage_ids']]
-        if available:
-            self.start('simulation',level='2',skill='reading')
-            self.assertNotEqual(self.a.passages.get().passage,first)
-        else:
-            self.assertContains(self.client.post('/start/simulation/',dict(level='2',skill='reading')),
-                                'No unseen passage')
-            self.start('simulation',level='2',skill='reading',repeat='on')
+        self.start('simulation',level='2',skill='listening',repeat='on')
+        self.assertNotEqual(self.a.passages.get().passage,first)
 
     def test_stale_submit_cannot_grade_a_new_passage(self):
-        self.start('simulation',level='1+',skill='reading')
-        _,questions=practice.material(self.a)
-        picks={f'q{i}':'A' for i in range(len(questions))}
+        self.start('simulation',level='2',skill='listening')
+        self.listen()
+        picks={f'q{i}':'A' for i in range(3)}
         self.step('submit',**picks)
         self.client.post(self.path,dict(action='submit',version=0,**picks))
         self.assertEqual(self.a.passages.filter(completed__isnull=False).count(),1)
 
     def test_listening_timer_and_partial_history(self):
-        self.start('simulation',level='1+',skill='listening')
+        self.start('simulation',level='2',skill='listening')
         self.listen()
         self.a.state['sim']['skill_deadline_epoch']=1
         self.a.save()
@@ -259,28 +261,19 @@ class Practice(TestCase):
 
     @skipUnless((catalog.ROOT/catalog.SOURCE).exists(),'Local recordings unavailable')
     def test_sls_early_end_and_review(self):
-        self.assertContains(self.start('assessment',source='sls',level='2+'),'name="q2"')
-        self.a.state['phase']='answer'  # Resume a recording assigned before the update.
-        self.a.save()
+        self.assertContains(self.client.post('/start/assessment/',dict(source='sls',level='2+')),'unavailable')
+        self.assertContains(self.start('simulation',skill='listening',level='2+'),'name="q2"')
         self.listen()
         self.answer(True)
-        self.assertContains(self.step('end'),'Answer review')
-        self.assertContains(self.step('next'),'3 of 3 answers correct')
+        self.assertContains(self.step('end'),'3 of 3 answers correct')
+        self.assertContains(self.client.get(self.path+'?review=0'),'Answer review')
 
     @skipUnless(ales.DIRECTORY.exists(),'Optional ALES supplement unavailable')
     def test_ales_optional(self):
         for skill in ('listening','reading'):
-            page=self.start('assessment',source='ales',ales_skill=skill)
-            if skill=='listening':
-                self.listen()
-            else:
-                self.assertNotContains(page,'Play passage')
-                self.assertContains(page,'Submit answers')
-            self.answer(True)
-            self.step('end')
-            self.step('next')
+            self.assertContains(self.client.post('/start/assessment/',dict(source='ales',ales_skill=skill)),'No matching')
+            self.assertTrue(ales.record(next(iter(ales.index())),skill)[0]['questions'])
         self.assertFalse(overview(self.user)['signals'])
-        self.assertGreaterEqual(overview(self.user)['counts'][1]['total'],6)
 
     def test_block_examples_cover_every_focus(self):
         from core import russian_drills
@@ -381,7 +374,7 @@ class Practice(TestCase):
         for _ in range(5):
             self.answer(True)
             page=self.step('next')
-        self.assertContains(page,'No unseen assessment recordings')
+        self.assertContains(page,'No unseen assessment passages')
         self.assertContains(self.client.post('/start/assessment/',dict(after=self.a.pk)),'No unseen recordings')
         self.assertEqual(tts.call_count,5)
 
@@ -389,58 +382,34 @@ class Practice(TestCase):
     @patch('portal.drills.ElevenLabs.monologue',return_value=b'ID3'+b'0'*16000)
     @patch('portal.drills.InferenceWriter.generate_json')
     def test_block_generation_is_lazy_and_recoverable(self,writer,tts):
-        from core.russian_drills import Exercise
-        def example(text):
-            return Exercise(passage=text,stem='When will it open?',choices=['Today','Tomorrow','Yesterday','Never'],
-                            correct_index=0,explanation='Сегодня means today.')
-        writer.side_effect=[example(t) for t in ('Музей откроют сегодня.','Музей откроют сегодня!',
-                                                'Магазин откроют сегодня.','Школу откроют сегодня.')]
+        writer.side_effect=TimeoutError
         with patch.dict('os.environ',PORTAL_HF_INFERENCE_TOKEN='fixture'):
             self.start('drill',target=STATUS,size='5',level='2',skill='listening',spend='yes',ai='yes')
             self.listen()
             self.answer(False)
             version=self.a.version
-            self.assertContains(self.step('next'),'already appeared')
-            self.assertEqual(self.a.version,version)
-            with override_settings(AI_DAILY=2):
-                self.assertContains(self.step('next'),'Writing limit reached')
             with override_settings(VOICE_DAILY=0):
                 self.assertContains(self.step('next'),'Listening needs')
+            self.assertEqual(self.a.version,version)
             self.assertEqual(tts.call_count,1)
-            self.assertEqual(writer.call_count,2)
-            self.assertEqual(self.a.passages.count(),1)
             self.assertContains(self.step('next'),'Passage 2 of 5')
-            self.client.post(self.path,dict(action='next',version=version))
             self.assertEqual(tts.call_count,2)
-            self.assertEqual(writer.call_count,3)
-            self.assertEqual(self.a.passages.count(),2)
-            self.assertEqual(self.a.state['focus'],STATUS)
+            self.assertEqual(writer.call_count,2)
 
-    @skipUnless((catalog.ROOT/catalog.SOURCE).exists(),'Local recordings unavailable')
-    def test_reading_block_can_check_transfer_on_sls_without_baseline(self):
+    def test_reading_block_cannot_check_transfer_on_sls(self):
         self.start('drill',target='Main idea',skill='reading',level='2+',size='5')
         for i in range(5):
             self.answer(i%2==0)
-            report=self.step('next')
-        self.assertContains(report,'3 of 5 answers correct')
-        self.assertContains(report,'SLS listening')
-        self.assertContains(report,'transfers to audio')
-        self.start('assessment',after=self.a.pk)
-        self.assertEqual(self.a.state['source'],'sls')
-        self.listen()
-        self.answer(True)
-        self.step('end')
-        report=self.step('next')
-        self.assertContains(report,'No earlier independent assessment')
-        self.assertEqual(report.context['after'],dict(correct=1,total=1))
-        self.assertNotContains(report,'success rate was higher')
+            result=self.step('next')
+        self.assertContains(result,'No unseen assessment passages')
+        self.assertContains(self.client.post('/start/assessment/',dict(after=self.a.pk)),'No unseen recordings')
 
     def test_status_recommendation_and_repeat_isolation(self):
         for i in range(3):
             a=Activity.objects.create(user=self.user,mode='assessment',language='ru',skill='listening',
                                       label='News Sprint',level='2',finished=True)
             PassageLog.objects.create(activity=a,passage=str(i),family='one' if i<2 else 'two',
-                level='2',label='Test',completed=timezone.now(),results=[dict(target=STATUS,correct=False)])
+                level='2',label='Test',completed=timezone.now(),results=[dict(target=STATUS,correct=False,validation_status='passed')])
             self.assertEqual(bool(overview(self.user)['recommended']),i==2)
         self.assertContains(self.client.get('/start/drill/'),STATUS)
         self.start('drill',target=STATUS,skill='reading',level='2')
@@ -455,7 +424,7 @@ class Practice(TestCase):
             a = Activity.objects.create(user=self.user,mode='assessment',language='ru',skill='listening',
                                         label='News Sprint',level='2',finished=True)
             PassageLog.objects.create(activity=a,passage=str(i),family=str(i),level='2',label='Test',
-                                      completed=timezone.now(),results=[dict(target='Inference',correct=i>=2,
+                                      completed=timezone.now(),results=[dict(target='Inference',validation_status='passed',correct=i>=2,
                                                                             reason='tense' if i<2 else '')])
             if i==1:
                 self.assertEqual(overview(self.user)['recommended']['target'],STATUS)
@@ -470,25 +439,14 @@ class Practice(TestCase):
     @patch('portal.drills.ElevenLabs')
     @patch('core.generation.HostedProvider')
     def test_ai_and_voice(self,writer,tts,caps):
-        from core.russian_drills import Exercise
-        writer.return_value.generate_json.return_value = Exercise(passage='В городе уже открыли стадион.',
-            stem='What happened?',choices=['Opened','Planned','Canceled','In progress'],correct_index=0,
-            explanation='The past perfective signals completion.')
         tts.return_value.monologue.return_value=b'ID3'+b'0'*512
-        with patch.dict('os.environ',ELEVENLABS_API_KEY='fixture'):
-            with self.assertRaises(drills.Unavailable):
-                drills.generate(self.user,STATUS,'2','listening',True,False)
-            res=self.start('drill',target=STATUS,level='2',skill='listening',spend='yes',ai='yes')
-            self.assertContains(res,'Play passage')
-            self.listen()
-            self.assertNotContains(res,'стадион')
-            call=writer.return_value.generate_json.call_args
-            self.assertIn('completed, currently ongoing',call.args[0])
-            self.assertEqual(call.args[1],f'Practice level 2. Skill: {STATUS}.')
-            self.assertEqual(tts.return_value.monologue.call_count,1)
-            self.assertContains(self.answer(True),'стадион')
-            with self.assertRaises(drills.Unavailable):
-                drills.generate(self.user,STATUS,'2','reading',True,False)
+        with self.assertRaises(drills.Unavailable):
+            drills.generate(self.user,STATUS,'2','listening',True,False)
+        self.start('drill',target=STATUS,level='2',skill='listening',spend='yes',ai='yes')
+        self.listen()
+        writer.return_value.generate_json.assert_not_called()
+        self.assertEqual(tts.return_value.monologue.call_count,1)
+        self.assertTrue(drills.approved(self.a.state['exercise']))
 
     @override_settings(VOICE_DAILY=3000,AI_DAILY=10)
     def test_budget_rolls_off_each_reservation(self):
@@ -508,22 +466,27 @@ class Practice(TestCase):
     @patch('portal.drills.httpx.post')
     def test_live_writer_contract_and_free_reuse(self,post,tts):
         import json
-        draft = dict(passage='В городе уже открыли стадион.',stem='What happened?',
-                     choices=['Opened','Planned','Canceled','In progress'],correct_index=0,
-                     explanation='The past perfective signals completion.')
-        post.return_value.json.return_value={'choices':[{'message':{'content':json.dumps(draft)}}]}
+        from unittest.mock import Mock
+        from portal.test_fixtures import responses
+        checks=responses()
+        draft=checks[0]
+        def response(data):
+            obj=Mock()
+            obj.json.return_value={'choices':[{'message':{'content':json.dumps(data)}}]}
+            return obj
+        post.side_effect=list(map(response,checks))
         tts.return_value=b'ID3'+b'0'*16000
         def checkpoint():
-            if not post.called:
-                self.assertEqual(drills.budget()['ai_left'],9)
+            self.assertFalse(tts.called)
+            if post.call_count<3:
+                self.assertEqual(drills.budget()['ai_left'],9-post.call_count)
             else:
-                self.assertFalse(tts.called)
                 self.assertEqual(drills.budget()['speech_left'],3000-len(draft['passage']))
         with patch.dict('os.environ',PORTAL_HF_INFERENCE_TOKEN='fixture'),override_settings(SAVE_PROVIDER_USE=checkpoint):
             self.assertTrue(drills.capabilities()['ai_enabled'])
             self.start('drill',target=STATUS,skill='listening',ai='on',spend='yes',level='1+')
         saved=SavedDrill.objects.get()
-        self.assertEqual(post.call_count,1)
+        self.assertEqual(post.call_count,3)
         self.assertNotIn(EMAIL,str(post.call_args.kwargs['json']))
         self.assertNotIn('sound',self.a.state['exercise'])
         self.assertEqual(drills.audio_bytes(saved.exercise),tts.return_value)
@@ -535,8 +498,8 @@ class Practice(TestCase):
             self.listen()
             self.answer(True)
         self.assertEqual(tts.call_count,1)
-        self.assertEqual(post.call_count,1)
-        self.assertEqual(ProviderUse.objects.count(),2)
+        self.assertEqual(post.call_count,3)
+        self.assertEqual(ProviderUse.objects.count(),4)
         self.client.force_login(self.other)
         self.assertNotContains(self.client.get('/start/drill/'),'Practice again')
         self.assertEqual(self.client.post('/start/drill/',{'saved':str(saved.id)}).status_code,404)
@@ -546,20 +509,17 @@ class Practice(TestCase):
     @patch('portal.drills.httpx.post')
     def test_wrong_language_does_not_spend_speech(self,post,tts):
         import json
-        draft = dict(passage='Открыли лишь два музея.', stem='How many museums opened?',
-                     choices=['1','2','3','4'], correct_index=1,
-                     explanation='Лишь два means only two.')
-        with patch.dict('os.environ',PORTAL_HF_INFERENCE_TOKEN='fixture'):
+        from portal.test_fixtures import responses
+        draft=responses()[0]
+        with patch.dict('os.environ',PORTAL_HF_INFERENCE_TOKEN='fixture'),patch('portal.curated.checked',return_value=False):
             for change in (dict(stem='Сколько музеев открыли?'), dict(choices=['1','Два','3','4']),
                            dict(explanation='Открыли лишь два музея.')):
                 post.return_value.json.return_value={'choices':[{'message':{'content':json.dumps(draft | change)}}]}
                 with self.assertRaisesMessage(drills.Unavailable,'No speech requested'):
                     drills.generate(self.user,STATUS,'1+','listening',True,True)
-            post.return_value.json.return_value={'choices':[{'message':{'content':json.dumps(draft)}}]}
-            drills.generate(self.user,STATUS,'1+','reading',True,False)
         tts.assert_not_called()
         self.assertEqual(drills.budget()['speech_left'],3000)
-        self.assertEqual(drills.budget()['ai_left'],6)
+        self.assertEqual(drills.budget()['ai_left'],7)
         self.assertFalse(SavedDrill.objects.exists())
 
     @override_settings(VOICE_DAILY=3000)

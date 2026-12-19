@@ -15,7 +15,8 @@ from core import russian_drills, russian_study
 from core.config import get_settings
 from core.elevenlabs import ElevenLabs
 from core.russian_catalog import DATABASE, ROOT, digest
-from .models import ProviderUse, SavedDrill
+from .models import ProviderUse, SavedDrill, Validation
+from . import integrity, quality
 
 TARGETS = (*russian_drills.ADDITIONAL,*russian_study.TARGETS)
 VOICE_SPEC = (ElevenLabs.monologue_model, ElevenLabs.monologue_format)
@@ -33,18 +34,9 @@ class InferenceWriter:
     def generate_json(self, system, prompt, schema, *, max_tokens):
         shape = schema.model_json_schema()
         shape['additionalProperties'] = False
-        fields = shape['properties']
-        fields['passage']['description'] = 'Original Russian text in Cyrillic.'
-        fields['stem']['description'] = 'One comprehension question in English only.'
-        fields['choices']['items']['description'] = 'An answer option in English only.'
-        fields['explanation']['description'] = 'Explain the correct answer in English, quoting a short Russian cue.'
         request = {
-            'model': HF_MODEL, 'max_tokens': max_tokens, 'temperature': 0.8,
-            'messages': [
-                {'role':'system','content':system+' Use natural Russian for the passage only, without speaker '
-                 'labels, stage directions or markup. Use one unambiguous correct answer.'},
-                {'role':'user','content':prompt+' My native language is English. Write the stem and all four '
-                 'choices exclusively in English. Explain in English with a short quotation from the Russian passage.'}],
+            'model': HF_MODEL, 'max_tokens': max_tokens, 'temperature': 0.2,
+            'messages':[{'role':'system','content':system},{'role':'user','content':prompt}],
             'response_format':{'type':'json_schema','json_schema':{
                 'name':'exercise','strict':True,'schema':shape}}}
         response = httpx.post('https://router.huggingface.co/v1/chat/completions',
@@ -53,15 +45,7 @@ class InferenceWriter:
         if response.status_code in (401,402,403,429):
             raise Unavailable('Check the Hugging Face inference token and available credits. No speech requested.')
         response.raise_for_status()
-        draft = schema.model_validate_json(response.json()['choices'][0]['message']['content'])
-        # The model may follow the passage language despite the schema descriptions.
-        # Reject before recording. Numeric and time-only options are valid.
-        if (any(re.search(r'[\u0400-\u052f]', field) for field in (draft.stem, *draft.choices))
-                or not re.search('[a-zA-Z]', draft.stem)
-                or not re.search('[a-zA-Z]', draft.explanation)):
-            raise Unavailable('The writer did not return an English question, choices and explanation. '
-                              'No speech requested. Try a built-in example or start a new drill.')
-        return draft
+        return schema.model_validate_json(response.json()['choices'][0]['message']['content'])
 
 
 def capabilities():
@@ -73,10 +57,14 @@ def capabilities():
 
 
 def budget():
-    recent = ProviderUse.objects.filter(created__gt=timezone.now()-timedelta(days=1))
+    now=timezone.now()
+    cap=settings.VOICE_DAILY
+    if cap and settings.SIGN_IN_ONLY and settings.OWNER and now.timestamp()<settings.VOICE_SPRINT_UNTIL:
+        cap=20000
+    recent = ProviderUse.objects.filter(created__gt=now-timedelta(days=1))
     totals = recent.aggregate(ai=Sum('writing',default=0),tts=Sum('characters',default=0))
     return dict(ai_left=max(0,settings.AI_DAILY-totals['ai']), ai_limit=settings.AI_DAILY,
-                speech_left=max(0,settings.VOICE_DAILY-totals['tts']), speech_limit=settings.VOICE_DAILY)
+                speech_left=max(0,cap-totals['tts']), speech_limit=cap)
 
 
 def reserve(*, writing=0, characters=0):
@@ -113,10 +101,14 @@ def audio_bytes(exercise):
     return raw
 
 
+def recording_key(user,text):
+    spec = [str(user.pk), *VOICE_SPEC, settings.VOICE_ID, text]
+    return digest(json.dumps(spec,ensure_ascii=False).encode())
+
+
 def record(user,exercise,ai):
     text = exercise['body']
-    spec = [str(user.pk), *VOICE_SPEC, settings.VOICE_ID, text]
-    key = digest(json.dumps(spec,ensure_ascii=False).encode())
+    key = recording_key(user,text)
     saved = SavedDrill.objects.filter(user=user,recording=key).first()
     if saved:
         audio_bytes(saved.exercise)
@@ -135,45 +127,134 @@ def record(user,exercise,ai):
         raise Unavailable('Unable to create or save audio. Check usage before retrying. No automatic retry was made.') from None
 
 
+def approved(r):
+    version=integrity.drill_hash(r)
+    q=r['questions'][0]
+    return (integrity.rulings().get((version,q['id'])) not in integrity.EXCLUDED and
+            Validation.objects.filter(version=version,question=q['id'],status='passed',
+                                      detail__policy=quality.STANDARD).exists())
+
+
+def prepared(target,level,skill,number,block_index):
+    r=russian_drills.create(target,level,listening=skill=='listening',example=number,block_index=block_index)
+    r['body']=r['body'].replace('отправляется в без четверти','отправляется без четверти')
+    if r['body'].startswith('Автобус идёт от вокзала'):
+        r['questions'][0]['rationale']='К больнице marks the destination. Через рынок describes the route.'
+    r['id']='drill-'+digest(r['body'].encode())
+    r['skill']=skill
+    q=r['questions'][0]
+    q.update(id=r['id']+'-1',question_type='focused_detail',evidence_ru=r['body'])
+    r['facts']=[dict(id='focus',category=target,quote_ru=r['body'],interpretation=q['rationale'],
+                     numbers_units='',qualifiers='',related=[])]
+    for o in q['options']:
+        o['fact_ids']=['focus']
+        if o['id']!=q['correct_option_id']:
+            o['distractor_type']=next(code for code,name in quality.CLASS.items() if name==target)
+    return r
+
+
+def ask(provider,system,data,schema):
+    reserve(writing=1)
+    result=provider.generate_json(system,json.dumps(data,ensure_ascii=False),schema,max_tokens=2400)
+    return result.model_dump()
+
+
+def new_drill(provider,target,level,skill,index):
+    from .quality import Draft
+    if budget()['ai_left']<3:
+        raise Unavailable('Three writing requests are needed for generation and independent checks.')
+    data=ask(provider,'Create an original short Russian passage under 450 characters. Invent the facts. '
+        'First decompose it into facts with exact Russian quotes and English interpretations. Then write '
+        'a focused English question and four distinct English choices based on those facts. Give the zero-based '
+        'correct_index, a concise English rationale and the main supporting fact ID. Use concrete contrasts '
+        'about the requested skill. Give one fact ID and one classification for each choice, in order. '
+        'For the correct choice use supported. No speaker labels or stage directions.',
+        dict(skill=skill,target=target,level=level,context=('local services','travel','work','trade','leisure')[index],
+             allowed=list(quality.CLASS)),Draft)
+    text=data['passage']
+    if len(text)>800 or not re.search('[А-Яа-я]',text):
+        raise ValueError('invalid_source')
+    pid='drill-'+digest(text.encode())
+    facts=data['facts']
+    choices=data['choices']
+    key=data['correct_index']
+    if not 0<=key<4 or not len(choices)==len(data['fact_ids'])==len(data['classifications'])==4:
+        raise ValueError('invalid_design')
+    opts=[dict(id=k,text=t,fact_ids=[data['fact_ids'][i]],
+               distractor_type=data['classifications'][i] if i!=key else None)
+          for i,(k,t) in enumerate(zip('ABCD',choices))]
+    quote=next(f['quote_ru'] for f in facts if f['id']==data['fact_ids'][key])
+    q=dict(id=pid+'-1',skill=target,question_type='focused_detail',stem=data['stem'],options=opts,
+           correct_option_id='ABCD'[key],rationale=data['explanation'],evidence_ru=quote)
+    return dict(id=pid,skill=skill,provisional_ilr=level,body=text,questions=[q],facts=facts)
+
+
 def generate(user, target, level, skill, ai, spend, *, previous=None):
     if target not in TARGETS or level not in russian_study.LEVELS or skill not in ('reading','listening'):
         raise Unavailable('Choose a valid focus, skill and level.')
-    listening = skill=='listening'
-    enabled = capabilities()
+    listening=skill=='listening'
+    enabled=capabilities()
     if listening and not (enabled['speech_enabled'] and spend):
         raise Unavailable('Listening needs an enabled ElevenLabs account and the credit checkbox.')
-    if ai and not enabled['ai_enabled']:
-        raise Unavailable('AI generation is unavailable. Choose a built-in example.')
     with generation_lock:
-        block_index = None if previous is None else len(previous)
-        if block_index is not None and block_index >= BLOCK_SIZE:
+        index=len(previous or [])
+        if index>=BLOCK_SIZE:
             raise Unavailable('This block is complete.')
-        provider = None
-        if ai:
-            if listening and budget()['speech_left']<10:
-                raise Unavailable('Speech limit reached. Choose a saved drill or reading practice.')
+        used={russian_study.normalized(e['body']) for e in previous or []}
+        def eligible(r):
+            return (r['questions'][0]['skill']==target and r['provisional_ilr']==level
+                    and r.get('skill')==skill and russian_study.normalized(r['body']) not in used and approved(r))
+        fallback=next((s.exercise for s in SavedDrill.objects.filter(user=user).order_by('-created')
+                       if eligible(s.exercise) and s.recording==recording_key(user,s.exercise['body'])),None) if listening else None
+        if not fallback:
+            fallback=next((v.record for v in integrity.versions().filter(role='drill',active=True,level=level,skill=skill)
+                           if eligible(v.record)),None)
+        exercise=None
+        if ai and enabled['ai_enabled'] and budget()['ai_left']>=3 and (not listening or budget()['speech_left']>=10):
             if os.getenv('PORTAL_HF_INFERENCE_TOKEN','').strip():
-                provider = InferenceWriter()
+                provider=InferenceWriter()
             else:
                 from core.generation import HostedProvider
-                provider = HostedProvider(get_settings())
-            reserve(writing=1)
-        try:
-            number = (user.activity_set.filter(label='Built-in drill',passages__label=target).count()
-                      if not ai and previous is None else 0)
-            exercise = russian_drills.create(target,level,provider,listening=listening,example=number,
-                                             block_index=block_index)
-            exercise['id'] = 'drill-'+digest(exercise['body'].encode())
-            if previous and any(russian_study.normalized(item['body']) == russian_study.normalized(exercise['body'])
-                                for item in previous):
-                raise Unavailable('That passage already appeared in this block. No speech requested. '
-                                  'Try the next passage again or finish here.')
-            if (ROOT/DATABASE).is_file():
-                russian_study.guard_drill(exercise)
-        except Unavailable:
-            raise
-        except Exception:
-            raise Unavailable('Could not prepare the passage. No speech requested. Try a built-in example.') from None
+                provider=HostedProvider(get_settings())
+            try:
+                draft=new_drill(provider,target,level,skill,index)
+                if russian_study.normalized(draft['body']) in used:
+                    raise ValueError('duplicate')
+                if (ROOT/DATABASE).is_file():
+                    with integrity.cat.connect(news_only=True) as db:
+                        installed=db.execute('SELECT 1 FROM installation WHERE enabled=1').fetchone()
+                    if installed:
+                        russian_study.guard_drill(draft)
+                if any(set(integrity.tokens(draft)).intersection(t) for t in
+                       integrity.versions().filter(role__in=('simulation','archive','reserved')).values_list('tokens',flat=True)):
+                    raise ValueError('protected_source')
+                version=integrity.drill_hash(draft)
+                q=draft['questions'][0]
+                quality.validate(draft,q,version,
+                    lambda d:ask(provider,quality.SOLVE,d,quality.Blind),
+                    lambda d:ask(provider,quality.EDIT,d,quality.Editorial),drill=True)
+                exercise=draft
+            except Unavailable:
+                # No unvalidated item is voiced. Try the reviewed local library.
+                pass
+            except Exception as exc:
+                Validation.objects.create(version=integrity.fingerprint(locals().get('draft',{})),
+                    question='generated',status='quarantined',detail={'issue':'generation_or_validation',
+                    'draft':locals().get('draft',{}),'failure':type(exc).__name__})
+        if not exercise:
+            exercise=fallback
+        if not exercise:
+            from .curated import checked
+            for i in range(BLOCK_SIZE):
+                item=prepared(target,level,skill,i,i)
+                if russian_study.normalized(item['body']) not in used and checked(item):
+                    exercise=item
+                    break
+        if not exercise or not approved(exercise):
+            raise Unavailable('No independently validated drill is available for this focus. No speech requested.')
         if listening:
-            record(user,exercise,ai)
+            if 'recording' not in exercise:
+                record(user,exercise,ai)
+            else:
+                audio_bytes(exercise)
         return exercise

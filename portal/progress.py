@@ -1,6 +1,7 @@
 """Descriptive learning signals. A family contributes at most once per focus and skill."""
 from collections import Counter, defaultdict
 from .models import PassageLog
+from . import integrity
 from core.russian_drills import STATUS
 
 NEWS_SKILLS = {'status':STATUS,'sequence':'Chronology','binding':'Who or what',
@@ -26,15 +27,16 @@ def suggested(scores):
 
 
 def timeline(user):
-    return PassageLog.objects.filter(activity__user=user).select_related(
-        'activity').defer('activity__state').order_by('-created','-pk')
+    return PassageLog.objects.filter(activity__user=user).select_related('activity').order_by('-created','-pk')
 
 
 def focus_result(rows, target):
     """One observation per independent passage, using only matching questions."""
     families = {}
+    decisions=integrity.rulings()
     for row in rows:
-        answers = [s for s in row.results if s['target']==target]
+        answers = [s for s in integrity.valid_results(row,decisions,trusted=True)
+                   if target in s.get('assessed',[s['target']])]
         if not answers or any(s.get('assisted') for s in answers):
             continue
         families.setdefault(row.family, all(s['correct'] and s.get('reason')!='guess' for s in answers))
@@ -43,10 +45,12 @@ def focus_result(rows, target):
     return dict(correct=sum(families.values()),total=len(families))
 
 
-def baseline(user, target, level):
-    rows = timeline(user).filter(activity__mode='assessment', activity__skill='listening',
+def baseline(user, target, level, skill='listening', cutoff=None):
+    rows = timeline(user).filter(activity__mode='assessment', activity__skill=skill,
         activity__language='ru', activity__finished=True, completed__isnull=False,
-        level=level, activity__label__in=('News Sprint','SLS listening'))
+        level=level, activity__label__in=('News Sprint','Authentic listening','Authentic reading'))
+    if cutoff:
+        rows=rows.filter(activity__updated__lte=cutoff)
     return focus_result(rows,target)
 
 
@@ -56,24 +60,30 @@ def overview(user):
              for key,name in [('simulation','Simulation'),('assessment','Assessment'),('drill','Drill')]}
     groups, reasons, recent_sources = defaultdict(dict), Counter(), defaultdict(dict)
     seen, done = set(), set()
+    decisions=integrity.rulings()
     for row in reversed(rows):
         a = row.activity
         seen.add(row.passage)
         if not row.completed or not a.finished:
             continue
         done.add(row.passage)
+        row.results=integrity.valid_results(row,decisions)
+        if not row.results:
+            continue
         counts = modes[a.mode]
         counts['passages'] += 1
         counts['total'] += len(row.results)
         counts['correct'] += sum(s['correct'] for s in row.results)
         reasons.update(REASONS[s['reason']] for s in row.results if s.get('reason') in REASONS)
-        if a.mode == 'drill' or row.results[0].get('assisted') or a.label=='ALES vocabulary':
+        row.results=integrity.valid_results(row,decisions,trusted=True)
+        if not row.results or a.mode == 'drill' or row.results[0].get('assisted') or a.label=='ALES vocabulary':
             continue
         if a.mode == 'assessment':
             recent_sources[a.language,a.skill].setdefault(row.family, row)
-        tags = {s['target'] for s in row.results}
+        # A correct choice does not demonstrate mastery of every distractor.
+        tags = {s['target'] for s in row.results if s.get('reason')!='guess'}
         for tag in tags:
-            values = [s['correct'] and s.get('reason')!='guess' for s in row.results if s['target']==tag]
+            values = [s['correct'] for s in row.results if s['target']==tag and s.get('reason')!='guess']
             groups[a.language,a.skill,tag].setdefault(row.family,(all(values),row.level))
     signals = []
     for (language,skill,tag),families in groups.items():
@@ -106,7 +116,7 @@ def overview(user):
 def retry_ids(user, category=''):
     latest = {}
     for row in timeline(user).filter(activity__mode='assessment',activity__finished=True,completed__isnull=False):
-        if row.activity.label=='News Sprint':
-            latest.setdefault(row.passage,row.results)
+        if row.activity.label=='News Sprint' and 'versions' in row.activity.state:
+            latest.setdefault(row.passage,integrity.valid_results(row,trusted=True))
     return [pid for pid,results in latest.items()
             if any(not s['correct'] and (not category or s['target']==category) for s in results)]

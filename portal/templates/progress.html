@@ -12,6 +12,6 @@
 {% empty %}<p>Complete a simulation or an assessment with new passages to see patterns here.</p>{% endfor %}
 </section><section class="card"><h2>Passage history</h2><p>{{ seen }} distinct passages encountered. Times shown in UTC.</p>
 {% for row in page %}<a class="line" href="/practice/{{ row.activity_id }}/"><span><strong>{{ row.label }}</strong> · {{ row.activity.skill|title }} · {{ row.level }}<br>{{ row.created|date:"M j, Y · H:i" }}</span>
-<span>{% if row.completed and row.activity.finished %}{% for x in row.results %}{% if x.correct %}✓{% else %}✕{% endif %} {{ x.target }}{% if not forloop.last %} · {% endif %}{% endfor %}{% elif row.activity.finished %}Unanswered{% else %}In progress{% endif %} →</span></a>
+<span>{% if row.completed and row.activity.finished %}{% if row.invalidated %}Invalidated question excluded. {% endif %}{% for x in row.results %}{% if x.correct %}✓{% else %}✕{% endif %} {{ x.target }}{% if not forloop.last %} · {% endif %}{% endfor %}{% elif row.activity.finished %}Unanswered{% else %}In progress{% endif %} →</span></a>
 {% empty %}<p>Your activity will appear here.</p>{% endfor %}
 <div class="row">{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Newer</a>{% endif %}{% if page.has_next %}<a href="?page={{ page.next_page_number }}">Older</a>{% endif %}</div></section>{% endblock %}

@@ -3,42 +3,55 @@
 <section class="card setup"><form method="post" id="setup">{% csrf_token %}
 {% if mode == "simulation" %}
 <p class="eyebrow">Timed · 30 minutes</p><h1>DLPT simulation</h1>
-<p>Up to 12 questions in one skill. Difficulty adjusts after each passage. Listening passages play twice with a beep. Answers appear in your final report.</p>
-<label>Russian skill<select name="skill"><option value="reading">Reading</option><option value="listening">Listening</option></select></label>
-<label>Starting level<select name="level"><option>1+</option><option>2</option></select></label>
-<label class="check"><input type="checkbox" name="repeat"> Allow passages from previous tests. Familiarity can affect the estimate.</label>
+<p>Only unseen professional material is eligible. You hear each passage twice. Answers appear after the simulation.</p>
+<p><strong>{{ reading }} reading · {{ listening }} listening</strong> unseen. Up to {{ capacity }} full sets of 12 questions before timing and routing constraints.</p>
+{% if migrated %}<p class="muted">Includes exclusions from {{ migrated }} previous passage assignment{{ migrated|pluralize }} across all activities. Excerpts count against their original source.</p>{% endif %}
+{% if inventory %}<table><tr><th>Level</th><th>Reading</th><th>Listening</th></tr>
+{% for row in inventory %}<tr><td>{{ row.level }}</td><td>{{ row.reading }}</td><td>{{ row.listening }}</td></tr>{% endfor %}</table>
+{% if not capacity %}<p class="notice">Only a shorter session is available.</p>{% endif %}
+<label>Russian skill<select name="skill">{% if listening %}<option value="listening">Listening</option>{% endif %}{% if reading %}<option value="reading">Reading</option>{% endif %}</select></label>
+<label>Starting level<select name="level">{% for row in inventory %}<option>{{ row.level }}</option>{% endfor %}</select></label>
+<p>Opening a passage reserves its entire source, even if you stop early. Resume from the practice menu.</p>
 <button class="primary">Begin simulation</button>
+</form><details><summary>Heard a recording outside the trainer?</summary>
+<p>Exclude it and its excerpts permanently from your own future simulations. The trainer already excludes passages opened here.</p>
+<form method="post">{% csrf_token %}<label>SLS exercise number<input name="heard_number" type="number" min="1" required></label>
+<button>Exclude recording</button>
+{% else %}<p class="notice">No unseen approved passages remain. More reviewed material is required.</p>{% endif %}
 {% elif mode == "assessment" %}
 <p class="eyebrow">Russian · Focused practice</p><h1>Assessment</h1>
-{% if available or ales %}
+{% if not news_ready %}<p class="notice">News Sprint is waiting for independently sourced, validated recordings. Earlier clips remain in your history.</p>{% endif %}
+{% if available %}
 <p>Complete up to five passages, then review your choices and record what led you to each answer. Some reports cover violence or disasters.</p>
 <p>Read the questions and choices first. Each recording plays twice with a beep in between.</p>
-<div class="grid"><label>Collection<select id="source" name="source">{% if available %}<option value="news">News Sprint · Short clips</option><option value="sls" {% if source == 'sls' %}selected{% endif %}>SLS · Full recordings</option>{% endif %}{% if ales %}<option value="ales" {% if source == 'ales' %}selected{% endif %}>ALES · Supplemental vocabulary</option>{% endif %}</select></label>
+<div class="grid"><label>Collection<select id="source" name="source">{% if news_ready %}<option value="news">News Sprint · Short clips</option>{% endif %}
+<option value="listening" {% if source == 'listening' %}selected{% endif %}>Authentic listening</option>
+<option value="reading" {% if source == 'reading' %}selected{% endif %}>Authentic reading</option>
+{% if ales %}<option value="ales" {% if source == 'ales' %}selected{% endif %}>ALES · Supplemental vocabulary</option>{% endif %}</select></label>
 <label id="ales">ALES skill<select name="ales_skill"><option value="reading">Reading</option><option value="listening">Listening</option></select></label>
-<label>Practice level<select id="band" name="level"><option value="">All levels</option>{% for l in levels %}{% if l != '0+' and l != '1' %}<option {% if l == band %}selected{% endif %}>{{ l }}</option>{% endif %}{% endfor %}</select></label></div>
+<label>Practice level<select id="band" name="level"><option value="">All levels</option>{% for l in levels %}<option {% if l == band %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+<label>Detail<select name="focus"><option value="">All details</option>{% for k in news_skills %}<option {% if k == focus %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></label></div>
 <fieldset id="news"><legend>News filters</legend>
 <div class="grid"><label>Round<select name="group"><option value="">All sets</option>{% for n in "1234" %}<option value="{{ n }}">Set {{ n }}</option>{% endfor %}</select></label>
 <label>Delivery<select name="speed"><option value="">Any speed</option><option value="fast">150+ words/min</option><option value="slow">Under 150 words/min</option></select></label>
 <label>Recording conditions<select name="scene"><option value="">All recordings</option>{% for k,v in scenes.items %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
-<label>Detail<select name="focus"><option value="">All details</option>{% for k in news_skills %}<option {% if k == focus %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></label></div>
-<p class="muted">Private draft questions · Five clips give ten questions. Filters and previous practice may shorten a block. Keep this tab open during playback.</p>
+<p class="muted">Filters and previous exposure may shorten your assessment.</p>
 </fieldset>
 <label class="check"><input type="checkbox" name="repeat"> Include previously seen sources for review</label>
 <button class="primary">Start assessment</button>
 {% if retries %}<button id="retry" name="retry" value="1">Retry missed news clips ({{ retries }})</button>
 <p class="muted">Retry uses your selected detail across all sets, levels and speeds.</p>{% endif %}
-{% else %}<p>Authentic recordings require the private study installation. You can still take a simulation or practice a drill.</p>{% endif %}
+{% else %}<p>No independent assessment collection is approved yet. Try a drill or return to My progress to review earlier attempts.</p>{% endif %}
 {% else %}
 <p class="eyebrow">Russian · Focused practice</p><h1>Drill</h1>
 {% if recommended %}<p>Suggested from your recent work · <strong>{{ recommended.target }}</strong></p>{% endif %}
 <div class="grid"><label>Focus<select name="target">{% for t in targets %}<option {% if t == target %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
 <label>Length<select name="size" id="drillSize"><option value="5" {% if not single %}selected{% endif %}>5 passages · focused block</option><option value="1" {% if single %}selected{% endif %}>1 passage · quick drill</option></select></label></div>
-<p class="muted" id="blockTip">Review one answer at a time. After five passages, check the same skill on fresh assessment recordings when available.</p>
+<p class="muted" id="blockTip">Review one answer at a time. After five passages, check the same skill on fresh assessment recordings when available. Built-in drills have fixed difficulty.</p>
 <div class="grid"><label>Skill<select name="skill" id="drillSkill"><option value="reading">Reading</option><option value="listening" {% if skill == 'listening' and speech_enabled %}selected{% endif %} {% if not speech_enabled %}disabled{% endif %}>Listening · ElevenLabs</option></select></label>
 <label>Target level<select name="level">{% for l in levels %}<option {% if l == band %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label></div>
 <label class="check"><input type="checkbox" name="ai" {% if ai_enabled and ai_left %}checked{% else %}disabled{% endif %}> Generate new passages for this focus and level</label>
-{% if ai_enabled %}<p class="muted">{{ ai_left }} of {{ ai_limit }} writing requests left. Each new passage uses one request when you reach it. {% if ai_left < 5 %}Choose built-in examples to finish five now, or resume when your limit resets. {% endif %}Uncheck for built-in examples at a fixed difficulty.</p>
-{% else %}<p class="muted">AI writing is offline. Each focus has five built-in examples at a fixed difficulty.</p>{% endif %}
+<p class="muted">{% if ai_enabled %}{{ ai_left }} of {{ ai_limit }} writing requests left. Each new exercise needs three requests for writing, independent solving and editorial checks. When unavailable, the trainer looks for a validated example.{% else %}AI writing is offline. Only previously validated exercises are available.{% endif %}</p>
 {% if speech_enabled %}<div id="speech" class="card tip">
 <b>{{ speech_left }} of {{ speech_limit }} speech characters left</b>
 <p class="muted">Usage drops off 24 hours after each request. Failed requests can count toward these limits.</p>
@@ -47,7 +60,7 @@
 {% else %}<p>Listening drills need an enabled ElevenLabs key and speech budget.</p>{% endif %}
 <p class="muted">Providers receive only the practice instructions or original drill text. Drill scores stay out of your level estimate.</p>
 <button class="primary">Start drill</button>
-{% endif %}</form></section>
+{% endif %}</form>{% if mode == 'simulation' and inventory %}</details>{% endif %}</section>
 {% if mode == 'drill' and saved %}
 <section class="card setup" id="saved">
 <h2>Saved listening drills</h2>

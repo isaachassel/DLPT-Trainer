@@ -1,5 +1,5 @@
 from django.urls import path
-from . import accounts, views
+from . import accounts, views, editorial
 from .teacher import teacher
 
 urlpatterns = [
@@ -10,6 +10,10 @@ urlpatterns = [
     path('',views.home,name='home'),
     path('progress/',views.progress,name='progress'),
     path('teacher/',teacher,name='teacher'),
+    path('reports/<int:pk>/<int:index>/',editorial.report,name='report_problem'),
+    path('events/<int:pk>/',editorial.event,name='event'),
+    path('editorial/',editorial.queue,name='editorial'),
+    path('editorial/<int:pk>/',editorial.queue,name='issue'),
     path('start/<slug:mode>/',views.setup,name='setup'),
     path('practice/<uuid:pk>/',views.practice,name='practice'),
     path('assets/<str:name>',views.asset,name='asset'),
