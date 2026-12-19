@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Language practice{% endblock %} · DLPT Trainer</title>
+<link rel="stylesheet" href="{% url 'asset' 'portal.css' %}">
+<script src="{% url 'asset' 'portal.js' %}" defer></script>
+</head><body>
+<header><nav><a class="brand" href="/"> <span aria-hidden="true">◧</span> DLPT Trainer</a>
+{% if user.is_authenticated %}<a href="/">Practice</a><a href="/progress/">My progress</a><a href="/teacher/">Teacher preview</a>
+<form method="post" action="/logout/">{% csrf_token %}<button class="link">Sign out</button></form>{% endif %}</nav></header>
+<main>
+{% for message in messages %}<p class="notice" role="alert">{{ message }}</p>{% endfor %}
+{% block content %}{% endblock %}
+</main>
+<footer>Independent language practice · Estimates are unofficial and uncalibrated.</footer>
+</body></html>

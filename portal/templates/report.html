@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block content %}<p class="eyebrow">{{ activity.label }} · {{ activity.skill|title }}</p>
+<section class="card">
+{% if activity.state.repeat %}<p class="notice">This round allowed familiar material. Prior exposure may affect your result.</p>{% endif %}
+{% if simulation %}{{ simulation|safe }}
+{% else %}<h1>{{ right }} of {{ total }} answers correct</h1>
+{% if not logs %}<p>No complete passage was submitted.</p>{% endif %}
+{% for l in logs %}<div class="line"><b>{% if activity.mode == 'assessment' %}<a href="?review={{ forloop.counter0 }}">{{ l.label }}</a>{% else %}{{ l.label }}{% endif %}</b><span>{% for s in l.results %}{{ s.target }} {% if s.correct %}✓{% else %}✕{% endif %} &nbsp;{% endfor %}</span></div>{% endfor %}
+<p>These results are for practice only. Each label suggests a detail to check.</p>
+{% if activity.mode == 'drill' %}<a class="primary" href="/start/assessment/?focus={{ return_focus|urlencode }}">Return to assessment</a>
+<a href="/start/drill/?target={{ logs.0.label|urlencode }}">Choose another drill</a>
+{% else %}
+{% if total %}<p>{{ independent }} of {{ total }} correct without a marked guess. The practice goal is {{ threshold }}%.</p>{% endif %}
+{% if drill_next %}<h2>Practice {{ practice_focus|lower }} next</h2>
+<a class="primary" href="/start/drill/?target={{ practice_focus|urlencode }}&amp;level={{ drill_level|urlencode }}">Start a targeted drill</a>
+{% elif total %}<h2>Ready for another block</h2>{% endif %}
+<a {% if not drill_next %}class="primary"{% endif %} href="/start/assessment/?source={{ activity.state.source }}&amp;level={{ activity.level|urlencode }}&amp;focus={{ activity.state.focus|urlencode }}">Choose another assessment</a>{% endif %}
+{% endif %}</section>
+{% if simulation %}{% include "recommend.html" %}{% endif %}
+<div class="row"><a href="/">Practice menu</a><a href="/progress/">My progress →</a></div>{% endblock %}

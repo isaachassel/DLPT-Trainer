@@ -1,0 +1,66 @@
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#172846;--muted:#53637a;--blue:#234ab1;--line:#d8e0ec;--green:#096556}
+body{background:#f5f7fb;color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif;margin:0}
+header{background:#172750;color:#fff}
+nav,main,footer{width:min(1090px,92%);margin:auto}
+nav,.row,.line,.testbar{display:flex;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap}
+nav{padding:18px 0;gap:22px}
+nav a,nav .link{color:white;font-weight:500;text-decoration:none;font-size:.94rem}
+.brand{font-weight:750;font-size:1.23rem;margin-right:auto}
+.brand span{color:#8de4d0;font-size:1.35rem;margin-right:5px}
+main{padding:clamp(22px,5vw,58px) 0 32px}
+footer{padding:18px 0 38px;border-top:1px solid var(--line);font-size:.9rem;color:var(--muted)}
+h1,h2,h3{line-height:1.2;margin:.45em 0 .6em;letter-spacing:-.03em}
+h1{font-size:clamp(1.75rem,4vw,2.45rem);overflow-wrap:anywhere}
+code{overflow-wrap:anywhere}
+h2{font-size:1.35rem}
+p{margin:10px 0 18px;color:var(--muted)}
+.eyebrow{margin:0;text-transform:uppercase;font-size:.78rem;font-weight:750;letter-spacing:.09em;color:var(--green)}
+.card{padding:clamp(18px,3vw,30px);background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 3px 12px #142d5510;margin:18px 0;min-width:0;overflow-wrap:anywhere}
+.cards,.grid,.split{display:grid;gap:18px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid,.split{grid-template-columns:repeat(2,minmax(0,1fr))}
+.split>section{border-right:1px solid var(--line);padding-right:20px}
+.mode{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);font-weight:400}
+.mode strong{margin-top:auto;color:var(--blue)}
+.mode:hover{border-color:var(--blue);text-decoration:none}
+.tip{background:#e7f6f2;border-color:#b3dad2}
+.narrow,.setup{max-width:470px;margin:25px auto}
+.setup{max-width:765px}
+.line{padding:13px 0;border-bottom:1px solid var(--line)}
+.line span{font-size:.94rem;color:var(--muted);font-weight:400}
+.line b,.line span{max-width:100%}
+a,.link{color:var(--blue);font-weight:600;text-decoration:none}
+a:hover,.link:hover{text-decoration:underline}
+.link{background:none;border:0;padding:0;margin:0}
+label,legend{font-weight:600;display:block;margin-top:14px}
+input,select,textarea,button,.primary{border:1px solid #bac7d9;border-radius:8px;font:inherit;padding:11px 13px;background:white;color:inherit;max-width:100%}
+input:not([type=radio],[type=checkbox]),select,textarea{display:block;margin-top:6px;width:100%}
+input[type=radio],input[type=checkbox]{accent-color:var(--blue);min-width:16px;height:16px;margin:4px 3px 0 0}
+textarea{resize:vertical}
+button,.primary{display:inline-block;cursor:pointer;font-weight:650;margin:16px 8px 10px 0}
+.primary{background:var(--blue);color:white;border-color:var(--blue)}
+.primary:hover{background:#193582;text-decoration:none}
+.wide{width:100%}
+.check,.option{display:flex;gap:8px;align-items:flex-start;font-weight:400;cursor:pointer}
+.option{border:1px solid var(--line);padding:11px;border-radius:8px;margin:9px 0}
+.option:has(:checked){border-color:var(--blue);background:#eef3ff}
+fieldset{margin:18px 0;border:none;padding:0;min-width:0}
+legend{margin-bottom:6px}
+.testbar{background:#212566;padding:15px 22px;border-radius:10px;color:white}
+.reading,blockquote{font-size:1.18rem;line-height:1.7;white-space:pre-wrap}
+blockquote{margin:12px 0;border-left:3px solid var(--blue);padding:6px 14px}
+audio{width:100%}
+details{margin:14px 0}
+summary{font-weight:600;color:var(--blue);cursor:pointer}
+.notice,.errorlist{background:#fff3d9;color:#744909;border-radius:8px;padding:12px 16px;list-style:none}
+.muted,.helptext{display:block;color:var(--muted);font-size:.9rem;margin-top:7px}
+.demo-result-level{font-size:1.7rem;font-weight:700;color:var(--green)}
+th,td{text-align:left;padding:6px 15px;border:1px solid var(--line)}
+table{border-collapse:collapse}
+[hidden]{display:none!important}
+@media(max-width:760px){
+  nav{gap:12px;padding:14px 0}nav .brand{width:100%}nav a,nav .link{font-size:.86rem}
+  .cards,.grid,.split{grid-template-columns:1fr;gap:0}
+  .cards .card{margin:7px 0}.split>section{border:0;padding:0}.line{gap:6px}
+  .task{padding:14px}.task .card{padding:12px}.row{gap:9px}
+}

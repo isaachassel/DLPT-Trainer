@@ -74,6 +74,14 @@ class ElevenLabs:
                 "models": [{k: m.get(k) for k in ("model_id", "name", "model_rates", "languages")} for m in models
                            if m.get("can_do_text_to_speech")], "voices": voices}
 
+    def monologue(self, text, voice_id):
+        """One bounded TTS request for an original practice passage."""
+        if not (0 < len(text.strip()) <= 800 and voice_id.isascii() and voice_id.isalnum()):
+            raise ValueError("Invalid speech request")
+        return self._request("POST", "/v1/text-to-speech/" + voice_id,
+                             body={"text":text, "model_id":"eleven_multilingual_v2"},
+                             audio=True, params={"output_format":"mp3_44100_128"})
+
     def dialogue(self, turns, voices, model, seed=None, language="ru"):
         if language not in {"ru", "zh-CN"}:
             raise ValueError("Dialogue language must be Russian or Mandarin Chinese")

@@ -1,0 +1,4 @@
+{% if recommended %}<section class="card tip"><p class="eyebrow">Suggested Russian drill</p>
+<h2>{{ recommended.target }}</h2>
+<p>{% if recommended.reported %}You mentioned this difficulty on missed questions from {{ recommended.total }} different sources.{% else %}{{ recommended.correct }} of {{ recommended.total }} {{ recommended.skill }} passages answered fully correctly for this skill.{% endif %} Try a focused drill, then check it on new material.</p>
+<a class="primary" href="/start/drill/?target={{ recommended.target|urlencode }}&amp;level={{ recommended.level|urlencode }}">Practice this skill</a></section>{% endif %}

@@ -45,20 +45,63 @@ class Exercise(BaseModel):
     explanation: str = Field(min_length=5,max_length=700)
 
 
-def create(target, level, provider=None):
-    if target not in TARGETS or level not in LEVELS:
+STATUS = 'Planned, ongoing or completed'
+ADDITIONAL = {
+    STATUS: ('Ремонт моста уже начался. Рабочие меняют ограждения. Движение откроют в пятницу.',
+             'What is the status of the bridge repairs?',
+             ['Work is underway.', 'Work is scheduled to begin Friday.', 'Work is complete.', 'Work has been canceled.'],
+             'Меняют describes work in progress. Откроют refers to future traffic access.'),
+    'Scope and qualifiers': ('Скидку получат только те пассажиры, которые купят билеты заранее.',
+             'Who qualifies for the discount?',
+             ['Advance buyers', 'All passengers', 'Only group travelers', 'People who pay on board'],
+             'Только те ... которые restricts the offer to those who buy in advance.'),
+    'Who or what': ('Жители попросили мэра открыть парк. Проект подготовят студенты, а работы оплатит город.',
+             'Who will prepare the design?', ['Students','The mayor','Residents','City contractors'],
+             'Студенты is the subject of подготовят. The city pays for the work.'),
+    'Direction': ('Из областного центра врачи выехали в село. После осмотра они вернутся домой.',
+             'Where are the doctors headed for the examination?',
+             ['A village','A regional center','Their homes','A neighboring country'],
+             'Из marks the departure point. В село indicates the destination.')
+}
+
+
+STATUS_EXAMPLES = (
+    ADDITIONAL[STATUS],
+    ('Вчера город утвердил проект новой библиотеки. Строительство начнут весной. Сейчас на участке проводят измерения.',
+     'What is the status of the library construction?',
+     ['It is planned for spring.', 'It started yesterday.', 'It has just finished.', 'It was canceled.'],
+     'Начнут places construction in the future. Approval and measurements are separate actions.'),
+    ('Спасатели закончили поиски ещё ночью. Сейчас они возвращаются на базу. Подробности сообщат утром.',
+     'What is the status of the search?',
+     ['It has ended.', 'It is still in progress.', 'It will start in the morning.', 'It was never started.'],
+     'Закончили поиски confirms the search ended. The return trip is underway and the report is still to come.'),
+    ('На завод привезли новое оборудование. Инженеры пока его устанавливают. Первую партию деталей выпустят в июне.',
+     'What is happening with the new equipment?',
+     ['It is being installed.', 'It has yet to arrive.', 'It is already making parts.', 'Its installation was canceled.'],
+     'Устанавливают describes ongoing installation. Only delivery is complete.')
+)
+
+
+def create(target, level, provider=None, *, listening=False, example=0):
+    if target not in (*TARGETS, *ADDITIONAL) or level not in LEVELS:
         raise ValueError('Invalid drill target')
     if provider is not None:
+        kind = 'spoken monologue' if listening else 'reading passage'
+        instruction = (
+            ' Contrast completed, currently ongoing and planned actions using Russian aspect and tense. '
+            'Make the question hinge on the status of one specific action. Keep actors and dates constant '
+            'across distractors. Explain the verb forms that establish its status.' if target == STATUS else '')
         draft = provider.generate_json(
-            'Write an original short Russian reading drill in an everyday setting. Invent all facts. '
+            f'Write an original Russian {kind} of 2 to 5 sentences under 700 characters. Invent all facts. '
             'Provide one English comprehension question and four distinct English options, a zero-based '
-            'correct_index and a clear English explanation without option letters. Return JSON.',
+            'correct_index and a clear English explanation without option letters. Return JSON.' + instruction,
             f'Practice level {level}. Skill: {target}.', Exercise, max_tokens=1200)
     else:
-        text,stem,choices,why = OFFLINE[target]
+        text,stem,choices,why = (STATUS_EXAMPLES[example % len(STATUS_EXAMPLES)] if target==STATUS
+                                 else (ADDITIONAL if target in ADDITIONAL else OFFLINE)[target])
         draft = Exercise(passage=text,stem=stem,choices=choices,correct_index=0,explanation=why)
     if (len({s.strip().casefold() for s in draft.choices if s.strip()})!=4 or
-            not re.search('[А-Яа-я]',draft.passage)):
+            not re.search('[А-Яа-я]',draft.passage) or (listening and len(draft.passage)>800)):
         raise ValueError('Unusable drill')
     item = secrets.token_hex(16)
     return dict(id=item, provisional_ilr=level, body=draft.passage, questions=[

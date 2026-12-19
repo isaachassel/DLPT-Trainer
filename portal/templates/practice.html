@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="testbar"><strong>{{ activity.label }} · {{ activity.skill|title }}</strong>
+{% if simulation %}<span>{{ completed }} / 12 questions completed</span><span id="clock" data-deadline="{{ seconds_left }}">Time remaining</span>
+{% else %}<span>Passage {{ position }} of {{ count }} · {{ log.level }}</span>{% endif %}</div>
+<section class="card task">
+<form method="post" id="task">{% csrf_token %}<input type="hidden" name="version" value="{{ activity.version }}">
+{% if phase == 'review' %}
+<h1>Answer review</h1>
+{% if activity.mode == "assessment" %}<p>Why did you choose each answer? Your optional reflections are private. They help guide your next drill.</p>{% endif %}
+{% if audio %}<audio id="review" controls src="data:audio/mpeg;base64,{{ audio }}"></audio>{% endif %}
+{% for q in review %}<article class="card"><p class="eyebrow">{% if q.score.correct %}Correct{% else %}Review{% endif %} · {{ q.score.target }}</p>
+<h2>{{ q.stem }}</h2>{% if not q.score.correct %}<p>You chose <b>{{ q.chosen }}</b></p><p>{{ q.mistake|default:'' }}</p>{% endif %}
+<p><strong>{{ q.answer }}</strong></p><p>{{ q.reason }}</p>
+{% if q.quote %}<blockquote lang="ru">{{ q.quote }}</blockquote>{% endif %}
+{% if q.cue %}<button type="button" data-from="{{ q.cue.start_seconds }}" data-to="{{ q.cue.end_seconds }}">Replay evidence · {{ q.cue.start_seconds }}–{{ q.cue.end_seconds }} s</button>{% endif %}
+<details><summary>Compare choices</summary>{% for text,why in q.choices %}<p><strong>{{ text }}</strong><br>{{ why|default:'' }}</p>{% endfor %}</details>
+{% if activity.mode == "assessment" %}
+<label>My reasoning · Question {{ forloop.counter }}<select name="reason{{ forloop.counter0 }}" {% if archived %}disabled{% endif %}><option value="">Optional</option>
+{% for key,text in reasons.items %}<option value="{{ key }}" {% if q.score.reason == key %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></label>
+<label>What led me to this answer?<textarea name="note{{ forloop.counter0 }}" rows="2" maxlength="500" placeholder="A word, a verb ending or a detail you noticed…" {% if archived %}readonly{% endif %}>{{ q.score.note }}</textarea></label>
+{% endif %}</article>{% endfor %}
+<details><summary>Russian passage{% if translation %} and translation{% endif %}</summary><p class="reading" lang="ru">{{ body }}</p><p>{{ translation|default:'' }}</p></details>
+{% if source %}<p><a href="{{ source.url }}" target="_blank" rel="noopener noreferrer">{{ source.title }}</a> · Source level {{ source.source_level }}</p><p class="muted">{{ source.attribution }}</p>{% endif %}
+{% if archived %}<a href="/practice/{{ activity.id }}/">Return to results</a>{% else %}
+<button class="primary" name="action" value="next">{% if position == count %}View results{% else %}Save and continue review{% endif %}</button>{% endif %}
+{% else %}
+{% if phase == 'ready' %}<p>{% if news %}Listen once at the original speed. Submit both answers together.{% else %}Listen twice. A beep separates the plays.{% endif %}</p>
+<button class="primary" name="action" value="play">Play passage</button>
+{% elif phase == 'playing' %}
+{% if audio %}
+<audio id="controlled" data-plays="{% if simulation %}2{% else %}1{% endif %}" src="data:audio/mpeg;base64,{{ audio }}" preload="auto"></audio>
+<p id="status" role="status">Starting recording…</p><button id="resume" type="button" hidden>Continue listening</button>
+<button id="heard" name="action" value="heard" hidden>Continue to questions</button>
+{% else %}<p>This recording was already delivered. Return to the original tab or end this activity.</p>{% endif %}
+{% elif audio %}<audio controls src="data:audio/mpeg;base64,{{ audio }}"></audio>{% endif %}
+<div {% if body %}class="split"{% endif %}>
+{% if body or orientation %}<section><p><em>{{ orientation }}</em></p><div class="reading" lang="{{ activity.language }}">{{ body|linebreaksbr }}</div></section>{% endif %}
+<div>{% for stem,options in questions %}
+<fieldset {% if phase != 'answer' %}disabled{% endif %}><legend>{{ forloop.counter }}. {{ stem }}</legend>
+{% for k,text in options %}<label class="option"><input required type="radio" name="q{{ forloop.parentloop.counter0 }}" value="{{ k }}"><strong>{{ k }}</strong> {{ text }}</label>{% endfor %}</fieldset>
+{% endfor %}</div></div>
+{% if phase == 'answer' %}<button name="action" value="submit" class="primary">Submit answers</button>{% endif %}
+{% endif %}
+{% if not archived %}<button name="action" value="end" formnovalidate>{% if phase == 'review' %}Finish review{% else %}End activity{% endif %}</button>{% endif %}
+</form></section>{% endblock %}

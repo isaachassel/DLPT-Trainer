@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}<h1>Teacher preview</h1>
+<p>Russian materials for editorial review. This section shows answers. Feedback goes to the project owner separately from learner progress.</p>
+<form class="card" method="get"><label>Passage<select name="item" id="teacher">
+<option value="">Choose a passage</option>{% for id,item in catalog.items %}<option value="{{ id }}" {% if id == key %}selected{% endif %}>{{ item.passage.skill|title }} · {{ item.passage.target_ilr }} · {{ item.passage.orientation_en }} ({{ forloop.counter }})</option>{% endfor %}
+</select></label></form>
+{% if key %}<section class="card">{% if audio %}<audio controls src="data:audio/mpeg;base64,{{ audio }}"></audio>{% endif %}{{ content|safe }}</section>
+<form method="post" class="card">{% csrf_token %}<h2>Editorial feedback</h2>
+<input type="hidden" name="nonce" value="{{ nonce }}">
+<label>Feedback about<select name="target"><option value="passage">Whole passage</option>{% for id,label in questions.items %}<option value="{{ id }}">{{ label }}</option>{% endfor %}</select></label>
+<div class="grid"><label>Category<select name="category">{% for x in categories %}<option>{{ x }}</option>{% endfor %}</select></label>
+<label>Recommendation<select name="verdict">{% for x in verdicts %}<option>{{ x }}</option>{% endfor %}</select></label></div>
+<label>Suggested correction<textarea name="comment" minlength="5" maxlength="3000" required></textarea></label>
+<p>Your username accompanies this feedback. Leave out student information.</p>
+<button class="primary">Save feedback</button></form>{% endif %}
+{% endblock %}

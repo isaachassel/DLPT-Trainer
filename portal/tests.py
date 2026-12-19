@@ -1,0 +1,285 @@
+"""Run with manage.py test portal.tests. All accounts, mail and paid providers are isolated."""
+from datetime import timedelta
+import re
+import tempfile
+from pathlib import Path
+from unittest import skipUnless
+from unittest.mock import patch
+
+from django.core import mail
+from django.test import Client, TestCase, override_settings
+from django.utils import timezone
+
+from core import news_sprint as news, russian_catalog as catalog
+from core.russian_drills import STATUS
+from portal import ales, drills, practice
+from portal.models import Activity, Challenge, Learner, PassageLog
+from portal.progress import overview
+
+PASSWORD = 'Synthetic proof sample 4192'
+EMAIL = 'sample@example.org'
+
+
+class Accounts(TestCase):
+    def code(self,purpose):
+        result=self.client.post('/'+purpose+'/',{'email':EMAIL})
+        self.assertEqual(result.status_code,302)
+        return re.search(r'Enter (\d{8})',mail.outbox[-1].body)[1]
+
+    def details(self,code,word=PASSWORD):
+        return dict(code=code,username='Tester',password=word,confirm=word)
+
+    def test_registration_login_recovery_and_revocation(self):
+        code=self.code('register')
+        self.assertNotIn(code,Challenge.objects.get().digest)
+        self.assertFalse(Learner.objects.exists())
+        self.assertRedirects(self.client.post('/register/',self.details(code)),'/login/')
+        u=Learner.objects.get()
+        self.assertTrue(u.password.startswith('argon2$'))
+        self.assertFalse(Challenge.objects.exists())
+        other=Client()
+        self.assertRedirects(other.post('/login/',dict(username='TESTER',password=PASSWORD)),'/')
+        old=self.code('reset')
+        self.client.post('/reset/',dict(restart='yes'))
+        code=self.code('reset')
+        self.assertContains(self.client.post('/reset/',self.details(old)),'Invalid or expired')
+        self.assertRedirects(self.client.post('/reset/',self.details(code,PASSWORD+'x')),'/login/')
+        self.assertFalse(Challenge.objects.exists())
+        self.assertEqual(other.get('/progress/').status_code,302)
+        self.assertFalse(other.login(username='tester',password=PASSWORD))
+        self.assertTrue(other.login(username='tester',password=PASSWORD+'x'))
+        self.assertEqual(Learner.objects.get().pk,u.pk)
+
+    def test_expiry_purpose_and_guess_limit(self):
+        code=self.code('register')
+        incorrect='99999999' if code!='99999999' else '00000000'
+        for _ in range(5):
+            self.client.post('/register/',self.details(incorrect))
+        self.assertContains(self.client.post('/register/',self.details(code)),'Invalid or expired')
+        self.client.post('/register/',dict(restart='1'))
+        code=self.code('register')
+        Challenge.objects.update(expires=timezone.now()-timedelta(minutes=1))
+        self.assertContains(self.client.post('/register/',self.details(code)),'Invalid or expired')
+        self.assertFalse(Learner.objects.exists())
+        self.client.post('/reset/',{'email':EMAIL})
+        self.assertNotIn('Enter ',mail.outbox[-1].body)
+
+    def test_access_and_rate_limits(self):
+        self.assertEqual(Client(enforce_csrf_checks=True).post('/register/',dict(email=EMAIL)).status_code,403)
+        for path in ('/','/start/simulation/','/progress/','/teacher/'):
+            self.assertEqual(self.client.get(path).status_code,302)
+        for _ in range(4):
+            self.code('register')
+            self.client.post('/register/',{'restart':'1'})
+        self.assertContains(self.client.post('/register/',{'email':EMAIL}),'Too many')
+        self.assertEqual(len(mail.outbox),4)
+
+
+@override_settings(PRIVATE_TRAINING=True)
+class Practice(TestCase):
+    def setUp(self):
+        self.user=Learner.objects.create_user(username='test',email=EMAIL)
+        self.client.force_login(self.user)
+        self.other=Learner.objects.create_user(username='other',email='other@example.org')
+
+    def start(self,mode,**kwargs):
+        response=self.client.post('/start/'+mode+'/',kwargs)
+        self.assertEqual(response.status_code,302)
+        self.path=response.url
+        self.a=Activity.objects.get(pk=self.path.split('/')[2])
+        return self.client.get(self.path)
+
+    def step(self,action,**data):
+        response=self.client.post(self.path,dict(action=action,version=self.a.version,**data),follow=True)
+        self.a.refresh_from_db()
+        self.assertEqual(response.status_code,200)
+        return response
+
+    def listen(self):
+        res=self.step('play')
+        self.assertContains(res,'data:audio/mpeg;base64,')
+        self.assertNotContains(self.client.get(self.path),'data:audio/mpeg;base64,')
+        self.assertContains(self.step('heard'),'Finish listening')
+        self.a.state['until']=0
+        self.a.save()
+        return self.step('heard')
+
+    def answer(self,correct):
+        record,_=practice.source_record(self.a)
+        answers={}
+        for i,(q,order) in enumerate(zip(record['questions'],self.a.state['order'])):
+            index=order.index(q['correct_option_id'])
+            answers[f'q{i}']='ABCD'[index if correct else (index+1)%4]
+        return self.step('submit',**answers)
+
+    def test_simulation_and_owner_isolation(self):
+        self.assertEqual(self.client.post('/start/simulation/',dict(language='zh-CN',level='2',skill='reading')).status_code,200)
+        self.assertFalse(Activity.objects.exists())
+        self.start('simulation',level='2',skill='reading')
+        self.assertEqual(self.a.state['sim']['profile_id'],str(self.user.pk))
+        first=self.a.passages.get().passage
+        other=Client()
+        other.force_login(self.other)
+        self.assertEqual(other.get(self.path).status_code,404)
+        self.assertEqual(other.post(self.path,dict(version=0,action='end')).status_code,404)
+        for _ in range(12):
+            _,qs=practice.material(self.a)
+            response=self.step('submit',**{f'q{i}':q.correct_key for i,q in enumerate(qs)})
+            if self.a.finished:
+                break
+            self.assertNotContains(response,'Correct answer')
+            self.assertEqual(overview(self.user)['counts'][0]['total'],0)
+        self.assertContains(response,'Estimated practice level')
+        self.assertEqual(overview(self.user)['counts'][0]['correct'],12)
+        self.assertEqual(overview(self.other)['seen'],0)
+        available = [p for p in practice.bank().passages.values() if p.skill=='reading' and
+                     p.target_ilr=='2' and p.language=='ru' and p.id not in self.a.state['sim']['completed_passage_ids']]
+        if available:
+            self.start('simulation',level='2',skill='reading')
+            self.assertNotEqual(self.a.passages.get().passage,first)
+        else:
+            self.assertContains(self.client.post('/start/simulation/',dict(level='2',skill='reading')),
+                                'No unseen passage')
+            self.start('simulation',level='2',skill='reading',repeat='on')
+
+    def test_stale_submit_cannot_grade_a_new_passage(self):
+        self.start('simulation',level='1+',skill='reading')
+        _,questions=practice.material(self.a)
+        picks={f'q{i}':'A' for i in range(len(questions))}
+        self.step('submit',**picks)
+        self.client.post(self.path,dict(action='submit',version=0,**picks))
+        self.assertEqual(self.a.passages.filter(completed__isnull=False).count(),1)
+
+    def test_listening_timer_and_partial_history(self):
+        self.start('simulation',level='1+',skill='listening')
+        self.listen()
+        self.a.state['sim']['skill_deadline_epoch']=1
+        self.a.save()
+        response=self.step('submit',q0='B')
+        self.assertContains(response,'time limit')
+        self.assertFalse(self.a.passages.get().completed)
+
+    @skipUnless((catalog.ROOT/news.SOURCE).exists(),'Local recordings unavailable')
+    def test_block_review_feedback_and_private_progress(self):
+        res=self.start('assessment',source='news',level='2')
+        self.assertEqual(len(self.a.state['queue']),5)
+        for i in range(5):
+            self.assertNotContains(res,'name="q0"')
+            self.assertContains(self.listen(),'name="q0"')
+            res=self.answer(False)
+            if i<4:
+                self.assertNotContains(res,'Correct answer')
+                self.assertNotContains(self.client.get('/progress/'),'✕')
+        self.assertContains(res,'Answer review')
+        self.assertContains(res,'Replay evidence')
+        for i in range(5):
+            res=self.step('next',reason0='tense',note0='<b>private observation</b>')
+        self.assertTrue(self.a.finished)
+        self.assertContains(res,'0 of 10')
+        self.assertContains(res,'Start a targeted drill')
+        self.assertEqual(res.context['practice_focus'],STATUS)
+        self.assertContains(self.client.get(self.path+'?review=0'),'&lt;b&gt;private observation')
+        self.assertNotContains(self.client.get('/teacher/'),'private observation')
+        self.assertEqual(len(set(self.a.passages.values_list('family',flat=True))),5)
+        self.assertEqual(overview(self.user)['counts'][1]['total'],10)
+        self.assertFalse(overview(self.other)['reasons'])
+
+    @skipUnless((catalog.ROOT/news.SOURCE).exists(),'Local recordings unavailable')
+    def test_high_score_and_unseen_filter(self):
+        self.start('assessment',source='news',group='1')
+        prior=set(self.a.state['queue'])
+        for _ in range(5):
+            self.listen()
+            self.answer(True)
+        self.step('next',reason0='guess')
+        res=self.step('end')
+        self.assertContains(res,'Ready for another block')
+        self.assertContains(res,'9 of 10 correct without')
+        self.start('assessment',source='news')
+        self.assertFalse(set(self.a.state['queue']) & prior)
+
+    @skipUnless((catalog.ROOT/catalog.SOURCE).exists(),'Local recordings unavailable')
+    def test_sls_early_end_and_review(self):
+        self.assertContains(self.start('assessment',source='sls',level='2+'),'name="q2"')
+        self.answer(True)
+        self.assertContains(self.step('end'),'Answer review')
+        self.assertContains(self.step('next'),'3 of 3 answers correct')
+
+    @skipUnless(ales.DIRECTORY.exists(),'Optional ALES supplement unavailable')
+    def test_ales_optional(self):
+        for skill in ('listening','reading'):
+            self.start('assessment',source='ales',ales_skill=skill)
+            self.answer(True)
+            self.step('end')
+            self.step('next')
+        self.assertFalse(overview(self.user)['signals'])
+        self.assertGreaterEqual(overview(self.user)['counts'][1]['total'],6)
+
+    def test_status_recommendation_and_repeat_isolation(self):
+        for i in range(3):
+            a=Activity.objects.create(user=self.user,mode='assessment',language='ru',skill='listening',
+                                      label='News Sprint',level='2',finished=True)
+            PassageLog.objects.create(activity=a,passage=str(i),family='one' if i<2 else 'two',
+                level='2',label='Test',completed=timezone.now(),results=[dict(target=STATUS,correct=False)])
+            self.assertEqual(bool(overview(self.user)['recommended']),i==2)
+        self.assertContains(self.client.get('/start/drill/'),STATUS)
+        self.start('drill',target=STATUS,skill='reading',level='2')
+        self.answer(True)
+        res=self.step('next')
+        self.assertContains(res,'Return to assessment')
+        self.assertEqual(overview(self.user)['recommended']['total'],2)
+        self.assertEqual(overview(self.user)['counts'][2]['correct'],1)
+
+    def test_self_report_ages_out_without_erasing_history(self):
+        for i in range(10):
+            a = Activity.objects.create(user=self.user,mode='assessment',language='ru',skill='listening',
+                                        label='News Sprint',level='2',finished=True)
+            PassageLog.objects.create(activity=a,passage=str(i),family=str(i),level='2',label='Test',
+                                      completed=timezone.now(),results=[dict(target='Inference',correct=i>=2,
+                                                                            reason='tense' if i<2 else '')])
+            if i==1:
+                self.assertEqual(overview(self.user)['recommended']['target'],STATUS)
+        summary = overview(self.user)
+        self.assertIsNone(summary['recommended'])
+        self.assertEqual(summary['signals'][0]['status'],'Strength')
+        self.assertEqual(summary['done'],10)
+        self.assertEqual(summary['reasons'][0][1],2)
+
+    @override_settings(VOICE_DAILY=800,AI_DAILY=1)
+    @patch('portal.drills.capabilities',return_value={'speech_enabled':True,'ai_enabled':True})
+    @patch('portal.drills.ElevenLabs')
+    @patch('core.generation.HostedProvider')
+    def test_ai_and_voice(self,writer,tts,caps):
+        from core.russian_drills import Exercise
+        writer.return_value.generate_json.return_value = Exercise(passage='В городе уже открыли стадион.',
+            stem='What happened?',choices=['Opened','Planned','Canceled','In progress'],correct_index=0,
+            explanation='The past perfective signals completion.')
+        tts.return_value.monologue.return_value=b'ID3'+b'0'*512
+        with patch.dict('os.environ',ELEVENLABS_API_KEY='fixture'):
+            with self.assertRaises(drills.Unavailable):
+                drills.generate(self.user,STATUS,'2','listening',True,False)
+            res=self.start('drill',target=STATUS,level='2',skill='listening',spend='yes',ai='yes')
+            self.assertContains(res,'data:audio/mpeg')
+            self.assertNotContains(res,'стадион')
+            call=writer.return_value.generate_json.call_args
+            self.assertIn('completed, currently ongoing',call.args[0])
+            self.assertEqual(call.args[1],f'Practice level 2. Skill: {STATUS}.')
+            self.assertEqual(tts.return_value.monologue.call_count,1)
+            self.assertContains(self.answer(True),'стадион')
+            with self.assertRaises(drills.Unavailable):
+                drills.generate(self.user,STATUS,'2','reading',True,False)
+
+    def test_teacher_preview_and_feedback_are_separate(self):
+        with tempfile.TemporaryDirectory() as folder,override_settings(DATA=Path(folder)):
+            page=self.client.get('/teacher/')
+            catalogue=page.context['catalog']
+            if not catalogue:
+                self.skipTest('Teacher snapshot unavailable')
+            self.assertTrue(all(i.passage.language=='ru' for i in catalogue.values()))
+            key=next(iter(catalogue))
+            page=self.client.get('/teacher/?item='+key)
+            self.assertContains(page,'Editorial feedback')
+            response=self.client.post('/teacher/?item='+key,dict(target='passage',category='General feedback',
+                verdict='Unsure',comment='Fixture review',nonce=page.context['nonce']),follow=True)
+            self.assertContains(response,'Editorial feedback saved')
+            self.assertFalse(PassageLog.objects.exists())

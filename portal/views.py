@@ -1,0 +1,111 @@
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_http_methods
+
+from core.russian_study import LEVELS
+from core.news_sprint import SCENES
+from core.session import SessionFlowError
+from . import practice as engine, drills
+from .ales import DIRECTORY
+from .models import Activity
+from .progress import overview, timeline, NEWS_SKILLS, retry_ids
+
+
+def asset(request,name):
+    if name not in ('portal.css','portal.js'):
+        raise Http404
+    return FileResponse((settings.ROOT/'portal/assets'/name).open('rb'),
+                        content_type='text/css' if name.endswith('css') else 'text/javascript')
+
+
+@login_required
+def home(request):
+    active = Activity.objects.filter(user=request.user,finished=False).defer('state').order_by('-updated')
+    return render(request,'home.html',dict(overview(request.user),active=active[:5]))
+
+
+@login_required
+def progress(request):
+    rows = timeline(request.user)
+    page = Paginator(rows,20).get_page(request.GET.get('page'))
+    return render(request,'progress.html',dict(overview(request.user),page=page))
+
+
+@login_required
+@require_http_methods(['GET','POST'])
+def setup(request,mode):
+    if mode not in ('simulation','assessment','drill'):
+        raise Http404
+    if request.method=='POST':
+        data = request.POST
+        try:
+            if mode=='drill':
+                # Network calls and usage reservations happen outside the activity transaction.
+                exercise = drills.generate(request.user,data.get('target'),data.get('level'),
+                                           data.get('skill'),bool(data.get('ai')),bool(data.get('spend')))
+            with transaction.atomic():
+                if mode=='simulation':
+                    a = engine.start_simulation(request.user,data)
+                elif mode=='assessment':
+                    a = engine.focused(request.user,data)
+                else:
+                    a = engine.start_drill(request.user,exercise,data['skill'],bool(data.get('ai')))
+                a.save()
+            return redirect('practice',pk=a.pk)
+        except (engine.Invalid,drills.Unavailable) as exc:
+            messages.error(request,str(exc))
+        except (KeyError,ValueError,OSError,SessionFlowError):
+            messages.error(request,'This activity is unavailable. Check the local content installation.')
+    recommended = overview(request.user)['recommended'] or {}
+    initial = request.POST if request.method=='POST' else request.GET
+    return render(request,'setup.html',dict(mode=mode,levels=LEVELS,targets=drills.TARGETS,scenes=SCENES,
+        news_skills=NEWS_SKILLS.values(),available=engine.private_available(),recommended=recommended,
+        ales=settings.PRIVATE_TRAINING and DIRECTORY.is_dir(),
+        retries=len(retry_ids(request.user)),focus=initial.get('focus',''),source=initial.get('source','news'),
+        target=initial.get('target',recommended.get('target',drills.TARGETS[0])),
+        band=initial.get('level',recommended.get('level','2') if mode=='drill' else ''),
+        skill=initial.get('skill','reading'), **drills.capabilities()))
+
+
+@login_required
+@require_http_methods(['GET','POST'])
+def practice(request,pk):
+    deliver = False
+    try:
+        with transaction.atomic():
+            a = get_object_or_404(Activity.objects.select_for_update(),pk=pk,user=request.user)
+            if a.mode=='assessment' and not settings.PRIVATE_TRAINING:
+                raise Http404
+            if engine.expire(a):
+                a.version += 1
+                a.save()
+            elif request.method=='POST':
+                if a.finished or request.POST.get('version')!=str(a.version):
+                    return redirect('practice',pk=pk)
+                action = request.POST.get('action')
+                engine.act(a,action,request.POST)
+                a.version += 1
+                a.save()
+                deliver = action=='play'
+                if not deliver:
+                    return redirect('practice',pk=pk)
+        if a.finished:
+            if a.mode=='assessment' and 'review' in request.GET:
+                index = request.GET['review']
+                if not index.isascii() or not index.isdigit() or len(index)>2 or int(index)>=len(a.state['queue']):
+                    raise Http404
+                engine.review_at(a,int(index))
+                return render(request,'practice.html',dict(activity=a,archived=True,**engine.display(a)))
+            return render(request,'report.html',dict(activity=a,**engine.report(a),**overview(request.user)))
+        return render(request,'practice.html',dict(activity=a,**engine.display(a,deliver)))
+    except (engine.Invalid,SessionFlowError) as exc:
+        messages.error(request,str(exc))
+        return redirect('practice',pk=pk)
+    except (KeyError,ValueError,OSError):
+        messages.error(request,'This recording or passage is unavailable. Your submitted answers are saved.')
+        return redirect('home')
