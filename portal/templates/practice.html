@@ -27,7 +27,7 @@
 <button form="issue{{ forloop.counter }}">Send report</button><span role="status" id="sent{{ forloop.counter }}"></span></details>
 </article>{% endfor %}
 <details id="transcript"><summary>Russian passage{% if translation %} and translation{% endif %}</summary><p class="reading" lang="ru">{{ body }}</p><p>{{ translation|default:'' }}</p></details>
-{% if source %}<p><a href="{{ source.url }}" target="_blank" rel="noopener noreferrer">{{ source.title }}</a> · Source level {{ source.source_level }}</p><p class="muted">{{ source.attribution }}</p>{% endif %}
+{% if source %}<p><a href="{{ source.url }}" target="_blank" rel="noopener noreferrer">{{ source.title }}</a>{% if source.source_level %} · Source level {{ source.source_level }}{% endif %}</p><p class="muted">{{ source.attribution }}</p>{% endif %}
 {% if archived %}<a href="/practice/{{ activity.id }}/">Return to results</a>{% else %}
 {% if activity.state.size and position < count %}
 <p class="muted">{% if activity.state.ai %}{{ ai_left }} writing requests left. {% endif %}{% if activity.skill == 'listening' %}{{ speech_left }} speech characters left. {% endif %}You can leave and resume from the practice menu.</p>
@@ -36,10 +36,10 @@
 {% else %}
 {% if phase == 'ready' %}
 <div class="playback"><button class="primary" name="action" value="play">Play passage</button>
-<span>Listen twice with a beep in between. You can select answers after the second listen.</span></div>
+<span>{% if listens == 1 %}Listen once at the original speed. Choose your answers after the recording ends.{% else %}Listen twice with a beep in between. You can select answers after the second listen.{% endif %}</span></div>
 {% elif phase == 'playing' %}
 {% if audio %}
-<audio id="controlled" data-plays="2" src="data:audio/mpeg;base64,{{ audio }}" preload="auto"></audio>
+<audio id="controlled" data-plays="{{ listens }}" src="data:audio/mpeg;base64,{{ audio }}" preload="auto"></audio>
 <p id="status" role="status">Starting recording…</p><button id="resume" type="button" hidden>Continue listening</button>
 <button id="heard" name="action" value="heard" hidden>Continue to answers</button>
 {% else %}

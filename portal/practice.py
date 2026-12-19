@@ -97,7 +97,9 @@ def filtered(user,data):
     retry=bool(data.get('retry'))
     if source not in ('news','reading','listening','ales') or (focus and focus not in drills.TARGETS):
         raise Invalid('That collection or focus is unavailable. Choose independent assessment material.')
-    candidates=integrity.available(user,'assessment',repeat=retry or bool(data.get('repeat')))
+    assisted=retry or bool(data.get('repeat'))
+    candidates=integrity.available(user,'assessment',repeat=assisted)
+    candidates=ready_pool(user,candidates,assisted)
     if source=='news' and retry:
         missed=set(retry_ids(user,focus))
         return [v for v in candidates if v.collection=='independent_news' and v.content in missed]
@@ -125,6 +127,53 @@ def filtered(user,data):
     return result
 
 
+def ready_pool(user,candidates,assisted=False):
+    """Never reserve tomorrow's material or consume exposure on a setup GET."""
+    groups=list(integrity.versions().values_list('tokens',flat=True))
+    pending=set()
+    for st in Activity.objects.filter(user=user,mode='assessment',finished=False).values_list('state',flat=True):
+        if st.get('phase')!='review':
+            pending.update(st.get('queue',[]))
+    pending=integrity.closure(pending,groups)
+    seen=integrity.seen_tokens(user,groups) if assisted else set()
+    result=[]
+    for v in candidates:
+        if pending.intersection(v.tokens) or (assisted and not seen.intersection(v.tokens)):
+            continue
+        if v.skill=='listening':
+            try:
+                if not integrity.media(v):
+                    continue
+            except (OSError,ValueError):
+                continue
+        result.append(v)
+    return result
+
+
+def daily_candidates(pool):
+    return [v for v in pool if v.skill=='listening' and v.level in ('1+','2')
+            and v.collection in ('independent_listening','independent_news')
+            and len(v.record['questions'])==2]
+
+
+def daily_summary(user,pool):
+    fresh=daily_candidates(ready_pool(user,integrity.available(user,'assessment')))
+    reviews=daily_candidates(ready_pool(user,pool,True))
+    return dict(fresh=len(fresh),ready=min(5,len(fresh)),days=len(fresh)//5,
+                plus=sum(v.level=='1+' for v in fresh),two=sum(v.level=='2' for v in fresh),
+                reserve=max(0,len(fresh)-5),shortage=max(0,20-len(fresh)),reviews=len(reviews))
+
+
+def daily_block(user,assisted=False):
+    pool=daily_candidates(filtered(user,{'source':'listening','repeat':assisted}))
+    selected=[]
+    for band,limit in [('2',3),('1+',2)]:
+        selected.extend(quality.choose([v for v in pool if v.level==band],user)[:limit])
+    if len(selected)<5:
+        selected.extend(quality.choose([v for v in pool if v not in selected],user)[:5-len(selected)])
+    return assign_assessment(user,selected,'listening','Mix','',repeat=assisted,daily=True)
+
+
 def question_targets(q):
     return {q['skill'],*(quality.target(o.get('distractor_type')) for o in q['options'] if o['id']!=q['correct_option_id'])}
 
@@ -142,6 +191,8 @@ def assign_assessment(user,items,source,level,focus,repeat=False,**extra):
 
 
 def focused(user,data):
+    if data.get('daily'):
+        return daily_block(user,data.get('daily')=='review')
     return assign_assessment(user,filtered(user,data),data.get('source'),data.get('level'),
         data.get('focus',''),bool(data.get('retry') or data.get('repeat')))
 
@@ -438,6 +489,10 @@ def recording_seconds(a):
     return float(meta['container_duration_seconds'] if a.state['source']=='sls' else meta['duration_seconds'])
 
 
+def listen_count(a):
+    return 1 if a.mode=='assessment' and 'versions' in a.state else 2
+
+
 def act(a,action,data,*,next_exercise=None):
     st = a.state
     st['phase'] = phase_for(a)
@@ -449,7 +504,9 @@ def act(a,action,data,*,next_exercise=None):
             reflect(log,data)
         finish(a)
     elif action=='play' and st['phase']=='ready':
-        st.update(phase='playing',until=time.time()+2*recording_seconds(a)+.35)
+        count=listen_count(a)
+        duration=recording_seconds(a)
+        st.update(phase='playing',until=time.time()+count*duration+(.35 if count==2 else -.15))
         integrity.track(a,log,'playback',1)
     elif action=='heard' and st['phase']=='playing' and time.time()>=st['until']:
         st['phase']='answer'
@@ -531,7 +588,7 @@ def display(a,deliver=False):
     st,phase = a.state,phase_for(a)
     log = a.passages.get(pk=st['current'])
     p,qs = material(a)
-    context = dict(phase=phase,log=log,simulation=a.mode=='simulation',
+    context = dict(phase=phase,log=log,simulation=a.mode=='simulation',listens=listen_count(a),
                    count=st.get('size',len(st.get('queue',[]))),position=st.get('index',0)+1)
     if needs_passage(a):
         context.update(drills.budget())

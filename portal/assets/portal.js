@@ -102,7 +102,7 @@ if (player) {
   player.onpause = () => {if (!player.ended) resume.hidden=false;};
   player.onended = () => {
     if (current===count) {
-      statusText.textContent='Both listens complete. Enabling answers…';
+      statusText.textContent=count===1?'Recording complete. Enabling answers…':'Both listens complete. Enabling answers…';
       byId('heard').click();
       return;
     }

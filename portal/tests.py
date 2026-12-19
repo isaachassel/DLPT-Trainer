@@ -133,7 +133,7 @@ class Practice(TestCase):
         self.assertNotContains(ready,'Submit answers')
         res=self.step('play')
         self.assertEqual(res.context['questions'],options)
-        self.assertContains(res,'data-plays="2"')
+        self.assertContains(res,'data-plays="1"' if self.a.mode=='assessment' else 'data-plays="2"')
         self.assertContains(res,'data:audio/mpeg;base64,')
         resumed=self.client.get(self.path)
         self.assertNotContains(resumed,'data:audio/mpeg;base64,')
@@ -155,6 +155,48 @@ class Practice(TestCase):
             index=order.index(q['correct_option_id'])
             answers[f'q{i}']='ABCD'[index if correct else (index+1)%4]
         return self.step('submit',**answers)
+
+    def test_daily_mix_pending_exclusion_and_assisted_round(self):
+        setup='/start/assessment/'
+        counts=self.client.get(setup).context['daily']
+        self.assertEqual((counts['fresh'],counts['plus'],counts['two'],counts['days'],counts['reserve']),
+                         (10,4,6,2,5))
+        self.assertFalse(PassageLog.objects.exists())
+        self.start('assessment',daily='fresh')
+        first=self.a
+        from portal.models import SourceVersion
+        self.assertEqual(SourceVersion.objects.filter(pk__in=first.state['versions'].values(),level='2').count(),3)
+        self.assertEqual(self.client.get(setup).context['daily']['fresh'],5)
+        self.start('assessment',daily='fresh')
+        self.assertTrue(set(first.state['queue']).isdisjoint(self.a.state['queue']))
+        self.assertContains(self.client.get(setup),'No fresh daily listening')
+        self.assertContains(self.client.post(setup,{'daily':'review'}),'No matching')
+        self.listen()
+        self.answer(False)
+        self.step('end')
+        self.step('next')
+        counts=self.client.get(setup).context['daily']
+        self.assertEqual((counts['fresh'],counts['reviews']),(3,2))
+        self.start('assessment',daily='review')
+        self.assertEqual(len(self.a.state['queue']),2)
+        self.listen()
+        self.answer(True)
+        self.assertTrue(self.a.passages.order_by('pk').first().results[0]['assisted'])
+        self.start('assessment',daily='fresh')
+        self.assertEqual(len(self.a.state['queue']),3)
+
+    def test_daily_missing_audio_and_single_level(self):
+        from portal.models import SourceVersion
+        from django.conf import settings
+        independent=SourceVersion.objects.filter(role='assessment')
+        independent.filter(level='1+').update(active=False)
+        a,b=independent.filter(active=True)[:2]
+        (settings.RECORDING_DIR/('source-'+a.audio+'.mp3')).unlink()
+        (settings.RECORDING_DIR/('source-'+b.audio+'.mp3')).write_bytes(b'corrupt')
+        self.assertContains(self.client.get('/start/assessment/'),'Start 4 fresh passages')
+        self.start('assessment',daily='fresh')
+        self.assertEqual(len(self.a.state['queue']),4)
+        self.assertTrue({a.content,b.content}.isdisjoint(self.a.state['queue']))
 
     def test_simulation_and_owner_isolation(self):
         self.assertEqual(self.client.post('/start/simulation/',dict(language='zh-CN',level='2',skill='reading')).status_code,200)
@@ -198,7 +240,7 @@ class Practice(TestCase):
         self.assertFalse(self.a.passages.get().completed)
 
     @skipUnless((catalog.ROOT/news.SOURCE).exists(),'Local recordings unavailable')
-    def test_level_one_plus_news_choices_before_and_during_both_listens(self):
+    def test_level_one_plus_news_choices_before_and_during_single_listen(self):
         setup=self.client.get('/start/assessment/')
         self.assertNotContains(setup,'name="preview"')
         ready=self.start('assessment',source='news',level='1+')

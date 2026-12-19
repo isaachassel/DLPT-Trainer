@@ -114,7 +114,8 @@ def approve(v,answers,edits):
                 'Separate reviewers and release checks required')
         quality.validate(v.record,q,v.pk,lambda _:answer['result'],lambda _:edit['result'],drill=v.role=='drill')
         Validation.objects.get_or_create(version=v.pk,question=q['id'],status='signoff',
-            defaults={'detail':{'solver':answer['reviewer'],'editor':edit['reviewer']}})
+            defaults={'detail':{'solver':answer['reviewer'],'editor':edit['reviewer'],
+                                'rights_checked':edit['rights_checked'],'media_checked':edit['media_checked']}})
     with transaction.atomic():
         SourceVersion.objects.filter(content=v.content,active=True).exclude(pk=v.pk).update(active=False,status='superseded')
         v.active=True

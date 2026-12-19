@@ -153,6 +153,8 @@ def start(bucket,work):
     call_command('clearsessions',verbosity=0)
     from .integrity import sync_private
     sync_private()
+    from .listening_release import install_pending
+    install_pending(bucket)
     bank()
     index()
     if not load_catalog():

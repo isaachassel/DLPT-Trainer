@@ -20,10 +20,22 @@
 {% else %}<p class="notice">No unseen approved passages remain. More reviewed material is required.</p>{% endif %}
 {% elif mode == "assessment" %}
 <p class="eyebrow">Russian · Focused practice</p><h1>Assessment</h1>
+<h2>Daily listening</h2>
+<p><strong>{{ daily.fresh }} fresh passages</strong> · {{ daily.plus }} at 1+ · {{ daily.two }} at 2<br>
+{{ daily.days }} full five-passage block{{ daily.days|pluralize }} available · {{ daily.reserve }} spare after today’s block</p>
+{% if daily.ready %}
+<p>One listen per passage, two questions each. Review evidence after the block. Some reports are archival.</p>
+<button class="primary" name="daily" value="fresh">Start {{ daily.ready }} fresh passage{{ daily.ready|pluralize }}</button>
+{% else %}
+<p>No fresh daily listening passages are ready. Resume unfinished work from the practice menu or try a <a href="/start/drill/?skill=listening">reviewed listening drill</a>. Drills are separate from Assessment.</p>
+{% endif %}
+{% if daily.reviews %}<p><button name="daily" value="review">Assisted review · previously encountered recordings</button><br>
+<span class="muted">Excluded from independent diagnostics.</span></p>{% endif %}
+{% if daily.shortage %}<p class="muted">Below the three-day reserve of 15 spare passages.</p>{% endif %}
 {% if not news_ready %}<p class="notice">News Sprint is waiting for independently sourced, validated recordings. Earlier clips remain in your history.</p>{% endif %}
 {% if available %}
 <p>Complete up to five passages, then review your choices and record what led you to each answer. Some reports cover violence or disasters.</p>
-<p>Read the questions and choices first. Each recording plays twice with a beep in between.</p>
+<p>Read the questions and choices first. Each recording plays once.</p>
 <div class="grid"><label>Collection<select id="source" name="source">{% if news_ready %}<option value="news">News Sprint · Short clips</option>{% endif %}
 <option value="listening" {% if source == 'listening' %}selected{% endif %}>Authentic listening</option>
 <option value="reading" {% if source == 'reading' %}selected{% endif %}>Authentic reading</option>
@@ -37,7 +49,7 @@
 <label>Recording conditions<select name="scene"><option value="">All recordings</option>{% for k,v in scenes.items %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
 <p class="muted">Filters and previous exposure may shorten your assessment.</p>
 </fieldset>
-<label class="check"><input type="checkbox" name="repeat"> Include previously seen sources for review</label>
+<label class="check"><input type="checkbox" name="repeat"> Assisted review only · previously seen sources</label>
 <button class="primary">Start assessment</button>
 {% if retries %}<button id="retry" name="retry" value="1">Retry missed news clips ({{ retries }})</button>
 <p class="muted">Retry uses your selected detail across all sets, levels and speeds.</p>{% endif %}

@@ -108,6 +108,7 @@ def setup(request,mode):
     if mode=='assessment':
         pool=integrity.available(request.user,'assessment',repeat=True)
         library=dict(available=bool(pool),news_ready=any(v.collection=='independent_news' for v in pool),
+                     daily=engine.daily_summary(request.user,pool),
                      ales=any(v.collection=='ales' for v in pool))
     return render(request,'setup.html',dict(mode=mode,levels=LEVELS,targets=drills.TARGETS,scenes=SCENES,
         news_skills=drills.TARGETS,recommended=recommended,
