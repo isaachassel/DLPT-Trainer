@@ -42,7 +42,7 @@ def records():
         for pid in ales.index():
             yield 'ales',ales.record(pid,'listening')[0]
     for target in drills.TARGETS:
-        for i in range(5):
+        for i in range(len(drills.russian_drills.examples_for(target))):
             yield 'curated',drills.prepared(target,'2','reading',i,i)
     for v in SourceVersion.objects.filter(role__in=['assessment','drill']):
         yield v.collection,v.record

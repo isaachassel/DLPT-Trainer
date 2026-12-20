@@ -45,6 +45,28 @@ def progress(request):
     return render(request,'progress.html',dict(overview(request.user),page=page))
 
 
+def start_drill(user,data):
+    # Keep selection and assignment together across tabs in the single worker.
+    # Provider calls must stay outside the activity transaction.
+    with drills.generation_lock:
+        if 'saved' in data:
+            saved = get_object_or_404(SavedDrill,user=user,pk=UUID(data['saved']))
+            exercise,skill,ai,size = saved.exercise,'listening',saved.ai,1
+            if not drills.approved(exercise):
+                raise engine.Invalid('This recording awaits independent review.')
+        else:
+            if data.get('size','1') not in ('1',str(drills.BLOCK_SIZE)):
+                raise engine.Invalid('Choose one or five passages.')
+            size = int(data.get('size','1'))
+            skill,ai = data.get('skill'),bool(data.get('ai'))
+            exercise = drills.generate(user,data.get('target'),data.get('level'),
+                                       skill,ai,bool(data.get('spend')),previous=[] if size>1 else None)
+        with transaction.atomic():
+            a = engine.start_drill(user,exercise,skill,ai,size)
+            a.save()
+        return redirect('practice',pk=a.pk)
+
+
 @login_required
 @require_http_methods(['GET','POST'])
 def setup(request,mode):
@@ -53,7 +75,8 @@ def setup(request,mode):
     if request.method=='POST':
         data = request.POST
         try:
-            size = 1
+            if mode=='drill':
+                return start_drill(request.user,data)
             if mode=='simulation' and 'heard_number' in data:
                 with transaction.atomic():
                     number=data['heard_number'].strip()
@@ -64,29 +87,14 @@ def setup(request,mode):
                     integrity.observe(request.user,item.content,item.family,'self_report',version=item.pk,links=item.tokens)
                 messages.success(request,'Excluded that recording and related material from your future simulations.')
                 return redirect('setup',mode='simulation')
-            if mode=='drill' and 'saved' in data:
-                saved = get_object_or_404(SavedDrill,user=request.user,pk=UUID(data['saved']))
-                exercise,skill,ai = saved.exercise,'listening',saved.ai
-                if not drills.approved(exercise):
-                    raise engine.Invalid('This recording awaits independent review.')
-            elif mode=='drill':
-                # Network calls and usage reservations happen outside the activity transaction.
-                if data.get('size','1') not in ('1',str(drills.BLOCK_SIZE)):
-                    raise engine.Invalid('Choose one or five passages.')
-                size = int(data.get('size','1'))
-                skill,ai = data.get('skill'),bool(data.get('ai'))
-                exercise = drills.generate(request.user,data.get('target'),data.get('level'),
-                                           skill,ai,bool(data.get('spend')),previous=[] if size>1 else None)
             with transaction.atomic():
                 if mode=='simulation':
                     a = engine.start_simulation(request.user,data)
                 elif mode=='assessment' and 'after' in data:
                     block = get_object_or_404(Activity,user=request.user,pk=UUID(data['after']),mode='drill')
                     a = engine.followup(block)
-                elif mode=='assessment':
-                    a = engine.focused(request.user,data)
                 else:
-                    a = engine.start_drill(request.user,exercise,skill,ai,size)
+                    a = engine.focused(request.user,data)
                 a.save()
             return redirect('practice',pk=a.pk)
         except (engine.Invalid,drills.Unavailable) as exc:

@@ -427,12 +427,68 @@ class Practice(TestCase):
         self.assertEqual(Activity.objects.filter(mode='assessment').count(),2)
         self.assertContains(self.client.get(self.path),'Before practice')
         self.start('drill',target=focus,level='1+',skill='reading',size='5')
+        self.assertTrue(set(Activity.objects.get(pk=block).state['queue']).isdisjoint(self.a.state['queue']))
         for _ in range(5):
             self.answer(True)
             page=self.step('next')
+        self.assertTrue(set(Activity.objects.get(pk=block).state['queue']).isdisjoint(self.a.state['queue']))
         self.assertContains(page,'No unseen assessment passages')
         self.assertContains(self.client.post('/start/assessment/',dict(after=self.a.pk)),'No unseen recordings')
         self.assertEqual(tts.call_count,5)
+
+    @override_settings(VOICE_DAILY=3000,AI_DAILY=0)
+    @patch('portal.drills.ElevenLabs.monologue',return_value=b'ID3'+b'0'*16000)
+    def test_drill_history_across_levels_cache_exhaustion_and_replay(self,tts):
+        data=dict(target=STATUS,skill='listening',size='5',spend='yes')
+        for level in ('2','1+'):
+            self.start('drill',level=level,**data)
+            for _ in range(5):
+                self.listen()
+                self.answer(True)
+                self.step('next')
+        self.assertEqual(PassageLog.objects.values('passage').distinct().count(),10)
+        self.assertEqual(tts.call_count,10)
+        self.assertContains(self.client.post('/start/drill/',dict(data,level='2')),'Not enough fresh drills')
+        self.assertContains(self.client.post('/start/drill/',dict(data,level='1+',size='1')),'No fresh validated')
+        self.assertEqual(Activity.objects.count(),2)
+        original=SavedDrill.objects.earliest('created')
+        self.start('drill',saved=original.pk)
+        self.assertEqual(self.a.state['exercise'],original.exercise)
+        self.assertEqual(tts.call_count,10)
+
+    def test_seen_quick_drill_and_unfinished_block_are_personal(self):
+        data=dict(target='Grammar',skill='reading',level='2')
+        self.start('drill',**data)
+        first=self.a.state['exercise']
+        self.assertContains(self.client.post('/start/drill/',dict(data,size='5')),'4 unseen')
+        self.start('drill',**data)
+        self.assertNotEqual(self.a.state['exercise']['body'],first['body'])
+        self.client.force_login(self.other)
+        self.start('drill',size='5',**data)
+        self.assertEqual(practice.material(self.a)[0]['body'],first['body'])
+        self.start('drill',**data)
+        self.assertNotEqual(self.a.state['exercise']['body'],first['body'])
+
+    @override_settings(AI_DAILY=10,LOCAL=False)
+    def test_generated_duplicates_do_not_reach_validation_or_learner(self):
+        import copy
+        self.start('drill',target=STATUS,skill='reading',level='1+')
+        first=self.a.state['exercise']
+        for same_text in (True,False):
+            draft=copy.deepcopy(first)
+            draft['id']='new-id'
+            draft['questions'][0]['options'].reverse()
+            if same_text:
+                draft['body']=first['body'].upper().replace('.','!')
+                draft['questions'][0]['stem']='A changed question?'
+            else:
+                draft['body']='Совсем другая история о ремонте дороги.'
+            with patch.dict('os.environ',PORTAL_HF_INFERENCE_TOKEN='fixture'), \
+                    patch('portal.drills.new_drill',return_value=draft),patch('portal.drills.ask') as ask:
+                self.start('drill',target=STATUS,skill='reading',level='2',ai='yes')
+            ask.assert_not_called()
+            self.assertNotEqual(self.a.state['exercise']['body'],draft['body'])
+        self.assertEqual(PassageLog.objects.values('passage').distinct().count(),3)
 
     @override_settings(VOICE_DAILY=3000,AI_DAILY=10,LOCAL=False)
     @patch('portal.drills.ElevenLabs.monologue',return_value=b'ID3'+b'0'*16000)

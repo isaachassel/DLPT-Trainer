@@ -391,6 +391,96 @@ REVIEWS = {
         "quote": "Никому из гостей не разрешили",
         "reason": "The double negative excludes every guest.",
         "review": "7029f9782841d851951914b7bd2280c963e239fe90ad311052dcd1318587aa25"
+    },
+    "044940afa72fbbf8f707a5dcf294ef5a137330f6d5361f333b4566f1442bbc69": {
+        "answer": "Crews are still clearing it.",
+        "quote": "грязь с проезжей части всё ещё убирают",
+        "reason": "Mud removal continues after pumping and before the buses return.",
+        "review": "3cb3ab09f6f498ef64b6c188e64a16c6871a867f222f5ed8d2ac7a287214eec4"
+    },
+    "03ef9bbc960f9034dca4ae8f00e58f56a271d029426e1eff348565273c42bb5b": {
+        "answer": "The doctor started seeing patients there yesterday.",
+        "quote": "со вчерашнего дня врач уже принимает там пациентов",
+        "reason": "The doctor is already holding appointments as of yesterday.",
+        "review": "ab2801bb795f9a1828d6ee3aaeafb45a03d8f9a491b582ab7f6749eec7e722d4"
+    },
+    "fad689c79e6d69df357aa8b68bd9722d9af9a2a248f327f035b9e16e64ec43b0": {
+        "answer": "The judges are selecting the best entries.",
+        "quote": "Сейчас жюри выбирает лучшие работы",
+        "reason": "The jury is choosing entries now, before the announcement.",
+        "review": "9e52b67781c6c43cdf52e6302e478d3d875d26bb2b4f5fceffd49173fbfac918"
+    },
+    "abb52f573fbfc70c2620b576b7e8cdf10c0815b2666359b77afca30865b68b0b": {
+        "answer": "Tomorrow morning",
+        "quote": "начнут продавать только завтра утром",
+        "reason": "Sales start tomorrow morning after today’s checks.",
+        "review": "d3df553d05b121588095dfeed370d589d3e21c1e9b9727ce3a3e0d63f3a94e1f"
+    },
+    "e029b2e65fc6aedeeb7194e0872ea1ef6baa5523602d6a83b0e573e6c8f00af5": {
+        "answer": "Filming",
+        "quote": "Фильм уже сняли",
+        "reason": "The shoot has ended while editing continues.",
+        "review": "eb8b9ff9634d2dd94fe8b894d480d73a68dd5a3ee1fdcd8680856feaf41e2930"
+    },
+    "f8f74d5c01af558391ba772f912456f0dac021567cb063bbaab8612c7e613f49": {
+        "answer": "Passengers were waiting too long.",
+        "quote": "пассажиры жаловались на долгое ожидание",
+        "reason": "The wait between buses led to complaints and more frequent departures.",
+        "review": "225657ac70b68459281b3e5b0f69930c9725de3315e3c2dd346bf47ad6fb47ad"
+    },
+    "cc08b6df6635f0a70e00a426463b4b12ee8b74f6f89b4d0429dbcd829e85577e": {
+        "answer": "The market added Friday trading.",
+        "quote": "Теперь рынок открыт и в пятницу",
+        "reason": "Friday is an additional day of sales.",
+        "review": "6d143531a3d74e8de1474b93feab15cc3d2ad61d8194ea5ebbd5161e3b0c45cc"
+    },
+    "c3f9944dad843cc48b2fda5adb1d8cbad4aa256705ddf542513ad9f2fbf69dbf": {
+        "answer": "An engine problem",
+        "quote": "из-за неисправности двигателя",
+        "reason": "A fault in the engine delayed the plane despite good visibility.",
+        "review": "21a4ebb53fef2d4ea6452ce6ddd27bb6acff762cc07d2e0d5cabfed6ea60dc4b"
+    },
+    "1da2d14d1b97212a98a390dae578282afa5eae6baa6683a1e2d24482f1e15b9b": {
+        "answer": "Return books after closing",
+        "quote": "сдать книги даже после закрытия",
+        "reason": "The new machine accepts returns outside opening hours.",
+        "review": "1224fa8665a51148575974feb1107fd5e67c85625ed16bfb6b32702fe09111aa"
+    },
+    "b90bd0d518fb064b6e993d1baae6f747bbf902cd107d37ec7fc5e061c51b4215": {
+        "answer": "A forecast of a thunderstorm",
+        "quote": "Из-за прогноза грозы",
+        "reason": "The forecast led to the move before the concert.",
+        "review": "a1859b9cbecb02d394d17537edc3e18d9efc4e8c03dbb86ed334adfdfa225129"
+    },
+    "714139439e11d5b508a16c4a2cb0489306390b1b18d660e9e31d3581e41ac0a2": {
+        "answer": "Only those within the city",
+        "quote": "только в пределах города",
+        "reason": "The shop covers addresses inside the city while customers pay for suburban delivery.",
+        "review": "5165dfe37039063587f7e55b7f162b674d4d2d88ff2044d2c3eca9cfb904f471"
+    },
+    "e274b07227a8a7ab7272a0088e5cd748d953ee5c2737d9c0c0cf63d6a1faeba7": {
+        "answer": "Those who have completed their first year",
+        "quote": "если они уже закончили первый курс",
+        "reason": "Finishing year one is the condition on student admission.",
+        "review": "a7dbc1d9bac71c5939eb5f1a18a712ff26aac15f08eccaa38972c9c0f6f460ba"
+    },
+    "e79fc85f0e5a0ee17b032ab97a1473039c9993161e892e905a93411342687b7b": {
+        "answer": "Throughout the park except by the lake",
+        "quote": "за исключением участка у озера",
+        "reason": "The lakeside work is the only restriction on access.",
+        "review": "5d2fb70e784f11a3670c45cbf1afeaae07f75ae4d908b9cf2403c991645d71d3"
+    },
+    "daffdce9e7db76377a43dde52dce6767311b4c911d02e63ee8a6aa3165ff141c": {
+        "answer": "One to three",
+        "quote": "не больше трёх фотографий. Одной фотографии тоже достаточно",
+        "reason": "One is sufficient and three is the maximum.",
+        "review": "84c9544d6b870ee93e3c03d7dba50cbd16edb84e631639046f6383577f64424f"
+    },
+    "7238b384b781cd716114bb3403936da8104951b34308a810490cbd3a45fa6f3f": {
+        "answer": "The evening concert only",
+        "quote": "Отдельный билет требуется только на вечерний концерт",
+        "reason": "Only the evening performance has a ticket requirement.",
+        "review": "66b804d57d4eceef7dda3e0b29b38f472a1b21797cc248f71b8d733e3977af00"
     }
 }
 

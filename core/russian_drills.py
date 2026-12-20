@@ -82,6 +82,12 @@ STATUS_EXAMPLES = (
 )
 
 
+def examples_for(target, *, expanded=True):
+    from .drill_examples import EXTRA
+    base = STATUS_EXAMPLES if target==STATUS else ((ADDITIONAL if target in ADDITIONAL else OFFLINE)[target],)
+    return base + EXTRA[target] if expanded else base
+
+
 def create(target, level, provider=None, *, listening=False, example=0, block_index=None):
     if target not in (*TARGETS, *ADDITIONAL) or level not in LEVELS:
         raise ValueError('Invalid drill target')
@@ -102,10 +108,8 @@ def create(target, level, provider=None, *, listening=False, example=0, block_in
             'correct_index and a clear English explanation without option letters. Return JSON.' + instruction,
             f'Practice level {level}. Skill: {target}.', Exercise, max_tokens=1200)
     else:
-        examples = STATUS_EXAMPLES if target==STATUS else ((ADDITIONAL if target in ADDITIONAL else OFFLINE)[target],)
+        examples = examples_for(target, expanded=block_index is not None)
         if block_index is not None:
-            from .drill_examples import EXTRA
-            examples += EXTRA[target]
             example = block_index
         text,stem,choices,why = examples[example % len(examples)]
         draft = Exercise(passage=text,stem=stem,choices=choices,correct_index=0,explanation=why)

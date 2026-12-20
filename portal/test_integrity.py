@@ -135,7 +135,7 @@ class Checks(TestCase):
 
     def test_builtin_checks_and_sprint_expiry(self):
         for target in drills.TARGETS:
-            for i in range(5):
+            for i in range(len(drills.russian_drills.examples_for(target))):
                 r=drills.prepared(target,'1+','listening',i,i)
                 self.assertTrue(curated.checked(r))
                 r['questions'][0]['rationale']='Invented explanation.'

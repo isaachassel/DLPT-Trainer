@@ -15,7 +15,7 @@ from core import russian_drills, russian_study
 from core.config import get_settings
 from core.elevenlabs import ElevenLabs
 from core.russian_catalog import DATABASE, ROOT, digest
-from .models import ProviderUse, SavedDrill, Validation
+from .models import Activity, ProviderUse, SavedDrill, Validation
 from . import integrity, quality
 
 TARGETS = (*russian_drills.ADDITIONAL,*russian_study.TARGETS)
@@ -189,6 +189,53 @@ def new_drill(provider,target,level,skill,index):
     return dict(id=pid,skill=skill,provisional_ilr=level,body=text,questions=[q],facts=facts)
 
 
+def drill_tokens(item):
+    """A change of voice, level, ID or choice order doesn't make a drill new."""
+    tokens = set(integrity.tokens(item))
+    for q in item.get('questions', []):
+        choices = sorted(russian_study.normalized(o['text']) for o in q['options'])
+        tokens.add('prompt:'+integrity.fingerprint([russian_study.normalized(q['stem']), choices]))
+    return tokens
+
+
+def drill_history(user, previous):
+    seen = integrity.seen_tokens(user)
+    # Older attempts may only have a random ID in the exposure log. Both
+    # quick drills and lazy blocks store the exact items shown to the learner.
+    for state in Activity.objects.filter(user=user,mode='drill').values_list('state',flat=True).iterator():
+        for item in state.get('exercises',{}).values():
+            seen.update(drill_tokens(item))
+        if state.get('exercise'):
+            seen.update(drill_tokens(state['exercise']))
+    for item in previous or ():
+        seen.update(drill_tokens(item))
+    return seen
+
+
+def library(user, target, level, skill, seen):
+    """Yield distinct, validated alternatives without writing or voicing any."""
+    from .curated import checked
+
+    def candidates():
+        if skill=='listening':
+            for saved in SavedDrill.objects.filter(user=user).order_by('-created'):
+                if saved.recording==recording_key(user,saved.exercise['body']):
+                    yield saved.exercise,False
+        for v in integrity.versions().filter(role='drill',active=True,level=level,skill=skill):
+            yield v.record,False
+        for i in range(len(russian_drills.examples_for(target))):
+            yield prepared(target,level,skill,i,i),True
+
+    excluded = seen.copy()
+    for r,builtin in candidates():
+        if (r['questions'][0]['skill']!=target or r['provisional_ilr']!=level or r.get('skill')!=skill):
+            continue
+        keys = drill_tokens(r)
+        if excluded.isdisjoint(keys) and (not builtin or checked(r)) and approved(r):
+            excluded.update(keys)
+            yield r
+
+
 def generate(user, target, level, skill, ai, spend, *, previous=None):
     if target not in TARGETS or level not in russian_study.LEVELS or skill not in ('reading','listening'):
         raise Unavailable('Choose a valid focus, skill and level.')
@@ -200,17 +247,22 @@ def generate(user, target, level, skill, ai, spend, *, previous=None):
         index=len(previous or [])
         if index>=BLOCK_SIZE:
             raise Unavailable('This block is complete.')
-        used={russian_study.normalized(e['body']) for e in previous or []}
-        def eligible(r):
-            return (r['questions'][0]['skill']==target and r['provisional_ilr']==level
-                    and r.get('skill')==skill and russian_study.normalized(r['body']) not in used and approved(r))
-        fallback=next((s.exercise for s in SavedDrill.objects.filter(user=user).order_by('-created')
-                       if eligible(s.exercise) and s.recording==recording_key(user,s.exercise['body'])),None) if listening else None
-        if not fallback:
-            fallback=next((v.record for v in integrity.versions().filter(role='drill',active=True,level=level,skill=skill)
-                           if eligible(v.record)),None)
+        seen=drill_history(user,previous)
+        left=budget()
+        capacity=left['ai_left']//3 if ai and enabled['ai_enabled'] and (not listening or left['speech_left']>=10) else 0
+        alternatives=library(user,target,level,skill,seen)
+        fallback=None
+        if previous==[] and capacity<BLOCK_SIZE:
+            # Avoid starting a block we already know cannot be filled.
+            from itertools import islice
+            ready=list(islice(alternatives,BLOCK_SIZE-capacity))
+            if len(ready)+capacity<BLOCK_SIZE:
+                raise Unavailable(f'Not enough fresh drills for five passages. {len(ready)} unseen examples '
+                                  f'available and up to {capacity} can be generated. Try a quick drill if available, '
+                                  'change focus or return when the writing budget resets. No speech requested.')
+            fallback=next(iter(ready),None)
         exercise=None
-        if ai and enabled['ai_enabled'] and budget()['ai_left']>=3 and (not listening or budget()['speech_left']>=10):
+        if capacity:
             if os.getenv('PORTAL_HF_INFERENCE_TOKEN','').strip():
                 provider=InferenceWriter()
             else:
@@ -218,7 +270,7 @@ def generate(user, target, level, skill, ai, spend, *, previous=None):
                 provider=HostedProvider(get_settings())
             try:
                 draft=new_drill(provider,target,level,skill,index)
-                if russian_study.normalized(draft['body']) in used:
+                if not seen.isdisjoint(drill_tokens(draft)):
                     raise ValueError('duplicate')
                 if (ROOT/DATABASE).is_file():
                     with integrity.cat.connect(news_only=True) as db:
@@ -242,16 +294,10 @@ def generate(user, target, level, skill, ai, spend, *, previous=None):
                     question='generated',status='quarantined',detail={'issue':'generation_or_validation',
                     'draft':locals().get('draft',{}),'failure':type(exc).__name__})
         if not exercise:
-            exercise=fallback
-        if not exercise:
-            from .curated import checked
-            for i in range(BLOCK_SIZE):
-                item=prepared(target,level,skill,i,i)
-                if russian_study.normalized(item['body']) not in used and checked(item):
-                    exercise=item
-                    break
+            exercise=fallback or next(alternatives,None)
         if not exercise or not approved(exercise):
-            raise Unavailable('No independently validated drill is available for this focus. No speech requested.')
+            raise Unavailable('No fresh validated drill is available for this focus. No speech requested. '
+                              'Try again later or choose another focus. Your previous answers are saved.')
         if listening:
             if 'recording' not in exercise:
                 record(user,exercise,ai)

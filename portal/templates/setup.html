@@ -59,10 +59,11 @@
 {% if recommended %}<p>Suggested from your recent work · <strong>{{ recommended.target }}</strong></p>{% endif %}
 <div class="grid"><label>Focus<select name="target">{% for t in targets %}<option {% if t == target %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
 <label>Length<select name="size" id="drillSize"><option value="5" {% if not single %}selected{% endif %}>5 passages · focused block</option><option value="1" {% if single %}selected{% endif %}>1 passage · quick drill</option></select></label></div>
+<p>New drills skip passages you’ve seen at any level, in reading or listening.{% if saved %} To repeat a recording, choose <strong>Practice again</strong> under <a href="#saved">Saved listening drills</a>.{% endif %}</p>
 <p class="muted" id="blockTip">Review one answer at a time. After five passages, check the same skill on fresh assessment recordings when available. Built-in drills have fixed difficulty.</p>
 <div class="grid"><label>Skill<select name="skill" id="drillSkill"><option value="reading">Reading</option><option value="listening" {% if skill == 'listening' and speech_enabled %}selected{% endif %} {% if not speech_enabled %}disabled{% endif %}>Listening · ElevenLabs</option></select></label>
 <label>Target level<select name="level">{% for l in levels %}<option {% if l == band %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label></div>
-<label class="check"><input type="checkbox" name="ai" {% if ai_enabled and ai_left %}checked{% else %}disabled{% endif %}> Generate new passages for this focus and level</label>
+<label class="check"><input type="checkbox" name="ai" {% if ai_enabled and ai_left >= 3 %}checked{% else %}disabled{% endif %}> Generate new passages for this focus and level</label>
 <p class="muted">{% if ai_enabled %}{{ ai_left }} of {{ ai_limit }} writing requests left. Each new exercise needs three requests for writing, independent solving and editorial checks. When unavailable, the trainer looks for a validated example.{% else %}AI writing is offline. Only previously validated exercises are available.{% endif %}</p>
 {% if speech_enabled %}<div id="speech" class="card tip">
 <b>{{ speech_left }} of {{ speech_limit }} speech characters left</b>
