@@ -489,8 +489,7 @@ def recording_seconds(a):
     return float(meta['container_duration_seconds'] if a.state['source']=='sls' else meta['duration_seconds'])
 
 
-def listen_count(a):
-    return 1 if a.mode=='assessment' and 'versions' in a.state else 2
+LISTENS_PER_PASSAGE = 2
 
 
 def act(a,action,data,*,next_exercise=None):
@@ -504,9 +503,8 @@ def act(a,action,data,*,next_exercise=None):
             reflect(log,data)
         finish(a)
     elif action=='play' and st['phase']=='ready':
-        count=listen_count(a)
-        duration=recording_seconds(a)
-        st.update(phase='playing',until=time.time()+count*duration+(.35 if count==2 else -.15))
+        # The browser also waits for the second playback to finish before posting 'heard'.
+        st.update(phase='playing',until=time.time()+LISTENS_PER_PASSAGE*recording_seconds(a)+.35)
         integrity.track(a,log,'playback',1)
     elif action=='heard' and st['phase']=='playing' and time.time()>=st['until']:
         st['phase']='answer'
@@ -588,7 +586,7 @@ def display(a,deliver=False):
     st,phase = a.state,phase_for(a)
     log = a.passages.get(pk=st['current'])
     p,qs = material(a)
-    context = dict(phase=phase,log=log,simulation=a.mode=='simulation',listens=listen_count(a),
+    context = dict(phase=phase,log=log,simulation=a.mode=='simulation',listens=LISTENS_PER_PASSAGE,
                    count=st.get('size',len(st.get('queue',[]))),position=st.get('index',0)+1)
     if needs_passage(a):
         context.update(drills.budget())

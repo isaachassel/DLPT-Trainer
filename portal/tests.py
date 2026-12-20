@@ -133,7 +133,7 @@ class Practice(TestCase):
         self.assertNotContains(ready,'Submit answers')
         res=self.step('play')
         self.assertEqual(res.context['questions'],options)
-        self.assertContains(res,'data-plays="1"' if self.a.mode=='assessment' else 'data-plays="2"')
+        self.assertContains(res,'data-plays="2"')
         self.assertContains(res,'data:audio/mpeg;base64,')
         resumed=self.client.get(self.path)
         self.assertNotContains(resumed,'data:audio/mpeg;base64,')
@@ -155,6 +155,20 @@ class Practice(TestCase):
             index=order.index(q['correct_option_id'])
             answers[f'q{i}']='ABCD'[index if correct else (index+1)%4]
         return self.step('submit',**answers)
+
+    def test_daily_listening_requires_both_plays_before_answers(self):
+        self.assertContains(self.client.get('/start/assessment/'),'plays twice with a beep')
+        ready=self.start('assessment',daily='fresh')
+        self.assertContains(ready,'after the second listen')
+        duration=practice.recording_seconds(self.a)
+        with patch('portal.practice.time') as clock:
+            clock.time.return_value=100
+            self.assertContains(self.step('play'),'data-plays="2"')
+            clock.time.return_value=100+duration+.1
+            self.assertContains(self.step('heard'),'Finish listening')
+            self.assertEqual(self.a.state['phase'],'playing')
+            clock.time.return_value=100+2*duration+1.2
+            self.assertContains(self.step('heard'),'Submit answers')
 
     def test_daily_mix_pending_exclusion_and_assisted_round(self):
         setup='/start/assessment/'
@@ -240,7 +254,7 @@ class Practice(TestCase):
         self.assertFalse(self.a.passages.get().completed)
 
     @skipUnless((catalog.ROOT/news.SOURCE).exists(),'Local recordings unavailable')
-    def test_level_one_plus_news_choices_before_and_during_single_listen(self):
+    def test_level_one_plus_news_choices_before_and_during_two_listens(self):
         setup=self.client.get('/start/assessment/')
         self.assertNotContains(setup,'name="preview"')
         ready=self.start('assessment',source='news',level='1+')

@@ -36,7 +36,7 @@
 {% else %}
 {% if phase == 'ready' %}
 <div class="playback"><button class="primary" name="action" value="play">Play passage</button>
-<span>{% if listens == 1 %}Listen once at the original speed. Choose your answers after the recording ends.{% else %}Listen twice with a beep in between. You can select answers after the second listen.{% endif %}</span></div>
+<span>The passage plays twice with a beep in between. Choose your answers after the second listen.</span></div>
 {% elif phase == 'playing' %}
 {% if audio %}
 <audio id="controlled" data-plays="{{ listens }}" src="data:audio/mpeg;base64,{{ audio }}" preload="auto"></audio>

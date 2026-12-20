@@ -45,7 +45,7 @@ Select **View results** after passage five. The trainer looks for fresh independ
 
 ## How practice suggestions work
 
-Reading shows the passage alongside its choices. Listening shows all choices first. Independent Assessment plays once at original speed. Simulation and drills play twice with a beep in between. Keep the playback tab open. Reopening an interrupted attempt lets you continue after the playback interval without requesting the audio again. Review audio remains replayable. The earlier standalone Gradio News Sprint has its own rules.
+Reading shows the passage alongside its choices. Listening shows all choices first. Assessment, simulation and drills play the recording twice at original speed with a beep in between. Choose answers after the second listen. Keep the playback tab open. Reopening an interrupted attempt lets you continue after the playback interval without requesting the audio again. Review audio remains replayable. The earlier standalone Gradio News Sprint has its own rules.
 
 For daily practice, open [Language Test](https://isaachassel.com/language-test/), select **Sign in to DLPT Trainer**, then **Assessment → Daily listening**. The daily block prefers three level 2 and two level 1+ reports. It can fill gaps from either level or run a shorter block. Each has two questions. Resume from the practice menu. Previously encountered recordings belong in assisted review. Check the reserve count before planning another day. See [private batch release](PORTAL_INTEGRITY.md#private-listening-delivery) for installation.
 
