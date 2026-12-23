@@ -120,6 +120,8 @@ def account(request, purpose):
                 if user and (not settings.OWNER or str(user.pk) == settings.OWNER):
                     request.session.pop('pending',None)
                     login(request,user)
+                    if settings.PRIVATE_TRAINING and request.GET.get('next') == '/articles/':
+                        return redirect('articles')
                     return redirect('home')
                 form.add_error(None,'Check your username and password.')
     elif email and not (post is not None and 'restart' in post):

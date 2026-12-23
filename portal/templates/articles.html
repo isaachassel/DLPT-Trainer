@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}My articles{% endblock %}
+{% block content %}
+<a href="/">← Practice menu</a>
+<section class="setup">
+<p class="eyebrow">Personal reading · Russian</p>
+<h1>My articles</h1>
+<p>Two questions per article. This practice uses unreviewed material and stays out of your level estimate.</p>
+<details class="card" {% if not connection and not page.paginator.count and not archived %}open{% endif %}>
+<summary>{% if connection %}ChatGPT connected · Manage{% else %}Connect ChatGPT{% endif %}</summary>
+<p>Copy this request into a regular ChatGPT chat with browser access. Change the topic, level or number as you like.</p>
+<div class="prompt" id="article-prompt">Find three different recent Russian news articles about daily life at level 2 and add them to my DLPT Trainer. Use your cloud browser to open {{ submit_url }} first and follow the submission instructions there. If prompted, request a connection, show me the pairing code and wait for me to approve it. Then check the connection, find the sources, prepare the questions and submit the articles yourself. Confirm the number saved without showing me the answers.</div>
+<button type="button" id="copy-prompt">Copy request</button><span id="copy-status" role="status"></span>
+{% if connection %}
+<p>Your connected browser can add articles until {{ connection.expires|date:"M j, Y H:i" }} UTC. Connecting another replaces it.</p>
+<form method="post">{% csrf_token %}<button name="action" value="disconnect">Disconnect browser</button></form>
+{% endif %}
+<form method="post">{% csrf_token %}
+<label>Pairing code from ChatGPT<input name="code" required maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE-12345"></label>
+<p class="muted">Only approve a request you started. This grants one browser permission to add personal articles for 30 days. It cannot read your history or change test scores.</p>
+<button name="action" value="approve" class="primary">{% if connection %}Replace connection{% else %}Approve connection{% endif %}</button>
+</form>
+<p>Tell ChatGPT to continue. When it confirms, refresh this page. You can also <a href="{% url 'contribute' %}">submit an article directly</a>.</p>
+</details>
+<div class="row"><strong>{% if archived %}Archived{% else %}{{ fresh }} unread{% endif %}</strong>
+<a href="{% if archived %}?show=library{% else %}?show=archived{% endif %}">{% if archived %}Back to library{% else %}Archived articles{% endif %}</a></div>
+{% for item in page %}
+<article class="card">
+<p class="eyebrow">Level {{ item.record.level }} · {% if item.completed %}Completed{% else %}Unread{% endif %} · {{ item.created|date:"M j" }}</p>
+<h2>{{ item.record.title }}</h2>
+<p>{{ item.record.attribution }} · {% if item.record.rights == 'summary' %}Russian summary{% else %}Source excerpt{% endif %}</p>
+<div class="row">
+{% if not archived %}<a class="primary" href="{% url 'article' item.pk %}">{% if item.completed %}Review answers{% else %}Read and answer{% endif %}</a>{% endif %}
+<form method="post" action="{% url 'article' item.pk %}">{% csrf_token %}
+{% if archived %}<button class="link" name="action" value="restore">Restore</button>
+{% else %}<button class="link" name="action" value="archive">Archive</button>{% endif %}</form>
+</div></article>
+{% empty %}<p class="card">{% if archived %}No archived articles.{% else %}Articles submitted by your connected browser will appear here.{% endif %}</p>{% endfor %}
+<div class="row">
+{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}{% if archived %}&amp;show=archived{% endif %}">← Newer</a>{% endif %}
+{% if page.has_next %}<a href="?page={{ page.next_page_number }}{% if archived %}&amp;show=archived{% endif %}">Older →</a>{% endif %}
+</div></section>
+{% endblock %}

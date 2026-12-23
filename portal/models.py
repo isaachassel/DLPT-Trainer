@@ -9,6 +9,29 @@ class Learner(AbstractUser):
     email = models.EmailField(unique=True)
 
 
+class ArticleConnection(models.Model):
+    """One write-only browser per learner. Pending requests expire in ten minutes."""
+    browser = models.CharField(primary_key=True, max_length=64)
+    challenge = models.CharField(max_length=64, unique=True, null=True)
+    user = models.OneToOneField(Learner, null=True, on_delete=models.CASCADE)
+    expires = models.DateTimeField(db_index=True)
+
+
+class Article(models.Model):
+    """Personal reading, deliberately separate from the validated content catalog."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(Learner, on_delete=models.CASCADE)
+    record = models.JSONField()
+    tokens = models.JSONField()
+    created = models.DateTimeField(auto_now_add=True)
+    answers = models.JSONField(default=list)
+    completed = models.DateTimeField(null=True)
+    archived = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['-created']
+
+
 class Challenge(models.Model):
     address_key = models.CharField(max_length=64, primary_key=True)
     digest = models.CharField(max_length=64)

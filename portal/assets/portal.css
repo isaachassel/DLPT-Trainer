@@ -13,6 +13,9 @@ footer{padding:18px 0 38px;border-top:1px solid var(--line);font-size:.9rem;colo
 h1,h2,h3{line-height:1.2;margin:.45em 0 .6em;letter-spacing:-.03em}
 h1{font-size:clamp(1.75rem,4vw,2.45rem);overflow-wrap:anywhere}
 code{overflow-wrap:anywhere}
+.prompt{padding:16px;background:#f2f6fc;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.pairing{font:700 1.6rem monospace;letter-spacing:.06em;color:var(--blue)}
+.setup li{margin-bottom:10px}
 h2{font-size:1.35rem}
 p{margin:10px 0 18px;color:var(--muted)}
 .eyebrow{margin:0;text-transform:uppercase;font-size:.78rem;font-weight:750;letter-spacing:.09em;color:var(--green)}

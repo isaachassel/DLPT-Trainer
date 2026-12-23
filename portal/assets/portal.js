@@ -1,5 +1,13 @@
 'use strict';
 const byId = id => document.getElementById(id);
+if (byId('copy-prompt')) byId('copy-prompt').onclick = async () =>{
+  try {
+    await navigator.clipboard.writeText(byId('article-prompt').textContent);
+    byId('copy-status').textContent = 'Copied. Paste into ChatGPT.';
+  } catch {
+    byId('copy-status').textContent = 'Select and copy the request above.';
+  }
+};
 const source = byId('source');
 if (source) {
   source.onchange = () => {

@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Personal reading{% endblock %}
+{% block content %}
+<a href="{% url 'articles' %}">← My articles</a>
+<h1>{{ article.record.title }}</h1>
+<div class="testbar"><strong>Reading · Level {{ article.record.level }}</strong>
+<span>{% if article.completed %}{{ correct }} of 2 correct{% else %}2 questions{% endif %} · Personal practice</span></div>
+<section class="card task">
+<p class="muted">{{ rights }} · Unreviewed questions · Excluded from level estimates</p>
+<div class="split">
+<section><div class="reading" lang="ru">{{ article.record.body }}</div>
+{% if article.completed %}<details><summary>English translation</summary><p>{{ article.record.translation }}</p></details>
+<p><a href="{{ article.record.url }}" rel="noopener noreferrer" target="_blank">{{ article.record.attribution }} ↗</a></p>
+{% if article.record.license_url %}<a href="{{ article.record.license_url }}" rel="noopener noreferrer" target="_blank">Reuse terms ↗</a>{% endif %}
+{% endif %}</section>
+{% if article.completed %}
+<div><h2>Answer review</h2>
+{% for q in questions %}<article>
+<p class="eyebrow">{% if q.correct %}Correct{% else %}Review{% endif %}</p>
+<h3>{{ forloop.counter }}. {{ q.stem }}</h3>
+{% if not q.correct %}<p>You chose {{ q.chosen }}</p>{% endif %}
+<strong>{{ q.key }}</strong><blockquote lang="ru">{{ q.evidence }}</blockquote>
+<p>{{ q.explanation }}</p></article>{% endfor %}
+<a class="primary" href="{% url 'articles' %}">Back to My articles</a></div>
+{% else %}
+<form method="post">{% csrf_token %}
+{% for q in questions %}<fieldset><legend>{{ forloop.counter }}. {{ q.stem }}</legend>
+{% for letter, text in q.options %}<label class="option"><input type="radio" name="q{{ forloop.parentloop.counter0 }}" value="{{ letter }}" required>{{ letter }}. {{ text }}</label>{% endfor %}</fieldset>{% endfor %}
+<button class="primary wide">Check answers</button></form>
+{% endif %}
+</div></section>
+{% endblock %}

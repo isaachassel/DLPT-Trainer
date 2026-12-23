@@ -15,7 +15,7 @@ from core.news_sprint import SCENES
 from core.session import SessionFlowError
 from . import practice as engine, drills, integrity
 from .ales import DIRECTORY
-from .models import Activity, SavedDrill
+from .models import Activity, SavedDrill, Article
 from .editorial import CATEGORIES
 from .progress import overview, timeline, NEWS_SKILLS, retry_ids
 
@@ -30,7 +30,9 @@ def asset(request,name):
 @login_required
 def home(request):
     active = Activity.objects.filter(user=request.user,finished=False).defer('state').order_by('-updated')
-    return render(request,'home.html',dict(overview(request.user),active=active[:5]))
+    unread = (Article.objects.filter(user=request.user, completed=None, archived=False).count()
+              if settings.PRIVATE_TRAINING else None)
+    return render(request,'home.html',dict(overview(request.user),active=active[:5], unread=unread))
 
 
 @login_required

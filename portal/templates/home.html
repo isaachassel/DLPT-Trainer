@@ -8,6 +8,12 @@
 <a class="card mode" href="/start/assessment/"><span class="eyebrow">02 &nbsp; / &nbsp; Authentic material</span><h2>Assessment</h2><p>Choose a level and practice with independently sourced Russian material.</p><strong>Choose recordings →</strong></a>
 <a class="card mode" href="/start/drill/"><span class="eyebrow">03 &nbsp; / &nbsp; Focused practice</span><h2>Drill</h2><p>Practice one skill across five passages, then try it on fresh assessment material.</p><strong>Choose a focus →</strong></a>
 </div>
+{% if unread != None %}
+<a class="card mode" href="{% url 'articles' %}">
+<span class="eyebrow">Personal reading · Russian</span>
+<h2>My articles{% if unread %} · {{ unread }} unread{% endif %}</h2>
+<strong>{% if unread %}Open reading practice{% else %}Connect ChatGPT or review saved articles{% endif %} →</strong></a>
+{% endif %}
 {% include "recommend.html" %}
 {% if active %}<section class="card"><h2>Continue practice</h2>
 {% for a in active %}<a class="line" href="/practice/{{ a.id }}/">{{ a.label }} · {{ a.skill|title }} · {{ a.level }} <span>{{ a.updated|date:"M j, H:i" }} UTC →</span></a>{% endfor %}</section>{% endif %}
