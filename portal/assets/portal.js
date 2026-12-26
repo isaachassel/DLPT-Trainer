@@ -1,5 +1,25 @@
 'use strict';
 const byId = id => document.getElementById(id);
+const filters = byId('trend-filters');
+if (filters) {
+  filters.querySelector('button').hidden = true;
+  filters.onchange = event => {
+    if (event.target.name === 'track') {
+      filters.elements.level.value = '';
+      filters.elements.focus.value = '';
+    }
+    filters.requestSubmit();
+  };
+  const dots = document.querySelectorAll('.trend-dot');
+  for (const dot of dots) {
+    dot.onclick = () => {
+      for (const other of dots) other.setAttribute('aria-pressed', String(other === dot));
+      byId('trend-score').textContent = dot.dataset.percent;
+      byId('trend-summary').textContent = dot.dataset.summary;
+      byId('trend-report').href = dot.dataset.report;
+    };
+  }
+}
 if (byId('copy-prompt')) byId('copy-prompt').onclick = async () =>{
   try {
     await navigator.clipboard.writeText(byId('article-prompt').textContent);

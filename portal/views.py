@@ -44,7 +44,8 @@ def progress(request):
         current=integrity.valid_results(row,decisions)
         row.invalidated=len(current)!=len(row.results)
         row.results=current
-    return render(request,'progress.html',dict(overview(request.user),page=page))
+    return render(request,'progress.html',dict(overview(request.user,trend_filters=request.GET),
+                                               page=page, filters=request.GET))
 
 
 def start_drill(user,data):

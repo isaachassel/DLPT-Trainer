@@ -1,7 +1,7 @@
 """Descriptive learning signals. A family contributes at most once per focus and skill."""
 from collections import Counter, defaultdict
 from .models import PassageLog
-from . import integrity
+from . import integrity, trends
 from core.russian_drills import STATUS
 
 NEWS_SKILLS = {'status':STATUS,'sequence':'Chronology','binding':'Who or what',
@@ -54,13 +54,14 @@ def baseline(user, target, level, skill='listening', cutoff=None):
     return focus_result(rows,target)
 
 
-def overview(user):
+def overview(user, *, trend_filters=None):
     rows = list(timeline(user))
     modes = {key:{'label':name,'total':0,'correct':0,'passages':0}
              for key,name in [('simulation','Simulation'),('assessment','Assessment'),('drill','Drill')]}
     groups, reasons, recent_sources = defaultdict(dict), Counter(), defaultdict(dict)
     seen, done = set(), set()
     decisions=integrity.rulings()
+    samples = {}
     for row in reversed(rows):
         a = row.activity
         seen.add(row.passage)
@@ -78,6 +79,8 @@ def overview(user):
         row.results=integrity.valid_results(row,decisions,trusted=True)
         if not row.results or a.mode == 'drill' or row.results[0].get('assisted') or a.label=='ALES vocabulary':
             continue
+        if trend_filters is not None:
+            trends.collect(samples, row)
         if a.mode == 'assessment':
             recent_sources[a.language,a.skill].setdefault(row.family, row)
         # A correct choice does not demonstrate mastery of every distractor.
@@ -109,8 +112,11 @@ def overview(user):
             recommended = dict(reported=True,language=language,skill=skill,target=tag,total=len(families),
                                level=list(families.values())[-1])
             break
-    return dict(signals=signals,recommended=recommended,counts=list(modes.values()),seen=len(seen),
-                done=len(done),recent=rows[:8],reasons=reasons.most_common())
+    summary = dict(signals=signals,recommended=recommended,counts=list(modes.values()),seen=len(seen),
+                   done=len(done),recent=rows[:8],reasons=reasons.most_common())
+    if trend_filters is not None:
+        summary['trend'] = trends.dashboard(samples, trend_filters)
+    return summary
 
 
 def retry_ids(user, category=''):

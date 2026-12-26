@@ -1,17 +1,25 @@
 {% extends "base.html" %}
-{% block content %}<p class="eyebrow">My progress · {{ user.username }}</p><h1>{{ done }} distinct passage{{ done|pluralize }} completed</h1>
-<p>{{ user.email }} · User ID <code>{{ user.pk }}</code></p>
+{% block title %}My progress{% endblock %}
+{% block content %}
+<div class="row progress-heading">
+  <div><p class="eyebrow">Russian · {{ user.username }}</p><h1>My progress</h1></div>
+  <span>{{ done }} distinct passage{{ done|pluralize }} completed</span>
+</div>
+{% include 'trends.html' %}
+{% include 'recommend.html' %}
+<h2>All-time results</h2>
 <div class="cards">{% for c in counts %}<div class="card"><h2>{{ c.label }}</h2>
 <b>{{ c.correct }} / {{ c.total }} questions correct</b><p>{{ c.passages }} completed attempts</p></div>{% endfor %}</div>
-{% include 'recommend.html' %}
 <section class="card"><h2>Strengths and areas to practice</h2>
 <p>Each skill uses up to eight recent source families. We count the first independent attempt on each source. Marked guesses count toward the raw score only. Drills, ALES, earlier assisted attempts and rounds allowing repeats stay separate.</p>
 {% if reasons %}<details><summary>What shaped my answers</summary>{% for reason,n in reasons %}<div class="line">{{ reason }}<b>{{ n }}</b></div>{% endfor %}</details>{% endif %}
 {% for s in signals %}<div class="line"><span><strong>{{ s.target }}</strong><br>Russian · {{ s.skill|title }}</span>
 <span>{{ s.correct }}/{{ s.total }} sources correct · {{ s.status }}</span></div>
 {% empty %}<p>Complete a simulation or an assessment with new passages to see patterns here.</p>{% endfor %}
-</section><section class="card"><h2>Passage history</h2><p>{{ seen }} distinct passages encountered. Times shown in UTC.</p>
+</section><section class="card" id="history"><h2>Passage history</h2><p>{{ seen }} distinct passages encountered. Times shown in UTC.</p>
 {% for row in page %}<a class="line" href="/practice/{{ row.activity_id }}/"><span><strong>{{ row.label }}</strong> · {{ row.activity.skill|title }} · {{ row.level }}<br>{{ row.created|date:"M j, Y · H:i" }}</span>
 <span>{% if row.completed and row.activity.finished %}{% if row.invalidated %}Invalidated question excluded. {% endif %}{% for x in row.results %}{% if x.correct %}✓{% else %}✕{% endif %} {{ x.target }}{% if not forloop.last %} · {% endif %}{% endfor %}{% elif row.activity.finished %}Unanswered{% else %}In progress{% endif %} →</span></a>
 {% empty %}<p>Your activity will appear here.</p>{% endfor %}
-<div class="row">{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Newer</a>{% endif %}{% if page.has_next %}<a href="?page={{ page.next_page_number }}">Older</a>{% endif %}</div></section>{% endblock %}
+<div class="row">{% if page.has_previous %}<a href="{% querystring filters page=page.previous_page_number %}#history">Newer</a>{% endif %}{% if page.has_next %}<a href="{% querystring filters page=page.next_page_number %}#history">Older</a>{% endif %}</div></section>
+<details class="card"><summary>Account details</summary><p>{{ user.email }} · User ID <code>{{ user.pk }}</code></p></details>
+{% endblock %}
