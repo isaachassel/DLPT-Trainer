@@ -154,7 +154,11 @@ def start(bucket,work):
     from .integrity import sync_private
     sync_private()
     from .listening_release import install_pending
-    install_pending(bucket)
+    installed = set()
+    install_pending(bucket, installed)
+    # Recheck the trusted mount from the same serial worker. The checkpoint
+    # wrapper saves any new approvals before it returns the refresh response.
+    settings.REFRESH_LISTENING = lambda: install_pending(bucket, installed)
     bank()
     index()
     if not load_catalog():

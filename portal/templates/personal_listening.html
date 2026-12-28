@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block title %}My listening{% endblock %}
+{% block content %}
+{% if menu %}
+<a href="/">← Practice menu</a>
+<h1>My listening</h1>
+{% if inbox_enabled or inbox_page %}
+<section class="card">
+<p class="eyebrow">From ChatGPT · Supplemental practice</p>
+<h2>{{ fresh }} new exercise{{ fresh|pluralize }}</h2>
+{% include 'inbox_refresh.html' %}
+{% if pending %}<p>{{ pending }} assessment source{{ pending|pluralize }} submitted for review. Only approved recordings count toward your reserve.</p>{% endif %}
+{% for entry in inbox_page %}
+<a class="line" href="{% url 'inbox_exercise' entry.pk %}">
+<div><b>{% if entry.track == 'daily' %}Daily Learner News{% elif entry.track == 'radio' %}Russian Radio Show{% else %}Adapted news{% endif %}</b><br>
+<span>{{ entry.record.date }} · {{ entry.record.level }} · {% if entry.track == 'news' %}{% if entry.audio_digest %}Saved audio{% else %}Create audio on demand{% endif %}{% else %}Publisher audio{% endif %}</span></div>
+{% if entry.completed %}Review{% else %}Practice{% endif %} →</a>
+{% endfor %}
+{% if inbox_page.has_previous %}<a href="?page={{ inbox_page.previous_page_number }}">Previous</a>{% endif %}
+{% if inbox_page.has_next %}<a href="?page={{ inbox_page.next_page_number }}">More exercises →</a>{% endif %}
+</section>
+{% endif %}
+{% if sets %}
+<p>Five passages and ten questions per set. Resume here in this browser while signed in. Completed passages count toward training exposure only.</p>
+<div class="grid">
+{% for set in sets %}
+<a class="card mode" href="{% url 'listening_block' set.name %}">
+{% if set.name == 'interviews' %}
+<span class="eyebrow">Interviews · In the trainer</span>
+<h2>{{ set.title }}</h2>
+<p>Listen twice at original speed with a beep between plays. Review short audio clips after the block.</p>
+{% else %}
+<span class="eyebrow">News · Opens another tab</span>
+<h2>{{ set.title }}</h2>
+<p>Listen to the publisher’s generated narration, then return here to answer. Try listening before reading the text.</p>
+{% endif %}
+<strong>{% if set.count == set.total %}Review answers{% elif set.count %}Resume passage {{ set.count|add:1 }}{% else %}Start practice{% endif %} →</strong>
+</a>
+{% endfor %}
+</div>
+{% endif %}
+{% else %}
+<a href="{% url 'my_listening' %}">← My listening</a>
+{% if passage %}
+<section class="card setup">
+<p class="eyebrow">{{ title }}</p>
+<h1>Passage {{ index|add:1 }} of {{ total }}</h1>
+<form method="post" id="personal-block">
+{% csrf_token %}
+<input type="hidden" name="token" value="{{ token }}">
+<input type="hidden" name="index" value="{{ index }}">
+{% if track == 'interviews' %}
+<p>Read both questions first. The recording plays twice with a beep between plays.</p>
+<div class="playback">
+<audio id="personal-clip" preload="metadata" src="{{ passage.audio }}"></audio>
+<button id="personal-play" type="button" class="primary">Play passage</button>
+<span id="personal-status" role="status">{{ passage.seconds }} seconds per play</span>
+<input type="hidden" name="heard" value="">
+</div>
+{% else %}
+<p>{{ passage.title }} · Listen twice on Daily Learner News, then return to this tab.</p>
+<a class="primary" href="{{ passage.source }}" rel="noopener noreferrer" target="_blank">Open article &amp; audio ↗</a>
+<label class="check"><input type="checkbox" name="heard" required> I listened to the report</label>
+<label>Total seconds listened · optional<input name="seconds" type="number" min="1" max="14400"></label>
+{% endif %}
+{% for q in passage.questions %}
+<fieldset><legend>{{ forloop.counter }}. {{ q.stem }}</legend>
+{% for option in q.options %}
+<label class="option"><input type="radio" required name="q{{ forloop.parentloop.counter0 }}" value="{{ forloop.counter0 }}">{{ option }}</label>
+{% endfor %}</fieldset>
+{% endfor %}
+{% include 'listening_context.html' %}
+<button class="primary" id="personal-next" disabled>{% if index|add:1 == total %}Review answers{% else %}Next passage{% endif %}</button>
+<noscript>Enable JavaScript for listening practice.</noscript>
+</form></section>
+{% else %}
+<div class="setup">
+<p class="eyebrow">{{ title }} · Practice review</p>
+<h1>{{ correct }} of {{ questions }} correct</h1>
+<p>Review your answers below. This practice score stays out of your assessment trends.</p>
+{% for item in review %}
+<article class="card">
+<p class="eyebrow">Passage {{ forloop.counter }}</p>
+<h2>{{ item.passage.title }}</h2>
+<a href="{{ item.passage.source }}" target="_blank" rel="noopener noreferrer">{{ title }}{% if track == 'interviews' %} · Sergey Griffits{% endif %} ↗</a>
+{% for row in item.rows %}
+<h3>{{ row.question.stem }}</h3>
+<p class="{% if row.ok %}eyebrow{% else %}notice{% endif %}">{% if row.ok %}Correct{% else %}Review{% endif %} · {{ row.question.skill }}</p>
+{% if not row.ok %}<p>Your answer — {{ row.picked }}</p>{% endif %}
+<strong>{{ row.answer }}</strong>
+<p>{{ row.question.why }}</p>
+{% if row.question.clip %}
+<label>Replay evidence<audio class="personal-evidence" controls preload="none" src="{{ row.question.clip }}"></audio></label>
+{% endif %}
+{% endfor %}
+</article>
+{% endfor %}
+<form method="post">{% csrf_token %}
+<input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="index" value="{{ total }}">
+<button name="again" value="1">Practice again</button> <a href="{% url 'my_listening' %}">Choose another set →</a>
+</form></div>
+{% endif %}
+{% endif %}
+{% endblock %}

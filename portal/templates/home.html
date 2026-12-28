@@ -5,14 +5,24 @@
 <p>{{ done }} distinct passage{{ done|pluralize }} completed{% if seen > done %} · {{ seen }} encountered{% endif %}</p>
 <div class="cards">
 <a class="card mode" href="/start/simulation/"><span class="eyebrow">01 &nbsp; / &nbsp; Timed</span><h2>DLPT simulation</h2><p>Estimate your Russian reading or listening level with an adaptive test.</p><strong>Set up a test →</strong></a>
-<a class="card mode" href="/start/assessment/"><span class="eyebrow">02 &nbsp; / &nbsp; Authentic material</span><h2>Assessment</h2><p>Choose a level and practice with independently sourced Russian material.</p><strong>Choose recordings →</strong></a>
+<a class="card mode" href="/start/assessment/"><span class="eyebrow">02 &nbsp; / &nbsp; Authentic material</span><h2>Assessment</h2><p>Practice daily or take your weekly listening benchmark on fresh recordings.</p><strong>Choose recordings →</strong></a>
 <a class="card mode" href="/start/drill/"><span class="eyebrow">03 &nbsp; / &nbsp; Focused practice</span><h2>Drill</h2><p>Practice one skill across five passages, then try it on fresh assessment material.</p><strong>Choose a focus →</strong></a>
 </div>
 {% if unread != None %}
+{% if has_listening %}
+<div class="grid">
+<a class="card mode" href="{% url 'my_listening' %}">
+<span class="eyebrow">Personal listening · Russian</span>
+<h2>My listening</h2>
+<p>Practice with Russian Radio Show interviews and Daily Learner News.</p>
+<strong>Choose a listening set →</strong></a>
+{% endif %}
 <a class="card mode" href="{% url 'articles' %}">
 <span class="eyebrow">Personal reading · Russian</span>
 <h2>My articles{% if unread %} · {{ unread }} unread{% endif %}</h2>
 <strong>{% if unread %}Open reading practice{% else %}Connect ChatGPT or review saved articles{% endif %} →</strong></a>
+{% if has_listening %}</div>{% endif %}
+{% include 'inbox_refresh.html' %}
 {% endif %}
 {% include "recommend.html" %}
 {% if active %}<section class="card"><h2>Continue practice</h2>

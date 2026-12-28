@@ -1,0 +1,21 @@
+<section class="card setup" id="benchmark">
+<p class="eyebrow">Measured performance · Week of {{ benchmark.week|date:"M j" }}</p>
+<h2>Weekly listening benchmark</h2>
+<p>Allow 15–20 minutes. You’ll hear four unseen level 1+ passages and six at level 2. Each plays twice at normal speed with a beep between plays. Answer one factual question and one detail question per passage.</p>
+{% if benchmark.done %}
+<p>You’ve submitted this week’s benchmark. A new week starts Monday at 00:00 UTC.</p>
+<a href="/progress/#measured">See measured performance →</a>
+{% elif benchmark.pending %}
+<a href="/practice/{{ benchmark.pending.id }}/">Go to your running benchmark →</a>
+{% elif benchmark.ready %}
+<p>Stay on this screen. Leaving the tab, interrupting playback or running out of time ends the benchmark. Review opens after you submit all 20 answers.</p>
+<form method="post" id="benchmark-start">{% csrf_token %}
+<label class="check"><input type="checkbox" name="quiet" required value="yes">I’m in a quiet place.</label>
+<label class="check"><input type="checkbox" name="headphones" required value="yes">I’m using headphones.</label>
+<label class="check"><input type="checkbox" name="attention" required value="yes">I can give this my full attention.</label>
+<button name="benchmark" value="yes" class="primary">Start 20-minute benchmark</button>
+</form>
+{% else %}
+<p class="notice">Waiting for {% for level,n in benchmark.missing.items %}{{ n }} more at level {{ level }}{% if not forloop.last %} and {% endif %}{% endfor %}. Only approved, unseen recordings matching the benchmark format qualify. You can still practice.</p>
+{% endif %}
+</section>

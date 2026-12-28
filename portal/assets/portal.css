@@ -41,6 +41,7 @@ input:not([type=radio],[type=checkbox]),select,textarea{display:block;margin-top
 input[type=radio],input[type=checkbox]{accent-color:var(--blue);min-width:16px;height:16px;margin:4px 3px 0 0}
 textarea{resize:vertical}
 button,.primary{display:inline-block;cursor:pointer;font-weight:650;margin:16px 8px 10px 0}
+#personal-block button:disabled{opacity:.6;cursor:default}
 .primary{background:var(--blue);color:white;border-color:var(--blue)}
 .primary:hover{background:#193582;text-decoration:none}
 .wide{width:100%}
@@ -67,6 +68,13 @@ table{border-collapse:collapse}
 [hidden]{display:none!important}
 .progress-heading h1{margin:5px 0}
 .progress-heading span{color:var(--muted)}
+.week{display:grid;grid-template-columns:4em 1fr 2em 5.5em;gap:6px;align-items:center;margin:8px 0;font-size:.86rem;font-variant-numeric:tabular-nums}
+.week>div,.week>div>div{background:#eaf0f5;height:10px;border-radius:6px}
+.week>div>div{background:var(--green)}
+.week b,.week span:last-child{text-align:right}
+.benchmark-row{border-top:1px solid var(--line);padding-top:14px}
+#measured .trend-dot{pointer-events:none}
+#measured .trend-stats strong{color:var(--ink)}
 .trends,.skill-trends{--chart:#285ac2;scroll-margin-top:10px}
 .trends h2,.skill-trends h2{margin-top:0}
 #trend-filters{display:grid;grid-template-columns:1fr .63fr 1.2fr auto;gap:12px;align-items:end}

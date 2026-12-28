@@ -85,13 +85,21 @@ def install_batch(path):
     return added
 
 
-def install_pending(bucket):
+def install_pending(bucket, installed=None):
+    """Only inspect the administrator's private mount, never GitHub submissions."""
+    added = 0
     for path in sorted(bucket.glob('listening-*.json')):
         if not re.fullmatch(r'listening-[0-9a-f]{64}\.json',path.name):
             continue
+        if installed is not None and path.name in installed:
+            continue
         try:
             count=install_batch(path)
-        except (ValueError,TypeError,KeyError,AttributeError,IndexError,OSError):
+        except (ValueError,TypeError,KeyError,AttributeError,IndexError,OSError,OverflowError,RecursionError):
             print('Rejected listening batch',path.stem[:22],flush=True)
         else:
+            if installed is not None:
+                installed.add(path.name)
+            added += count
             print('Listening batch',path.stem[:22],'added',count,flush=True)
+    return added

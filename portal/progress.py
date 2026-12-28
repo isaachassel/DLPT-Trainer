@@ -65,7 +65,7 @@ def overview(user, *, trend_filters=None):
     for row in reversed(rows):
         a = row.activity
         seen.add(row.passage)
-        if not row.completed or not a.finished:
+        if not row.completed or not a.finished or a.classification=='interrupted':
             continue
         done.add(row.passage)
         row.results=integrity.valid_results(row,decisions)
@@ -79,7 +79,7 @@ def overview(user, *, trend_filters=None):
         row.results=integrity.valid_results(row,decisions,trusted=True)
         if not row.results or a.mode == 'drill' or row.results[0].get('assisted') or a.label=='ALES vocabulary':
             continue
-        if trend_filters is not None:
+        if trend_filters is not None and a.classification!='benchmark':
             trends.collect(samples, row)
         if a.mode == 'assessment':
             recent_sources[a.language,a.skill].setdefault(row.family, row)

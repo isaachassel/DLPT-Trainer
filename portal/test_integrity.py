@@ -256,7 +256,7 @@ class Eligibility(TestCase):
 class Upgrade(TransactionTestCase):
     def test_backfill_from_previous_schema(self):
         old=[('portal','0002_saved_drills')]
-        new=[('portal','0004_personal_articles')]
+        new=MigrationExecutor(connection).loader.graph.leaf_nodes('portal')
         executor=MigrationExecutor(connection)
         executor.migrate(old)
         try:

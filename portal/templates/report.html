@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 {% block content %}<p class="eyebrow">{{ activity.label }} · {{ activity.skill|title }}</p>
 <section class="card">
+{% if activity.classification == 'benchmark' or activity.classification == 'historical' and activity.mode == 'assessment' and activity.skill == 'listening' and activity.language == 'ru' %}
+{% include 'reclassify.html' %}
+{% elif activity.classification == 'practice' and activity.skill == 'listening' %}<p>Practice{% if activity.context %} · {{ activity.context }}{% endif %} · Excluded from measured performance</p>{% endif %}
 {% if activity.state.repeat %}<p class="notice">This round allowed familiar material. Prior exposure may affect your result.</p>{% endif %}
 {% if simulation %}<h1>{% if simulation.level %}Estimated practice level {{ simulation.level }}{% else %}Insufficient independent evidence{% endif %}</h1>
 {% if simulation.level %}<p>Approximate 90% interval · {{ simulation.low }} to {{ simulation.high }}. This is an uncalibrated practice estimate.</p>{% endif %}
@@ -21,7 +24,8 @@
 <a href="/practice/{{ activity.state.after }}/">Review the drill block</a></section>
 {% endif %}
 {% for l in logs %}<div class="line"><b>{% if activity.state.size %}<a href="?review={{ forloop.counter0 }}">Review passage {{ forloop.counter }}</a>{% elif activity.mode == 'assessment' or simulation or activity.mode == 'drill' %}<a href="?review={{ forloop.counter0 }}">{{ l.label }}</a>{% else %}{{ l.label }}{% endif %}</b><span>{% if l.invalidated %}Invalidated question excluded from scoring. {% endif %}{% for s in l.results %}{{ s.target }} {% if s.correct %}✓{% else %}✕{% endif %} &nbsp;{% endfor %}</span></div>{% endfor %}
-<p>These results are for practice only. Each label suggests a detail to check.</p>
+{% if activity.classification == 'benchmark' %}<p>Weekly listening benchmark · Unofficial results. <a href="/progress/#measured">View measured performance →</a></p>
+{% else %}<p>These results are for practice only. Each label suggests a detail to check.</p>{% endif %}
 {% if not simulation %}{% if activity.mode == 'drill' %}
 {% if linked %}<p><a class="primary" href="/practice/{{ linked.id }}/">{% if linked.finished %}View follow-up results{% else %}Resume follow-up assessment{% endif %}</a></p>
 {% elif block_complete %}<section class="card tip">

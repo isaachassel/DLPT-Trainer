@@ -2,10 +2,13 @@
 {% block content %}
 <div class="testbar"><strong>{{ activity.label }} · {{ activity.skill|title }}</strong>
 {% if simulation %}<span>{{ completed }} / 12 questions completed</span><span id="clock" data-deadline="{{ seconds_left }}">Time remaining</span>
-{% else %}<span>Passage {{ position }} of {{ count }} · {{ log.level }}</span>{% endif %}</div>
+{% else %}<span>Passage {{ position }} of {{ count }} · {{ log.level }}</span>{% endif %}
+{% if controlled %}<span id="clock" data-deadline="{{ seconds_left }}">Time remaining</span>{% endif %}</div>
 <section class="card task">
 {% if activity.state.after %}<p class="eyebrow">Progress check · {{ activity.state.focus }}</p>{% endif %}
-<form method="post" id="task" data-log="{{ log.pk }}">{% csrf_token %}<input type="hidden" name="version" value="{{ activity.version }}">
+{% if controlled %}<p>Stay on this tab until you submit the benchmark. Leaving interrupts the attempt.</p>{% endif %}
+{% if activity.classification == 'benchmark' and activity.submitted and phase == 'review' %}<a href="/progress/#measured">Benchmark submitted · View progress →</a>{% endif %}
+<form method="post" id="task" data-log="{{ log.pk }}" {% if controlled %}data-benchmark="yes"{% endif %}>{% csrf_token %}<input type="hidden" name="version" value="{{ activity.version }}">
 {% if phase == 'review' %}
 <h1>Answer review</h1>
 {% if activity.mode == "assessment" %}<p>Why did you choose each answer? Your optional reflections are private. They help guide your next drill.</p>{% endif %}
@@ -53,7 +56,7 @@
 <fieldset {% if phase != 'answer' %}disabled{% endif %}><legend>{{ forloop.counter }}. {{ stem }}</legend>
 {% for k,text in options %}<label class="option"><input required type="radio" name="q{{ forloop.parentloop.counter0 }}" value="{{ k }}"><strong>{{ k }}</strong> {{ text }}</label>{% endfor %}</fieldset>
 {% endfor %}</div></div>
-{% if phase == 'answer' %}<button name="action" value="submit" class="primary">Submit answers</button>{% endif %}
+{% if phase == 'answer' %}<button name="action" value="submit" class="primary">{% if controlled and position == count %}Submit benchmark{% else %}Submit answers{% endif %}</button>{% endif %}
 {% endif %}
 {% if not archived %}{% if not activity.state.size or position < count or phase != 'review' %}<button name="action" value="end" formnovalidate>{% if activity.state.size %}End block early{% elif phase == 'review' %}Finish review{% else %}End activity{% endif %}</button>{% endif %}{% endif %}
 </form>

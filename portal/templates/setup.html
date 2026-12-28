@@ -1,5 +1,8 @@
 {% extends 'base.html' %}
 {% block content %}<a href="/">← Practice menu</a>
+{% if mode == "assessment" %}
+<div class="setup"><h1>Assessment</h1><a href="#benchmark">Weekly listening benchmark ↓</a></div>
+{% endif %}
 <section class="card setup"><form method="post" id="setup">{% csrf_token %}
 {% if mode == "simulation" %}
 <p class="eyebrow">Timed · 30 minutes</p><h1>DLPT simulation</h1>
@@ -19,8 +22,10 @@
 <button>Exclude recording</button>
 {% else %}<p class="notice">No unseen approved passages remain. More reviewed material is required.</p>{% endif %}
 {% elif mode == "assessment" %}
-<p class="eyebrow">Russian · Focused practice</p><h1>Assessment</h1>
+<p class="eyebrow">Russian · Practice</p>
 <h2>Daily listening</h2>
+<p>News and daily practice count toward training exposure only.</p>
+{% if available %}{% include 'listening_context.html' %}{% endif %}
 <p><strong>{{ daily.fresh }} fresh passages</strong> · {{ daily.plus }} at 1+ · {{ daily.two }} at 2<br>
 {{ daily.days }} full five-passage block{{ daily.days|pluralize }} available · {{ daily.reserve }} spare after today’s block</p>
 {% if daily.ready %}
@@ -74,6 +79,7 @@
 <p class="muted">Providers receive only the practice instructions or original drill text. Drill scores stay out of your level estimate.</p>
 <button class="primary">Start drill</button>
 {% endif %}</form>{% if mode == 'simulation' and inventory %}</details>{% endif %}</section>
+{% if mode == 'assessment' %}{% include 'benchmark_setup.html' %}{% include 'inbox_refresh.html' %}{% endif %}
 {% if mode == 'drill' and saved %}
 <section class="card setup" id="saved">
 <h2>Saved listening drills</h2>

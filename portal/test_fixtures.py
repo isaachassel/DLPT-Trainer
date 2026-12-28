@@ -4,9 +4,9 @@ from portal import integrity as I, quality as Q
 from portal.models import Validation
 
 
-def news_set():
+def news_set(*, controlled=False, prefix='synthetic-'):
     for i in range(10):
-        pid='synthetic-'+str(i)
+        pid=prefix+str(i)
         sound=b'ID3'+pid.encode()*1000
         sha=I.cat.digest(sound)
         (settings.RECORDING_DIR/('source-'+sha+'.mp3')).write_bytes(sound)
@@ -20,6 +20,11 @@ def news_set():
                 evidence=[dict(start_seconds=0,end_seconds=.5)],rationale='Synthetic fixture',
                 options=[dict(id=k,text='Choice '+k) for k in 'ABCD'],correct_option_id='C',
                 question_type='focused_detail'))
+        if controlled:
+            r['questions'][0]['question_type']='distributed_factual'
+            r['audio']['duration_seconds']=22
+            r['topic']='Transport'
+            r['body']+=prefix
         v=I.snapshot(r,'independent_news','assessment',status='passed',active=True)
         for q in r['questions']:
             Validation.objects.create(version=v.pk,question=q['id'],status='passed',detail=dict(policy=Q.STANDARD))

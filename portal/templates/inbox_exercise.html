@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<a href="{% url 'my_listening' %}">← My listening</a>
+<section class="card setup">
+<p class="eyebrow">Personal practice · {{ passage.level }} · {{ passage.date }}</p>
+<h1>{{ title }}</h1>
+{% if review %}
+<h2>{{ correct }} of 2 correct</h2>
+<p>This exercise stays out of your Assessment results.</p>
+{% if audio %}<audio controls preload="none" class="personal-evidence" src="{{ audio }}"></audio>{% endif %}
+{% if passage.script %}<p lang="ru">{{ passage.script }}</p>{% endif %}
+<p>{{ passage.source.publisher }} · {{ passage.source.published }}<br>
+<a href="{{ passage.source.url }}" target="_blank" rel="noopener noreferrer">{{ passage.source.title }} ↗</a></p>
+{% for row in review %}
+<h3>{{ row.q.stem }}</h3>
+{% if row.ok %}<b class="eyebrow">Correct</b>{% else %}<p>Your choice — {{ row.picked }}</p>{% endif %}
+<p><strong>{{ row.right }}</strong></p>
+<blockquote lang="ru">{{ row.q.evidence }}</blockquote><p>{{ row.q.why }}</p>
+{% endfor %}
+{% if following %}<a class="primary" href="{% url 'inbox_exercise' following.pk %}">Next exercise →</a>{% endif %}
+{% else %}
+{% if passage.script and not audio %}
+{% if unavailable %}<p role="alert">Saved recording unavailable. No credits used.</p>
+{% elif voice_enabled and speech_left >= passage.script|length %}
+<form method="post">{% csrf_token %}
+<p>This is an adapted report with generated speech. Creating the recording sends the Russian script to ElevenLabs and uses {{ passage.script|length }} of your {{ speech_left }} remaining daily characters. Replays use the saved recording.</p>
+<button name="voice" value="yes" class="primary">Create recording</button></form>
+{% else %}<p>Speech unavailable or daily limit reached. Try again later.</p>{% endif %}
+{% endif %}
+<form method="post" id="personal-block">
+{% csrf_token %}
+{% if audio %}
+<p>Read both questions, then play the adapted report twice with a beep between plays.</p>
+<audio id="controlled" preload="metadata" data-plays="2" src="{{ audio }}"></audio>
+<button id="resume" type="button" class="primary">Play passage</button>
+<span id="status" role="status"></span>
+<input type="hidden" name="heard" value="">
+<input type="hidden" name="seconds">
+{% elif not passage.script %}
+<p>Read both questions and listen twice on the publisher’s page.{% if passage.end_seconds %} Use seconds {{ passage.start_seconds }}–{{ passage.end_seconds }}.{% endif %} Return here to answer.</p>
+<a class="primary" href="{{ passage.source.url }}" rel="noopener noreferrer" target="_blank">Open publisher audio ↗</a>
+<label class="check"><input type="checkbox" name="heard" required> I listened to the recording</label>
+{% if not passage.end_seconds %}<label>Total seconds listened · optional<input name="seconds" type="number" min="1" max="14400"></label>{% endif %}
+{% else %}<input type="hidden" name="heard" value="">{% endif %}
+{% for q in passage.questions %}
+<fieldset><legend>{{ forloop.counter }}. {{ q.stem }}</legend>
+{% for option in q.choices %}
+<label class="option"><input type="radio" required name="q{{ forloop.parentloop.counter0 }}" value="{{ forloop.counter0 }}">{{ option }}</label>
+{% endfor %}</fieldset>
+{% endfor %}
+{% include 'listening_context.html' %}
+<button class="primary" id="personal-next" disabled>Check my answers</button>
+</form>
+{% endif %}
+</section>
+{% endblock %}

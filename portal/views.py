@@ -13,7 +13,7 @@ from django.views.decorators.http import require_http_methods
 from core.russian_study import LEVELS
 from core.news_sprint import SCENES
 from core.session import SessionFlowError
-from . import practice as engine, drills, integrity
+from . import practice as engine, drills, integrity, personal_listening, inbox, benchmark, listening_stats
 from .ales import DIRECTORY
 from .models import Activity, SavedDrill, Article
 from .editorial import CATEGORIES
@@ -29,10 +29,16 @@ def asset(request,name):
 
 @login_required
 def home(request):
+    with transaction.atomic():
+        benchmark.expire_pending(request.user)
     active = Activity.objects.filter(user=request.user,finished=False).defer('state').order_by('-updated')
     unread = (Article.objects.filter(user=request.user, completed=None, archived=False).count()
               if settings.PRIVATE_TRAINING else None)
-    return render(request,'home.html',dict(overview(request.user),active=active[:5], unread=unread))
+    linked = inbox.configured(request.user)
+    listening = linked or bool(personal_listening.library(request.user)) or (
+        inbox.enabled(request.user) and inbox.entries(request.user).exists())
+    return render(request,'home.html',dict(overview(request.user),active=active[:5], unread=unread,
+                                           has_listening=listening, inbox_enabled=linked))
 
 
 @login_required
@@ -41,11 +47,30 @@ def progress(request):
     page = Paginator(rows,20).get_page(request.GET.get('page'))
     decisions=integrity.rulings()
     for row in page.object_list:
-        current=integrity.valid_results(row,decisions)
+        current=[] if row.activity.classification=='interrupted' else integrity.valid_results(row,decisions)
         row.invalidated=len(current)!=len(row.results)
         row.results=current
     return render(request,'progress.html',dict(overview(request.user,trend_filters=request.GET),
-                                               page=page, filters=request.GET))
+                                               page=page, filters=request.GET,
+                                               exposure=listening_stats.exposure(request.user),
+                                               measured=benchmark.performance(request.user)))
+
+
+@login_required
+@require_http_methods(['POST'])
+@transaction.atomic
+def move_to_practice(request, pk):
+    a = get_object_or_404(Activity.objects.select_for_update(), pk=pk, user=request.user,
+                          mode='assessment', skill='listening', language='ru')
+    if not ((a.classification=='benchmark' and a.submitted) or
+            (a.classification=='historical' and a.finished)):
+        raise Http404
+    a.state['previous_classification'] = a.classification
+    a.classification = 'practice'
+    a.context = listening_stats.context(request.POST)
+    a.save(update_fields=['classification','context','state'])
+    messages.success(request,'Moved to practice. Original answers and history were preserved.')
+    return redirect('progress')
 
 
 def start_drill(user,data):
@@ -75,6 +100,9 @@ def start_drill(user,data):
 def setup(request,mode):
     if mode not in ('simulation','assessment','drill'):
         raise Http404
+    if mode=='assessment':
+        with transaction.atomic():
+            benchmark.expire_pending(request.user)
     if request.method=='POST':
         data = request.POST
         try:
@@ -93,11 +121,15 @@ def setup(request,mode):
             with transaction.atomic():
                 if mode=='simulation':
                     a = engine.start_simulation(request.user,data)
+                elif 'benchmark' in data:
+                    a = benchmark.start(request.user,data)
                 elif mode=='assessment' and 'after' in data:
                     block = get_object_or_404(Activity,user=request.user,pk=UUID(data['after']),mode='drill')
                     a = engine.followup(block)
                 else:
                     a = engine.focused(request.user,data)
+                    if a.skill=='listening':
+                        a.context = listening_stats.context(data)
                 a.save()
             return redirect('practice',pk=a.pk)
         except (engine.Invalid,drills.Unavailable) as exc:
@@ -118,8 +150,11 @@ def setup(request,mode):
                      reading=sum(row['reading'] for row in counts),listening=sum(row['listening'] for row in counts))
     if mode=='assessment':
         pool=integrity.available(request.user,'assessment',repeat=True)
+        fresh=engine.daily_candidates(engine.ready_pool(request.user,integrity.available(request.user,'assessment')))
         library=dict(available=bool(pool),news_ready=any(v.collection=='independent_news' for v in pool),
-                     daily=engine.daily_summary(request.user,pool),
+                     inbox_enabled=inbox.configured(request.user),
+                     daily=engine.daily_summary(request.user,pool,fresh),
+                     benchmark=benchmark.availability(request.user,fresh),
                      ales=any(v.collection=='ales' for v in pool))
     return render(request,'setup.html',dict(mode=mode,levels=LEVELS,targets=drills.TARGETS,scenes=SCENES,
         news_skills=drills.TARGETS,recommended=recommended,
@@ -144,7 +179,12 @@ def advance(request,pk,action):
             a = get_object_or_404(Activity.objects.select_for_update(),pk=pk,user=request.user)
             if a.mode in ('assessment','simulation') and not settings.PRIVATE_TRAINING:
                 raise Http404
-            if engine.close_outdated(a) or engine.expire(a):
+            if benchmark.active(a) and (action=='interrupt' or
+                    (request.method=='GET' and a.state.get('phase')=='playing')):
+                benchmark.interrupt(a, 'The benchmark was interrupted.')
+                a.version += 1
+                a.save()
+            elif engine.expire(a) or engine.close_outdated(a):
                 messages.info(request,a.state.get('stop','Activity closed. Submitted answers are saved.'))
                 a.version += 1
                 a.save()
@@ -166,6 +206,8 @@ def practice(request,pk):
         if request.method=='POST' and not deliver:
             return redirect('practice',pk=pk)
         if a.finished:
+            if a.classification=='interrupted':
+                return render(request,'interrupted.html',dict(activity=a))
             if 'review' in request.GET:
                 index = request.GET['review']
                 if (not index.isascii() or not index.isdigit() or len(index)>2

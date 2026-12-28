@@ -1,5 +1,77 @@
 'use strict';
 const byId = id => document.getElementById(id);
+const inbox = byId('inbox-refresh');
+if (inbox) {
+  const check = async auto => {
+    const button = inbox.querySelector('button'), note = inbox.querySelector('span');
+    button.disabled = true;
+    note.textContent = 'Checking…';
+    try {
+      const body = new FormData(inbox);
+      if (auto) body.set('auto', '1');
+      const result = await (await fetch(inbox.action, {method:'POST', body})).json();
+      note.textContent = result.message;
+      if (result.approved && location.pathname === '/start/assessment/' &&
+          !document.querySelector('#setup')?.dataset.edited &&
+          !document.querySelector('#benchmark-start input:checked')) location.reload();
+      else if (result.changed) {
+        if (personalMenu()) location.replace(inbox.querySelector('a').href);
+        else inbox.querySelector('a').hidden = false;
+      }
+    } catch {
+      note.textContent = 'Unable to check right now. Saved practice is still available.';
+    } finally { button.disabled = false; }
+  };
+  const personalMenu = () => location.pathname === inbox.querySelector('a').pathname;
+  const setupForm = byId('setup');
+  if (setupForm) setupForm.addEventListener('input', () => {setupForm.dataset.edited = 'yes';});
+  inbox.onsubmit = event => {event.preventDefault(); check(false);};
+  check(true);
+}
+const personal = byId('personal-block');
+if (personal) {
+  const clip = byId('personal-clip');
+  const heard = personal.elements.heard;
+  const next = byId('personal-next');
+  const ready = () => {
+    const listened = heard.type === 'checkbox' ? heard.checked : heard.value === 'yes';
+    next.disabled = !(listened && personal.elements.q0.value && personal.elements.q1.value);
+  };
+  personal.onchange = ready;
+  personal.onsubmit = () => { next.disabled = true; };
+  if (clip) {
+    // This personal recording already contains both plays and the separator.
+    const button = byId('personal-play'), message = byId('personal-status');
+    button.onclick = async () => {
+      button.disabled = true;
+      clip.playbackRate = 1;
+      try { await clip.play(); }
+      catch {
+        button.disabled = false;
+        message.textContent = 'Playback interrupted. Tap to try again.';
+      }
+    };
+    clip.ontimeupdate = () => {
+      if (!clip.paused) message.textContent = clip.currentTime < clip.duration / 2 ? 'Listen 1 of 2' : 'Listen 2 of 2';
+    };
+    clip.onpause = () => {
+      if (clip.ended) return;
+      button.textContent = 'Resume listening';
+      button.disabled = false;
+    };
+    clip.onended = () => {
+      heard.value = 'yes';
+      button.hidden = true;
+      message.textContent = 'Both listens complete.';
+      ready();
+    };
+  }
+  ready();
+}
+const evidenceClips = document.querySelectorAll('.personal-evidence');
+for (const audio of evidenceClips) audio.onplay = () => {
+  for (const other of evidenceClips) if (other !== audio) other.pause();
+};
 const filters = byId('trend-filters');
 if (filters) {
   filters.querySelector('button').hidden = true;
@@ -10,7 +82,7 @@ if (filters) {
     }
     filters.requestSubmit();
   };
-  const dots = document.querySelectorAll('.trend-dot');
+  const dots = document.querySelectorAll('#trends .trend-dot');
   for (const dot of dots) {
     dot.onclick = () => {
       for (const other of dots) other.setAttribute('aria-pressed', String(other === dot));
@@ -55,9 +127,24 @@ if (size) {
   size.onchange();
 }
 const task = byId('task');
+const timed = task?.dataset.benchmark === 'yes';
+let leaving = false;
+function interrupt() {
+  if (!timed || leaving) return;
+  leaving = true;
+  const body = new URLSearchParams({action:'interrupt', csrfmiddlewaretoken:task.elements.csrfmiddlewaretoken.value});
+  fetch(location.pathname, {method:'POST', body, keepalive:true}).catch(()=>null)
+    .finally(() => location.replace(location.pathname));
+}
+if (timed) {
+  document.addEventListener('visibilitychange', () => {if (document.hidden) interrupt();});
+  window.addEventListener('pagehide', interrupt);
+  task.addEventListener('submit', event => { if (!event.defaultPrevented) leaving = true; });
+  window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+}
 function track(kind) {
   const body=new URLSearchParams({kind,csrfmiddlewaretoken: task.elements.csrfmiddlewaretoken.value});
-  fetch('/events/'+task.dataset.log+'/', {method:'POST',body,keepalive:true}).catch(()=>{});
+  return fetch('/events/'+task.dataset.log+'/', {method:'POST',body,keepalive:true}).catch(()=>null);
 }
 if (byId('transcript')) byId('transcript').ontoggle=e=>{if(e.target.open)track('transcript');};
 for(const form of document.querySelectorAll('form.problem')) form.onsubmit=async e=>{
@@ -109,7 +196,7 @@ if (clock) {
 }
 const player = byId('controlled');
 if (player) {
-  let current = 1, count = Number(player.dataset.plays), context;
+  let current = 1, count = Number(player.dataset.plays), context, receipt;
   const resume = byId('resume'), statusText = byId('status');
   const play = async () => {
     resume.hidden = true;
@@ -126,12 +213,27 @@ if (player) {
       statusText.textContent='Select Continue listening to enable audio.';
     }
   };
-  player.onplaying = () => {statusText.textContent='Listen '+current+' of '+count;if(current===2)track('second_play');};
-  player.onpause = () => {if (!player.ended) resume.hidden=false;};
+  player.onplaying = () => {statusText.textContent='Listen '+current+' of '+count;if(current===2 && task)receipt=track('second_play');};
+  player.onpause = () => {if (!player.ended) {if (timed) interrupt(); else resume.hidden=false;}};
+  if (timed) {
+    player.onerror = interrupt;
+    player.onratechange = () => { if (player.playbackRate !== 1) interrupt(); };
+  }
   player.onended = () => {
     if (current===count) {
+      if (personal) {
+        if (personal.elements.seconds) personal.elements.seconds.value = String(player.duration * count);
+        personal.elements.heard.value='yes';
+        personal.onchange();
+        statusText.textContent='Both listens complete.';
+        return;
+      }
       statusText.textContent=count===1?'Recording complete. Enabling answers…':'Both listens complete. Enabling answers…';
-      byId('heard').click();
+      if (timed) Promise.resolve(receipt).then(r => {
+        if (!r?.ok) interrupt();
+        else if (!leaving) byId('heard').click();
+      });
+      else byId('heard').click();
       return;
     }
     current++;
@@ -148,7 +250,7 @@ if (player) {
     beep.start(t);beep.stop(t+.31);
   };
   resume.onclick=play;
-  play();
+  if (!personal) play();
 }
 const review=byId('review');
 if (review) {

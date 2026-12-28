@@ -1,6 +1,7 @@
 """Learner reports are separate from notes. Only staff can append decisions."""
 import base64
 import json
+import time
 
 from django.conf import settings
 from django.contrib import messages
@@ -22,7 +23,7 @@ STATUSES=('PENDING_REVIEW','CONFIRMED_VALID','CONFIRMED_DEFECTIVE','CORRECTED','
 
 def reviewable(log):
     a=log.activity
-    return log.completed and (a.finished or
+    return a.classification!='interrupted' and log.completed and (a.finished or
         (a.state.get('phase')=='review' and a.state.get('current')==log.pk))
 
 
@@ -42,6 +43,8 @@ def event(request,pk):
     a=log.activity
     kind=request.POST.get('kind')
     if kind=='second_play' and a.state.get('current')==pk and a.state.get('phase')=='playing' and not a.finished:
+        if a.classification=='benchmark' and time.time() < a.state['until'] - a.state['duration'] - .35:
+            raise Http404
         if not I.Exposure.objects.filter(attempt=a,content=log.passage,kind=kind).exists():
             I.track(a,log,kind,1)
     elif reviewable(log) and kind in ('review_play','transcript'):

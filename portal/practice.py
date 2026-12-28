@@ -18,7 +18,7 @@ from core.passage_specs import ContentTimeBudgetError
 from core.preset_bank import PresetBank
 from core.russian_catalog import ROOT, DATABASE, connect, media_bytes
 from .models import Activity
-from . import ales, drills, integrity, quality
+from . import ales, drills, integrity, quality, benchmark
 from .progress import NEWS_SKILLS, REASONS, retry_ids, timeline, suggested, baseline, focus_result
 
 
@@ -40,7 +40,7 @@ def start_simulation(user,data):
     skill,level=data.get('skill'),data.get('level')
     if data.get('language','ru')!='ru' or skill not in ('reading','listening') or level not in study.LEVELS:
         raise Invalid('Select a listed starting level and skill.')
-    a=Activity.objects.create(user=user,mode='simulation',language='ru',skill=skill,level=level,
+    a=Activity.objects.create(user=user,mode='simulation',classification='simulation',language='ru',skill=skill,level=level,
         label='Russian simulation',state=dict(queue=[],index=0,source='simulation',versions={},
         sim={'skill_deadline_epoch':time.time()+1800},repeat=False))
     next_simulation(a)
@@ -156,8 +156,9 @@ def daily_candidates(pool):
             and len(v.record['questions'])==2]
 
 
-def daily_summary(user,pool):
-    fresh=daily_candidates(ready_pool(user,integrity.available(user,'assessment')))
+def daily_summary(user,pool,fresh=None):
+    if fresh is None:
+        fresh=daily_candidates(ready_pool(user,integrity.available(user,'assessment')))
     reviews=daily_candidates(ready_pool(user,pool,True))
     return dict(fresh=len(fresh),ready=min(5,len(fresh)),days=len(fresh)//5,
                 plus=sum(v.level=='1+' for v in fresh),two=sum(v.level=='2' for v in fresh),
@@ -286,6 +287,9 @@ def prepare(a):
         # Another device may have opened a second block since this queue was built.
         prior = integrity.seen_tokens(a.user)
         while prior.intersection(integrity.tokens(r)):
+            if benchmark.active(a):
+                benchmark.interrupt(a, 'A recording is no longer unseen.')
+                return
             st['queue'].pop(st['index'])
             if st['index']==len(st['queue']):
                 if not st['index']:
@@ -312,7 +316,8 @@ def prepare(a):
         label = 'ALES · '+r['id'].removeprefix('ales_').replace('_',' ')
     else:
         label = r['questions'][0]['skill']
-    log = a.passages.create(passage=r['id'],family=r.get('exposure_family_id') or r.get('source_passage_id') or r['id'],
+    topic = r.get('topic') or (r.get('source') or {}).get('title') or r.get('ambient_category') or st.get('focus')
+    log = a.passages.create(passage=r['id'],topic=str(topic or ''),family=r.get('exposure_family_id') or r.get('source_passage_id') or r['id'],
                             level=r['provisional_ilr'],label=label)
     integrity.track(a,log,'assignment',links=integrity.tokens(r))
     if a.skill=='reading':
@@ -395,7 +400,16 @@ def grade(a,log,data):
     elif a.mode=='assessment':
         st['index'] += 1
         if 'versions' not in st or st['index']==len(st['queue']):
+            if benchmark.active(a):
+                benchmark.seal(a)
+                if a.finished:
+                    return
             begin_review(a)
+        elif benchmark.active(a):
+            try:
+                prepare(a)
+            except (Invalid, OSError, ValueError, integrity.SourceVersion.DoesNotExist):
+                benchmark.interrupt(a, 'The next recording is no longer available.')
         else:
             prepare(a)
 
@@ -430,6 +444,15 @@ def reflect(log,data):
 def close_outdated(a):
     if a.finished or a.state.get('phase')=='review':
         return False
+    if benchmark.active(a):
+        try:
+            v = version_at(a)
+            if integrity.current(v) and integrity.media(v):
+                return False
+        except (Invalid, OSError, ValueError, integrity.SourceVersion.DoesNotExist):
+            pass
+        benchmark.interrupt(a, 'A recording is no longer available.')
+        return True
     if a.mode=='drill':
         st=a.state
         r=st.get('exercise') or st['exercises'][st['queue'][st['index']]]
@@ -446,6 +469,9 @@ def close_outdated(a):
 
 
 def expire(a):
+    if benchmark.active(a) and benchmark.remaining(a) <= 0:
+        benchmark.interrupt(a, 'The 20-minute time limit expired.')
+        return True
     if a.mode=='simulation' and not a.finished and a.state['sim']['skill_deadline_epoch']<=time.time():
         finish(a,expired=True)
         return True
@@ -496,7 +522,9 @@ def act(a,action,data,*,next_exercise=None):
     st = a.state
     st['phase'] = phase_for(a)
     log = a.passages.get(pk=st['current'])
-    if action=='end' and a.mode=='assessment' and st['phase']!='review':
+    if action=='end' and benchmark.active(a):
+        benchmark.interrupt(a, 'You ended the benchmark before submitting all answers.')
+    elif action=='end' and a.mode=='assessment' and st['phase']!='review':
         begin_review(a)
     elif action=='end':
         if a.mode=='assessment':
@@ -504,9 +532,17 @@ def act(a,action,data,*,next_exercise=None):
         finish(a)
     elif action=='play' and st['phase']=='ready':
         # The browser also waits for the second playback to finish before posting 'heard'.
-        st.update(phase='playing',until=time.time()+LISTENS_PER_PASSAGE*recording_seconds(a)+.35)
+        duration = recording_seconds(a)
+        st.update(phase='playing',until=time.time()+LISTENS_PER_PASSAGE*duration+.35, duration=duration)
         integrity.track(a,log,'playback',1)
     elif action=='heard' and st['phase']=='playing' and time.time()>=st['until']:
+        if benchmark.active(a) and not integrity.Exposure.objects.filter(
+                attempt=a,content=log.passage,kind='second_play').exists():
+            benchmark.interrupt(a, 'Both plays could not be verified.')
+            return
+        if st.get('duration'):
+            log.listening_seconds = st['duration'] * LISTENS_PER_PASSAGE
+            log.save(update_fields=['listening_seconds'])
         st['phase']='answer'
     elif action=='submit' and st['phase']=='answer' and not log.completed:
         grade(a,log,data)
@@ -588,6 +624,8 @@ def display(a,deliver=False):
     p,qs = material(a)
     context = dict(phase=phase,log=log,simulation=a.mode=='simulation',listens=LISTENS_PER_PASSAGE,
                    count=st.get('size',len(st.get('queue',[]))),position=st.get('index',0)+1)
+    if benchmark.active(a):
+        context.update(controlled=True, seconds_left=max(1,int(benchmark.remaining(a))+1))
     if needs_passage(a):
         context.update(drills.budget())
     if a.mode=='simulation' and 'versions' not in st:

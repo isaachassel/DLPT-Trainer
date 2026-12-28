@@ -1,0 +1,8 @@
+<details>
+<summary>{% if activity.classification == 'historical' %}Classify historical attempt{% else %}Testing conditions compromised?{% endif %}</summary>
+<form method="post" action="{% url 'move_to_practice' activity.id %}">{% csrf_token %}
+<p>This permanently moves the entire session to training exposure. Your answers stay saved.</p>
+{% include 'listening_context.html' %}
+<button>Move to practice</button>
+</form>
+</details>

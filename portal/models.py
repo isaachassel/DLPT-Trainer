@@ -32,6 +32,44 @@ class Article(models.Model):
         ordering = ['-created']
 
 
+class InboxEntry(models.Model):
+    """Immutable inbox receipt. Answers refer to this exact private exercise."""
+    user = models.ForeignKey(Learner, on_delete=models.CASCADE)
+    blob = models.CharField(max_length=40)
+    path = models.CharField(max_length=200)
+    track = models.CharField(max_length=20)
+    record = models.JSONField(default=dict)
+    tokens = models.JSONField(default=list)
+    issue = models.CharField(max_length=100, blank=True)
+    audio_digest = models.CharField(max_length=64, blank=True)
+    answers = models.JSONField(default=list)
+    context = models.CharField(max_length=32, blank=True)
+    listening_seconds = models.FloatField(null=True)
+    created = models.DateTimeField(auto_now_add=True)
+    completed = models.DateTimeField(null=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'blob'], name='inbox_user_blob')]
+
+
+class PersonalAttempt(models.Model):
+    """Durable practice-only results for the otherwise session-based listening sets."""
+    user = models.ForeignKey(Learner, on_delete=models.CASCADE)
+    block = models.CharField(max_length=32)
+    position = models.PositiveIntegerField()
+    track = models.CharField(max_length=20)
+    topic = models.TextField()
+    level = models.CharField(max_length=12, blank=True)
+    context = models.CharField(max_length=32, blank=True)
+    listening_seconds = models.FloatField(null=True)
+    correct = models.PositiveIntegerField()
+    total = models.PositiveIntegerField()
+    completed = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user','block','position'], name='one_personal_attempt')]
+
+
 class Challenge(models.Model):
     address_key = models.CharField(max_length=64, primary_key=True)
     digest = models.CharField(max_length=64)
@@ -68,6 +106,12 @@ class Activity(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(Learner, on_delete=models.CASCADE)
     mode = models.CharField(max_length=20)
+    classification = models.CharField(max_length=16, default='practice', db_index=True,
+        choices=[('practice','Practice'), ('historical','Historical / unclassified'),
+                 ('simulation','Simulation'), ('benchmark','Benchmark'), ('interrupted','Interrupted')])
+    context = models.CharField(max_length=32, blank=True)
+    benchmark_week = models.DateField(null=True)
+    submitted = models.DateTimeField(null=True)
     language = models.CharField(max_length=8)
     skill = models.CharField(max_length=12)
     level = models.CharField(max_length=4)
@@ -78,6 +122,10 @@ class Activity(models.Model):
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user','benchmark_week'],
+            condition=models.Q(classification='benchmark'), name='one_weekly_benchmark')]
+
 
 class PassageLog(models.Model):
     """One exposure per delivered passage, including incomplete attempts."""
@@ -87,6 +135,8 @@ class PassageLog(models.Model):
     level = models.CharField(max_length=4)
     label = models.CharField(max_length=150)
     results = models.JSONField(default=list)
+    listening_seconds = models.FloatField(null=True)
+    topic = models.TextField(blank=True)
     created = models.DateTimeField(auto_now_add=True)
     completed = models.DateTimeField(null=True)
 

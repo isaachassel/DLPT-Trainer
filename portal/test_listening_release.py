@@ -1,7 +1,9 @@
 import base64
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from django.test import TestCase, override_settings
 from core.russian_catalog import digest
@@ -67,6 +69,27 @@ class ListeningRelease(TestCase):
         with self.assertRaises(ValueError):
             self.install()
         self.assertFalse(SourceVersion.objects.exists())
+
+    def test_refresh_uses_only_preapproved_private_mount(self):
+        user=Learner.objects.create_user(username='fixture',email='sample@example.org')
+        self.client.force_login(user)
+        processed=set()
+        def check():
+            return release.install_pending(self.folder, processed)
+        self.assertEqual(check(),0)
+        data=json.dumps(dict(schema='listening-1',items=[self.item])).encode()
+        name='listening-'+digest(data)+'.json'
+        (self.folder/name).write_bytes(data)
+        with override_settings(OWNER=str(user.pk),REFRESH_LISTENING=check), patch.dict(
+                os.environ,PORTAL_INBOX_TOKEN='test'), patch('portal.inbox.sync',side_effect=OSError):
+            result=self.client.post('/listening/inbox/refresh/')
+        self.assertEqual(result.json()['approved'],1)
+        self.assertEqual(processed,{name})
+        with patch.object(release,'install_batch') as install:
+            self.assertEqual(check(),0)
+            install.assert_not_called()
+        self.assertEqual(len(integrity.available(user,'assessment')),1)
+        self.assertFalse(Exposure.objects.exists())
 
     def test_protected_source_and_unsafe_destination(self):
         r=self.item['record']
