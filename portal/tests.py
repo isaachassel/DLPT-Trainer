@@ -506,7 +506,65 @@ class Practice(TestCase):
             self.assertEqual(tts.call_count,1)
             self.assertContains(self.step('next'),'Passage 2 of 5')
             self.assertEqual(tts.call_count,2)
-            self.assertEqual(writer.call_count,2)
+            self.assertEqual(writer.call_count,1)  # No automatic retry when the library can finish the block.
+
+    @override_settings(VOICE_DAILY=3000,AI_DAILY=10,LOCAL=False)
+    @patch('portal.drills.ElevenLabs.monologue',return_value=b'ID3'+b'0'*16000)
+    @patch('portal.drills.InferenceWriter.generate_json')
+    def test_empty_library_full_block_in_three_calls(self,writer,tts):
+        import json
+        from portal.test_fixtures import responses
+        from portal.models import ReviewedDrill
+        def generate(system,prompt,schema,**kwargs):
+            data=json.loads(prompt)
+            if schema is drills.Solutions:
+                self.assertEqual(set(data[0]),{'slot','russian','question','choices'})
+            n=[drills.Drafts,drills.Solutions,drills.Decisions].index(schema)
+            batch=[]
+            for i in range(5):
+                part=responses()[n]
+                if n==0:
+                    part['stem']+=f' (report {i})'
+                    part['passage']=part['facts'][0]['quote_ru']=f'Сообщение {i}. '+part['passage']
+                else:
+                    part['slot']=i
+                batch.append(part)
+            return schema.model_validate({'items':batch[::-1] if n else batch})
+        writer.side_effect=generate
+        drills.reserve(writing=7)
+        with patch.dict('os.environ',PORTAL_HF_INFERENCE_TOKEN='fixture'),patch('portal.curated.checked',return_value=False):
+            self.start('drill',target='Inference',level='2',size='5',skill='listening',spend='yes',ai='yes')
+            self.assertEqual(drills.budget()['ai_left'],0)
+            self.assertEqual(ReviewedDrill.objects.filter(user=self.user).count(),5)
+            self.assertFalse(list(drills.library(self.other,'Inference','2','listening',set())))
+            for i in range(5):
+                self.assertEqual(tts.call_count,i+1)
+                self.listen()
+                self.answer(True)
+                self.step('next')
+            self.assertEqual(writer.call_count,3)
+            self.assertEqual(PassageLog.objects.values('passage').distinct().count(),5)
+            self.assertTrue(self.a.finished)
+
+    @override_settings(VOICE_DAILY=3000,AI_DAILY=10,LOCAL=False)
+    @patch('portal.drills.ElevenLabs.monologue')
+    @patch('portal.drills.InferenceWriter.generate_json')
+    def test_partial_batch_preserves_only_approved_unseen_items(self,writer,tts):
+        from portal.test_fixtures import responses
+        from portal.models import ReviewedDrill
+        draft,blind,edit=responses()
+        writer.side_effect=[drills.Drafts(items=[draft,draft]),drills.Solutions(items=[dict(blind,slot=0)]),
+                            drills.Decisions(items=[dict(edit,slot=0)])]
+        with patch.dict('os.environ',PORTAL_HF_INFERENCE_TOKEN='fixture'),patch('portal.curated.checked',return_value=False):
+            data=dict(target='Inference',level='2',size='5',skill='listening',spend='yes',ai='yes')
+            self.assertContains(self.client.post('/start/drill/',data),'1 unseen')
+            self.assertEqual(ReviewedDrill.objects.count(),1)
+            self.assertFalse(Activity.objects.exists())
+            tts.assert_not_called()
+            tts.return_value=b'ID3'+b'0'*16000
+            self.start('drill',**dict(data,size='1'))
+            self.assertEqual(writer.call_count,3)
+            self.assertEqual(tts.call_count,1)
 
     def test_reading_block_cannot_check_transfer_on_sls(self):
         self.start('drill',target='Main idea',skill='reading',level='2+',size='5')

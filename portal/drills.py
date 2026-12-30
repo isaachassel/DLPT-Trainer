@@ -15,7 +15,7 @@ from core import russian_drills, russian_study
 from core.config import get_settings
 from core.elevenlabs import ElevenLabs
 from core.russian_catalog import DATABASE, ROOT, digest
-from .models import Activity, ProviderUse, SavedDrill, Validation
+from .models import Activity, ProviderUse, ReviewedDrill, SavedDrill, Validation
 from . import integrity, quality
 
 TARGETS = (*russian_drills.ADDITIONAL,*russian_study.TARGETS)
@@ -23,6 +23,27 @@ VOICE_SPEC = (ElevenLabs.monologue_model, ElevenLabs.monologue_format)
 HF_MODEL = 'Qwen/Qwen3-30B-A3B-Instruct-2507:nebius'
 generation_lock = RLock()
 BLOCK_SIZE = 5
+CONTEXTS = ('local services','travel','work','trade','leisure')
+
+
+class Drafts(quality.Check):
+    items: list[quality.Draft]
+
+
+class Solution(quality.Blind):
+    slot: int
+
+
+class Solutions(quality.Check):
+    items: list[Solution]
+
+
+class Decision(quality.Editorial):
+    slot: int
+
+
+class Decisions(quality.Check):
+    items: list[Decision]
 
 
 class Unavailable(ValueError):
@@ -153,24 +174,29 @@ def prepared(target,level,skill,number,block_index):
     return r
 
 
-def ask(provider,system,data,schema):
+def ask(provider,system,data,schema,*,max_tokens=2400):
     reserve(writing=1)
-    result=provider.generate_json(system,json.dumps(data,ensure_ascii=False),schema,max_tokens=2400)
+    result=provider.generate_json(system,json.dumps(data,ensure_ascii=False),schema,max_tokens=max_tokens)
     return result.model_dump()
 
 
-def new_drill(provider,target,level,skill,index):
-    from .quality import Draft
-    if budget()['ai_left']<3:
-        raise Unavailable('Three writing requests are needed for generation and independent checks.')
-    data=ask(provider,'Create an original short Russian passage under 450 characters. Invent the facts. '
+WRITE = ('Create an original short Russian passage under 450 characters. Invent the facts. '
         'First decompose it into facts with exact Russian quotes and English interpretations. Then write '
         'a focused English question and four distinct English choices based on those facts. Give the zero-based '
         'correct_index, a concise English rationale and the main supporting fact ID. Use concrete contrasts '
         'about the requested skill. Give one fact ID and one classification for each choice, in order. '
-        'For the correct choice use supported. No speaker labels or stage directions.',
-        dict(skill=skill,target=target,level=level,context=('local services','travel','work','trade','leisure')[index],
-             allowed=list(quality.CLASS)),Draft)
+        'For the correct choice use supported. No speaker labels or stage directions.')
+
+
+def new_drill(provider,target,level,skill,index):
+    if budget()['ai_left']<3:
+        raise Unavailable('Three writing requests are needed for generation and independent checks.')
+    data=ask(provider,WRITE,dict(skill=skill,target=target,level=level,context=CONTEXTS[index],
+                                allowed=list(quality.CLASS)),quality.Draft)
+    return from_draft(data,target,level,skill)
+
+
+def from_draft(data,target,level,skill):
     text=data['passage']
     if len(text)>800 or not re.search('[А-Яа-я]',text):
         raise ValueError('invalid_source')
@@ -221,6 +247,8 @@ def library(user, target, level, skill, seen):
             for saved in SavedDrill.objects.filter(user=user).order_by('-created'):
                 if saved.recording==recording_key(user,saved.exercise['body']):
                     yield saved.exercise,False
+        for r in ReviewedDrill.objects.filter(user=user).order_by('pk').values_list('exercise',flat=True):
+            yield r,False
         for v in integrity.versions().filter(role='drill',active=True,level=level,skill=skill):
             yield v.record,False
         for i in range(len(russian_drills.examples_for(target))):
@@ -236,6 +264,94 @@ def library(user, target, level, skill, seen):
             yield r
 
 
+def writer():
+    if os.getenv('PORTAL_HF_INFERENCE_TOKEN','').strip():
+        return InferenceWriter()
+    from core.generation import HostedProvider
+    return HostedProvider(get_settings())
+
+
+def screen(draft, seen):
+    if not seen.isdisjoint(drill_tokens(draft)):
+        raise ValueError('duplicate')
+    if (ROOT/DATABASE).is_file():
+        with integrity.cat.connect(news_only=True) as db:
+            installed=db.execute('SELECT 1 FROM installation WHERE enabled=1').fetchone()
+        if installed:
+            russian_study.guard_drill(draft)
+    if any(set(integrity.tokens(draft)).intersection(t) for t in
+           integrity.versions().filter(role__in=('simulation','archive','reserved')).values_list('tokens',flat=True)):
+        raise ValueError('protected_source')
+    quality.structure(draft,draft['questions'][0],drill=True)
+
+
+def quarantine(draft, exc):
+    Validation.objects.create(version=integrity.fingerprint(draft),question='generated',
+        status='quarantined',detail={'issue':'generation_or_validation','draft':draft,
+                                     'failure':type(exc).__name__})
+
+
+def review_batch(provider, prompt, tasks, schema):
+    # Slot IDs prevent reordered, missing or duplicate responses being misapplied.
+    response=ask(provider,prompt+' Process each entry separately. Return exactly one result '
+                 'per entry with its original integer slot.',tasks,schema,max_tokens=6000)
+    results={}
+    for result in response['items']:
+        slot=result.pop('slot')
+        if slot in results:
+            raise ValueError('duplicate_review')
+        results[slot]=result
+    if set(results)!={task['slot'] for task in tasks}:
+        raise ValueError('unmatched_review')
+    return results
+
+
+def refill(user,target,level,skill,seen):
+    """Three independent calls for a block. Persist only individually verified texts."""
+    import secrets
+    provider=writer()
+    drafts=ask(provider,WRITE+' Produce five unrelated exercises, one per context. '
+        'Use two or three short sentences each. Vary the correct position, names and scenarios. '
+        'Use believable alternatives. Keep evidence verbatim and explanations concise.',
+        dict(target=target,level=level,skill=skill,contexts=CONTEXTS,allowed=list(quality.CLASS),
+             variation=secrets.token_hex(4)),Drafts,max_tokens=6000)
+    candidates={}
+    excluded=seen.copy()
+    for slot,data in enumerate(drafts['items'][:BLOCK_SIZE]):
+        try:
+            r=from_draft(data,target,level,skill)
+            screen(r,excluded)
+            excluded.update(drill_tokens(r))
+            candidates[slot]=r
+        except (ValueError,KeyError,IndexError,StopIteration) as exc:
+            quarantine(data,exc)
+    if not candidates:
+        return
+    blind=review_batch(provider,quality.SOLVE,
+        [dict(slot=i,**quality.blind_input(r,r['questions'][0])) for i,r in candidates.items()],Solutions)
+    tasks=[]
+    for i,r in candidates.items():
+        q=r['questions'][0]
+        try:
+            quality.independent(r,q,blind[i])
+            tasks.append(dict(slot=i,item=r,question=q['id'],blind=blind[i]))
+        except ValueError as exc:
+            quarantine(r,exc)
+    if not tasks:
+        return
+    decisions=review_batch(provider,quality.EDIT,tasks,Decisions)
+    for i,decision in decisions.items():
+        r=candidates[i]
+        version=integrity.drill_hash(r)
+        try:
+            quality.validate(r,r['questions'][0],version,
+                lambda _,result=blind[i]:result,lambda _,result=decision:result,drill=True)
+        except ValueError:
+            continue
+        if approved(r):
+            ReviewedDrill.objects.get_or_create(user=user,version=version,defaults={'exercise':r})
+
+
 def generate(user, target, level, skill, ai, spend, *, previous=None):
     if target not in TARGETS or level not in russian_study.LEVELS or skill not in ('reading','listening'):
         raise Unavailable('Choose a valid focus, skill and level.')
@@ -244,59 +360,67 @@ def generate(user, target, level, skill, ai, spend, *, previous=None):
     if listening and not (enabled['speech_enabled'] and spend):
         raise Unavailable('Listening needs an enabled ElevenLabs account and the credit checkbox.')
     with generation_lock:
+        from itertools import islice
         index=len(previous or [])
         if index>=BLOCK_SIZE:
             raise Unavailable('This block is complete.')
         seen=drill_history(user,previous)
         left=budget()
-        capacity=left['ai_left']//3 if ai and enabled['ai_enabled'] and (not listening or left['speech_left']>=10) else 0
-        alternatives=library(user,target,level,skill,seen)
-        fallback=None
-        if previous==[] and capacity<BLOCK_SIZE:
-            # Avoid starting a block we already know cannot be filled.
-            from itertools import islice
-            ready=list(islice(alternatives,BLOCK_SIZE-capacity))
-            if len(ready)+capacity<BLOCK_SIZE:
-                raise Unavailable(f'Not enough fresh drills for five passages. {len(ready)} unseen examples '
-                                  f'available and up to {capacity} can be generated. Try a quick drill if available, '
-                                  'change focus or return when the writing budget resets. No speech requested.')
-            fallback=next(iter(ready),None)
+        can_write=ai and enabled['ai_enabled'] and left['ai_left']>=3 and (not listening or left['speech_left']>=10)
+        def available():
+            return list(islice(library(user,target,level,skill,seen),BLOCK_SIZE-index))
+        ready=available()
         exercise=None
-        if capacity:
-            if os.getenv('PORTAL_HF_INFERENCE_TOKEN','').strip():
-                provider=InferenceWriter()
-            else:
-                from core.generation import HostedProvider
-                provider=HostedProvider(get_settings())
+        problem=''
+        # Use previously checked text before buying more. Speech stays lazy.
+        cached=ready and ReviewedDrill.objects.filter(user=user,version=integrity.drill_hash(ready[0])).exists()
+        if previous==[]:
+            if listening and not left['speech_left'] and (len(ready)<BLOCK_SIZE or any('recording' not in r for r in ready)):
+                raise Unavailable('No speech characters remain. Choose a saved recording or reading practice.')
+            if can_write and (not cached or len(ready)<BLOCK_SIZE):
+                try:
+                    refill(user,target,level,skill,seen)
+                except Unavailable as exc:
+                    problem=str(exc)+' '
+                except Exception as exc:
+                    quarantine({},exc)
+                    problem='The writing or review service did not finish. '
+                ready=available()
+            if len(ready)<BLOCK_SIZE:
+                if not problem:
+                    if can_write:
+                        problem='Too few new passages passed review. '
+                    elif ai and left['ai_left']<3:
+                        problem='Generation needs three writing requests. '
+                    elif not ai:
+                        problem='New writing is off. '
+                tip='Choose a quick drill to use one now.' if ready else 'Try another focus or level.'
+                raise Unavailable(f'Not enough fresh drills for five passages. {len(ready)} unseen examples '
+                                  f'available. {problem}{tip} No speech requested.')
+            needed=sum(len(r['body']) for r in ready if 'recording' not in r)
+            if listening and needed>left['speech_left']:
+                raise Unavailable(f'This block needs {needed} speech characters. {left["speech_left"]} remain. '
+                                  'Choose a quick drill or reading. No speech requested.')
+        elif can_write and not cached and (previous is None or not ready):
+            # Single drills and legacy blocks with an exhausted library.
             try:
+                provider=writer()
                 draft=new_drill(provider,target,level,skill,index)
-                if not seen.isdisjoint(drill_tokens(draft)):
-                    raise ValueError('duplicate')
-                if (ROOT/DATABASE).is_file():
-                    with integrity.cat.connect(news_only=True) as db:
-                        installed=db.execute('SELECT 1 FROM installation WHERE enabled=1').fetchone()
-                    if installed:
-                        russian_study.guard_drill(draft)
-                if any(set(integrity.tokens(draft)).intersection(t) for t in
-                       integrity.versions().filter(role__in=('simulation','archive','reserved')).values_list('tokens',flat=True)):
-                    raise ValueError('protected_source')
+                screen(draft,seen)
                 version=integrity.drill_hash(draft)
                 q=draft['questions'][0]
                 quality.validate(draft,q,version,
                     lambda d:ask(provider,quality.SOLVE,d,quality.Blind),
                     lambda d:ask(provider,quality.EDIT,d,quality.Editorial),drill=True)
                 exercise=draft
-            except Unavailable:
-                # No unvalidated item is voiced. Try the reviewed local library.
-                pass
+            except Unavailable as exc:
+                problem=str(exc)+' '
             except Exception as exc:
-                Validation.objects.create(version=integrity.fingerprint(locals().get('draft',{})),
-                    question='generated',status='quarantined',detail={'issue':'generation_or_validation',
-                    'draft':locals().get('draft',{}),'failure':type(exc).__name__})
+                quarantine(locals().get('draft',{}),exc)
         if not exercise:
-            exercise=fallback or next(alternatives,None)
+            exercise=next(iter(ready),None)
         if not exercise or not approved(exercise):
-            raise Unavailable('No fresh validated drill is available for this focus. No speech requested. '
+            raise Unavailable(problem+'No fresh validated drill is available for this focus. No speech requested. '
                               'Try again later or choose another focus. Your previous answers are saved.')
         if listening:
             if 'recording' not in exercise:

@@ -64,7 +64,7 @@ class Checkpoints:
             return z.read('secret').decode()
 
     def backup_before_upgrade(self,bucket):
-        backup=bucket/'pre-integrity-v1.zip'
+        backup=bucket/'pre-reviewed-drills-v1.zip'
         if self.generation and not backup.exists():
             original=self.restored_path.read_bytes()
             backup.write_bytes(original)

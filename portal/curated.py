@@ -2,6 +2,66 @@
 from . import integrity, quality
 
 REVIEWS = {
+    "4df151803d69fe95b5db7a7c62fbf2bfa9ec83ce8d75d739be1df2d800af9474": {
+        "answer": "To reduce the weight of his checked bag",
+        "quote": "снова поставил чемодан на весы",
+        "reason": "Weighing the suitcase again shows that its weight prompted the change.",
+        "review": "8d2dcac7a26fdef5e51640cbd93b85c8e6c8f389a051577d4e14053242984475"
+    },
+    "2d6db9c1a3c3fec663bfa7f36e8ac4cda80baec84d6fe20bceb9f70ee511f903": {
+        "answer": "Made an exception for a regular customer",
+        "quote": "повернула ключ и протянула ему батон",
+        "reason": "She unlocked the door and handed over bread despite the closed sign.",
+        "review": "3b292027d687ac6cad06c277c2c099e3df1574739712731e8906bc79641622f2"
+    },
+    "9596edb45dc929a9608759209692f20ddf143b9f4ea524f4033c2407705f11e0": {
+        "answer": "A local electrical problem in his home",
+        "quote": "пошёл проверять щиток",
+        "reason": "Nearby homes still have power, so Igor checks his own electrical panel.",
+        "review": "c205e34db6dfe876e0e3cf0ac56ecd6c37d0fde9b39c1fa8a566784e1a8798b3"
+    },
+    "690fe49217da887b2ae9649326463e9e4e37f486954a105d21d3829163058ebc": {
+        "answer": "An ingredient in her meal",
+        "quote": "показала в меню строчку «без орехов»",
+        "reason": "She points to the promise of no nuts and the cook checks the ingredients.",
+        "review": "7bf074cdab1c51d0057871895232c751ae79a42d6e2a99fbb6e6d1ac3e9eabb3"
+    },
+    "c7c04d31990fac04b7f3a9bddf2cf89749276b0cf6bba081f0ace75ecc6ead01": {
+        "answer": "No tickets are currently available",
+        "quote": "если кто-нибудь вернёт билет",
+        "reason": "She is waiting for a return before she can get a seat.",
+        "review": "0ceebc4119f333878d0ebac583e739de1ac78b6aa79875802fcb34ae1e4c2f2b"
+    },
+    "ac698f820896b8e929fc09b8b27b75c8742836e4fe8b6feda528b7d4336f0f0a": {
+        "answer": "Broader participation in the discussion",
+        "quote": "кто обычно молчит",
+        "reason": "The circular seating and invitation to quieter attendees point to wider participation.",
+        "review": "e09fcf1b519a1348eb4ed81494bfc42f35a6e53f242ab3fffa88db7cfb1392b4"
+    },
+    "9646a9d5ab1077a16766ae52744ec5a9fddbaabbbbe701ab71e9468f75d63a66": {
+        "answer": "Some exhibits might arrive late",
+        "quote": "всё ещё ждали разрешения на вывоз",
+        "reason": "Pending export clearance creates uncertainty about when the paintings will arrive.",
+        "review": "ba85af43e9fe462d42b19fa8cc130084907664d0fba01277042ded1b25b6ef59"
+    },
+    "e580b130149ff59239fcc516c4edd5a98a41885833f2317cd6457993765762b0": {
+        "answer": "Moving to another home",
+        "quote": "фирмы, которая перевозит мебель",
+        "reason": "Asking for movers instead of extending the lease suggests she may leave.",
+        "review": "1c69cc7fba5e591ea7beafeafa80ba99c5447fc3c7699c21e9fdbbdf02c8d62f"
+    },
+    "f68fbde90a65bd9fd213d53c62022c1cea2679bad172be99990c47d462fe0671": {
+        "answer": "Strong demand from customers",
+        "quote": "разобрали за два дня",
+        "reason": "The shipment sold out in two days without a supplier discount on the new order.",
+        "review": "ff52a5314e46f20e2d6c0a27768dfa71772f35b981559fa4f39a15e76d735fa1"
+    },
+    "d7e6f185211b4b4341fe5e0e9db6bb70eb8d3ebbc9209cab0f1130808d0e5d1b": {
+        "answer": "He came to see his son off",
+        "quote": "помахал с платформы",
+        "reason": "The father waves from the platform as the train leaves after checking his son’s documents.",
+        "review": "e5edafba71677576dbcce3b27d70fb1cbfc1d2841c30f3134730ca02b50196f8"
+    },
     "b2170064a7834b7b751d4b1b1ecd9e359dd5e2fb6c84fc84f32621cc65a8524a": {
         "answer": "Work is underway.",
         "quote": "меняют ограждения",

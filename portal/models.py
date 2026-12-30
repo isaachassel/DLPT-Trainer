@@ -90,6 +90,16 @@ class ProviderUse(models.Model):
     characters = models.PositiveIntegerField(default=0)
 
 
+class ReviewedDrill(models.Model):
+    """Private text pool. Assignment, playback and exposure are separate events."""
+    user = models.ForeignKey(Learner, on_delete=models.CASCADE)
+    version = models.CharField(max_length=64)
+    exercise = models.JSONField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user','version'], name='unique_reviewed_drill')]
+
+
 class SavedDrill(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(Learner, on_delete=models.CASCADE)

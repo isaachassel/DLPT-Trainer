@@ -69,7 +69,7 @@
 <div class="grid"><label>Skill<select name="skill" id="drillSkill"><option value="reading">Reading</option><option value="listening" {% if skill == 'listening' and speech_enabled %}selected{% endif %} {% if not speech_enabled %}disabled{% endif %}>Listening · ElevenLabs</option></select></label>
 <label>Target level<select name="level">{% for l in levels %}<option {% if l == band %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label></div>
 <label class="check"><input type="checkbox" name="ai" {% if ai_enabled and ai_left >= 3 %}checked{% else %}disabled{% endif %}> Generate new passages for this focus and level</label>
-<p class="muted">{% if ai_enabled %}{{ ai_left }} of {{ ai_limit }} writing requests left. Each new exercise needs three requests for writing, independent solving and editorial checks. When unavailable, the trainer looks for a validated example.{% else %}AI writing is offline. Only previously validated exercises are available.{% endif %}</p>
+<p class="muted">{% if ai_enabled %}{{ ai_left }} of {{ ai_limit }} writing requests left. A new block uses up to three requests total, one each for writing, blind solving and editorial review. Only passages that pass review are used. Unseen saved passages need no writing requests.{% if ai_left < 3 %} New writing needs three requests. You can still use reviewed passages.{% endif %}{% else %}AI writing is offline. Only previously validated exercises are available.{% endif %}</p>
 {% if speech_enabled %}<div id="speech" class="card tip">
 <b>{{ speech_left }} of {{ speech_limit }} speech characters left</b>
 <p class="muted">Usage drops off 24 hours after each request. Failed requests can count toward these limits.</p>
