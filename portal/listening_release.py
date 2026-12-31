@@ -9,7 +9,7 @@ from django.conf import settings
 from django.db import transaction
 
 from core.russian_catalog import digest, require
-from . import integrity, intake, quality
+from . import integrity, intake, quality, weekly_review
 from .models import SourceVersion, Validation
 
 MAX_BYTES = 48 * 1024 * 1024
@@ -26,6 +26,12 @@ def check_record(r):
         require(not r.get(k,'').lower().startswith(('ru-ev','ru-sls','ru-news01','example-','ru-pilot',
                                                     'ru-rev26','ru-expand','ales_')), 'Reserved source')
     require(re.fullmatch(r'audio/[a-zA-Z0-9_-]+\.mp3',r['audio']['path']), 'Invalid audio path')
+
+
+def check_reservation(item):
+    if item['record'].get('weekly_only'):
+        require('weekly_review' in item and weekly_review.Review.model_validate(item['weekly_review']).passes(),
+                'Missing passing weekly approval')
 
 
 def export_batch(records,directory):
@@ -47,8 +53,13 @@ def export_batch(records,directory):
             answers[ticket]=dict(reviewer=sign['solver'],result=passed['blind'])
             edits[ticket]=dict(reviewer=sign['editor'],result=passed['editor'],
                                rights_checked=sign['rights_checked'],media_checked=sign['media_checked'])
-        items.append(dict(record=r,answers=answers,edits=edits,
-                          mp3=base64.b64encode(integrity.media(v)).decode('ascii')))
+        item=dict(record=r,answers=answers,edits=edits,
+                  mp3=base64.b64encode(integrity.media(v)).decode('ascii'))
+        decision=weekly_review.decisions().filter(version=v.pk).first()
+        if decision:
+            item['weekly_review']=decision.detail['review']
+        check_reservation(item)
+        items.append(item)
     data=json.dumps(dict(schema='listening-1',items=items),ensure_ascii=False,sort_keys=True).encode()
     require(len(data)<=MAX_BYTES,'Split the batch before export')
     name='listening-'+digest(data)+'.json'
@@ -71,16 +82,22 @@ def install_batch(path):
         for item in data['items']:
             r=item['record']
             check_record(r)
+            check_reservation(item)
             previous=SourceVersion.objects.filter(content=r['id'])
             if previous.exists():
                 # Never supersede a version, undo retirement or change a local decision.
-                require(previous.filter(pk=integrity.fingerprint(r)).exists(),'Conflicting version')
+                existing=previous.filter(pk=integrity.fingerprint(r)).first()
+                require(existing,'Conflicting version')
+                if 'weekly_review' in item and integrity.current(existing):
+                    weekly_review.record(existing,item['weekly_review'])
                 continue
             audio=base64.b64decode(item['mp3'],validate=True)
             require(digest(audio)==r['audio']['sha256'],'Changed audio')
             (directory/r['audio']['path']).write_bytes(audio)
             v=intake.stage(r,directory)
             intake.approve(v,item['answers'],item['edits'])
+            if 'weekly_review' in item:
+                weekly_review.record(v,item['weekly_review'])
             added+=1
     return added
 

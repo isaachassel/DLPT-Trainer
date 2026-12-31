@@ -1,10 +1,20 @@
 """Synthetic independent recordings, for local tests only."""
 from django.conf import settings
-from portal import integrity as I, quality as Q
+from portal import integrity as I, quality as Q, weekly_review
 from portal.models import Validation
 
 
-def news_set(*, controlled=False, prefix='synthetic-'):
+def weekly_checks(version):
+    return dict(ticket=I.fingerprint([weekly_review.POLICY, version]),
+        cold=dict(reviewer='no-audio', unfamiliar_event=True, no_cross_clues=True,
+            questions=[dict(needs_audio=True, reason='No clue about '+str(i), choices={
+                k:dict(plausible=True, reason='Fixture alternative '+k) for k in 'ABCD'}) for i in range(2)]),
+        editor=dict(reviewer='test-editor', obscure_news=True, familiarity_reason='Local event',
+            questions=[dict(realistic_alternatives=True, requires_recording=True,
+                deciding_detail='Recording detail '+str(i)) for i in range(2)]))
+
+
+def news_set(*, controlled=False, prefix='synthetic-', reviewed=True):
     for i in range(10):
         pid=prefix+str(i)
         sound=b'ID3'+pid.encode()*1000
@@ -22,12 +32,18 @@ def news_set(*, controlled=False, prefix='synthetic-'):
                 question_type='focused_detail'))
         if controlled:
             r['questions'][0]['question_type']='distributed_factual'
-            r['audio']['duration_seconds']=22
+            r['audio']['duration_seconds']=40 if i<4 else 55
+            r['english_translation']='Only two museums opened on Wednesday. The visitors went downtown.'
             r['topic']='Transport'
             r['body']+=prefix
         v=I.snapshot(r,'independent_news','assessment',status='passed',active=True)
         for q in r['questions']:
             Validation.objects.create(version=v.pk,question=q['id'],status='passed',detail=dict(policy=Q.STANDARD))
+            if controlled:
+                Validation.objects.create(version=v.pk,question=q['id'],status='signoff',
+                    detail=dict(solver='test-solver',editor='test-editor'))
+        if controlled and reviewed:
+            weekly_review.record(v,weekly_checks(v.pk))
 
 
 def responses():

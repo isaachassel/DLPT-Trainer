@@ -18,7 +18,7 @@ from core.passage_specs import ContentTimeBudgetError
 from core.preset_bank import PresetBank
 from core.russian_catalog import ROOT, DATABASE, connect, media_bytes
 from .models import Activity
-from . import ales, drills, integrity, quality, benchmark
+from . import ales, drills, integrity, quality, benchmark, weekly_review
 from .progress import NEWS_SKILLS, REASONS, retry_ids, timeline, suggested, baseline, focus_result
 
 
@@ -99,7 +99,7 @@ def filtered(user,data):
         raise Invalid('That collection or focus is unavailable. Choose independent assessment material.')
     assisted=retry or bool(data.get('repeat'))
     candidates=integrity.available(user,'assessment',repeat=assisted)
-    candidates=ready_pool(user,candidates,assisted)
+    candidates=ready_pool(user,weekly_review.practice_pool(candidates),assisted)
     if source=='news' and retry:
         missed=set(retry_ids(user,focus))
         return [v for v in candidates if v.collection=='independent_news' and v.content in missed]
@@ -159,7 +159,8 @@ def daily_candidates(pool):
 def daily_summary(user,pool,fresh=None):
     if fresh is None:
         fresh=daily_candidates(ready_pool(user,integrity.available(user,'assessment')))
-    reviews=daily_candidates(ready_pool(user,pool,True))
+    fresh=weekly_review.practice_pool(fresh)
+    reviews=daily_candidates(ready_pool(user,weekly_review.practice_pool(pool),True))
     return dict(fresh=len(fresh),ready=min(5,len(fresh)),days=len(fresh)//5,
                 plus=sum(v.level=='1+' for v in fresh),two=sum(v.level=='2' for v in fresh),
                 reserve=max(0,len(fresh)-5),shortage=max(0,20-len(fresh)),reviews=len(reviews))
@@ -470,7 +471,7 @@ def close_outdated(a):
 
 def expire(a):
     if benchmark.active(a) and benchmark.remaining(a) <= 0:
-        benchmark.interrupt(a, 'The 20-minute time limit expired.')
+        benchmark.interrupt(a, 'The benchmark time limit expired.')
         return True
     if a.mode=='simulation' and not a.finished and a.state['sim']['skill_deadline_epoch']<=time.time():
         finish(a,expired=True)

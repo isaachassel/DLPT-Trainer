@@ -20,7 +20,7 @@ New supplemental exercises appear in **My listening**. The two existing five-pas
 >
 > For each exercise use exactly two different English questions. Each needs stem, choices (four distinct English strings), answer (integer 0–3), evidence (distinct short, exact Russian phrase) and why (English explanation). Use different supporting details. Avoid questions that reveal each other's answers.
 >
-> In assessment/ use schema assessment-lead-1 and only the five common fields. Supply attributable, rights-cleared independent Russian recordings with levels 1+ or 2 for separate review. Prefer 25–35 seconds of natural speech. Avoid generated or adapted speech, teaching materials, simulation sources, retired items and evaluation sets. Never reuse these sources for supplemental practice. Mark them as leads only in your report.
+> In assessment/ use schema assessment-lead-1 and only the five common fields. Supply attributable, rights-cleared independent Russian recordings with levels 1+ or 2 for separate review. For weekly review, prioritize lesser-known regional news with unpredictable details. Avoid famous events and outcomes a general listener could know. Aim for self-contained clips around 40 seconds at 1+ (35–45) and 55 seconds at 2 (45–60). Avoid generated or adapted speech, teaching materials, simulation sources, retired items and evaluation sets. Never reuse these sources for supplemental practice. Mark them as leads only in your report.
 
 ## Private setup and review
 

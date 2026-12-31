@@ -41,11 +41,20 @@ The optional command `.venv\Scripts\python.exe scripts/portal_ales.py` stages 11
 
 ### Weekly Russian listening benchmark
 
-Use **Assessment → Weekly listening benchmark** once per week. The week starts Monday at 00:00 UTC and is assigned at the start. Confirm a quiet place, headphones and full attention. Allow 15–20 minutes. The server enforces a 20-minute deadline including playback. There is no minimum completion time.
+Use **Assessment → Weekly listening benchmark** once per week. The benchmark week starts Sunday at midnight Pacific time and is assigned at the start. Confirm a quiet place, headphones and full attention. The server enforces a 30-minute deadline including playback. There is no minimum completion time.
 
-Form 1 uses two rounds of 1+, 2, 1+, 2, 2. Each of ten unseen recordings lasts 12–36 seconds and has one distributed factual question followed by one focused detail question. This matches the current approved news releases. The trainer uses the existing reviewed Assessment pool and family exclusions. It reserves the queue at start and permanently excludes opened sources. Setup displays shortages and never substitutes repeats, drills, unreviewed Inbox items or simulation recordings. Daily practice and the benchmark share fresh supply. If you have just enough for the benchmark, take it first.
+Form 2 keeps two rounds of 1+, 2, 1+, 2, 2. Each of ten unseen recordings has exactly two multiple-choice questions, one distributed factual question followed by one focused detail question. Completed and running Form 1 benchmarks retain their original 12–36 second configuration and 20-minute limit. Earlier results stay out of the new trend. The first longer benchmark establishes a new baseline for the week-to-week comparison. Both versions remain visible in history.
 
-Read the choices before playback. Listen twice at normal speed with a beep between plays. Keep the screen awake and the tab visible. A reported tab exit, playback interruption, missing second play, early exit or timeout excludes the attempt. If the browser closes without contacting the trainer, the pending attempt expires after 20 minutes. Browser signals and self-confirmation cannot verify real-world listening conditions.
+| Level | Russian target | Russian minimum | Monologue maximum | Dialogue maximum |
+| --- | ---: | ---: | ---: | ---: |
+| 1+ | 40 s | 35 s | 45 s | 60 s |
+| 2 | 55 s | 45 s | 60 s | 80 s |
+
+The guide's maxima apply to English renditions. When English timing is unavailable the trainer estimates it from the translation at 150 words per minute. Only explicitly identified dialogues get the dialogue allowance. For scheduling, the trainer also caps Russian playback at the same maxima and selects recordings near the targets. The entire set must fit 660 seconds per play, leaving at least eight minutes for beeps, transitions and responses after two plays.
+
+The benchmark draws only from independent news that has passed both ordinary review and [extra weekly review](PORTAL_INTEGRITY.md#weekly-news-review). One reviewer sees just the questions and choices. A separate editor checks that the news is obscure and both answers depend on the recording. Familiar stories or implausible options disqualify a passage for weekly use. Ordinary practice remains available under its existing rules. Source family exclusions still apply. It reserves the queue at start and permanently excludes opened sources. Setup displays shortages and never substitutes repeats, drills, unreviewed Inbox items or simulation recordings. Weekly-approved recordings are reserved. Daily practice, filtered practice and retries cannot draw from this supply.
+
+Read the choices before playback. Listen twice at normal speed with a beep between plays. Keep the screen awake and the tab visible. A reported tab exit, playback interruption, missing second play, early exit or timeout excludes the attempt. If the browser closes without contacting the trainer, the pending attempt expires at its saved deadline. Browser signals and self-confirmation cannot verify real-world listening conditions.
 
 The last submission stores the timestamp, configuration and raw question accuracy overall and by level. Review is optional and cannot change the score. **My progress → Measured performance** compares consecutive valid submissions in percentage points. These are practice indicators only. Retiring a scored question excludes the entire affected form. If a distraction went undetected, open the dated result, choose **Testing conditions compromised?** and move the attempt to practice. This preserves answers and source exposure and releases the weekly slot. The move is permanent.
 

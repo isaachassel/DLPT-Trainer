@@ -13,7 +13,7 @@ from django.views.decorators.http import require_http_methods
 from core.russian_study import LEVELS
 from core.news_sprint import SCENES
 from core.session import SessionFlowError
-from . import practice as engine, drills, integrity, personal_listening, inbox, benchmark, listening_stats
+from . import practice as engine, drills, integrity, personal_listening, inbox, benchmark, listening_stats, weekly_review
 from .ales import DIRECTORY
 from .models import Activity, SavedDrill, Article
 from .editorial import CATEGORIES
@@ -151,11 +151,15 @@ def setup(request,mode):
     if mode=='assessment':
         pool=integrity.available(request.user,'assessment',repeat=True)
         fresh=engine.daily_candidates(engine.ready_pool(request.user,integrity.available(request.user,'assessment')))
+        pool=weekly_review.practice_pool(pool)
         library=dict(available=bool(pool),news_ready=any(v.collection=='independent_news' for v in pool),
                      inbox_enabled=inbox.configured(request.user),
                      daily=engine.daily_summary(request.user,pool,fresh),
                      benchmark=benchmark.availability(request.user,fresh),
                      ales=any(v.collection=='ales' for v in pool))
+        weekly=library['benchmark']
+        needed=sum(weekly['missing'].values()) or (0 if weekly['items'] else len(benchmark.ORDER))
+        weekly['request_count']=library['daily']['shortage']+needed
     return render(request,'setup.html',dict(mode=mode,levels=LEVELS,targets=drills.TARGETS,scenes=SCENES,
         news_skills=drills.TARGETS,recommended=recommended,
         retries=len(retry_ids(request.user)),focus=initial.get('focus',''),source=initial.get('source','news'),

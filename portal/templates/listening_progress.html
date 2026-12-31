@@ -29,25 +29,28 @@
 <h2>Measured performance</h2>
 <p>Only complete, controlled benchmarks count here. Compare your accuracy on unfamiliar recordings as you prepare for the DLPT. These percentages are unofficial and don’t predict a DLPT level.</p>
 {% if measured.points %}
-{% with last=measured.points|last %}
+{% if measured.series %}
+{% with last=measured.series|last %}
 <div class="trend-stats">
 <div>Latest · {{ last.date|date:"M j" }}<strong>{{ last.percent }}%</strong>{{ last.correct }}/{{ last.total }} correct</div>
 {% for level,band in last.levels.items %}<div>ILR {{ level }}<strong>{{ band.percent }}%</strong>{{ band.correct }}/{{ band.total }} correct</div>{% endfor %}
 </div>
 {% if measured.change != None %}<p>{% include 'change.html' with change=measured.change %} since the previous benchmark</p>
+{% elif measured.changed_form %}<p>This is your first benchmark with longer passages. Your earlier scores are shown for reference. Your next benchmark will show the change from this one.</p>
 {% else %}<p>Your first benchmark sets your baseline. Compare results after your next one.</p>{% endif %}
 {% endwith %}
-{% if measured.points|length > 1 %}
+{% if measured.series|length > 1 %}
 <div class="trend-plot" role="img" aria-label="Benchmark accuracy, oldest to newest. Scores listed below.">
 <div class="axis" aria-hidden="true"><span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span></div>
 <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="{{ measured.path }}" vector-effect="non-scaling-stroke"/></svg>
-{% for p in measured.points %}<span class="trend-dot" style="left:{{ p.x|unlocalize }}%;top:{{ p.y|unlocalize }}%"></span>{% endfor %}
+{% for p in measured.series %}<span class="trend-dot" style="left:{{ p.x|unlocalize }}%;top:{{ p.y|unlocalize }}%"></span>{% endfor %}
 </div>
-<div class="trend-axis"><span>{{ measured.points.0.date|date:"M j" }}</span><span>{% with latest=measured.points|last %}{{ latest.date|date:"M j" }}{% endwith %}</span></div>
+<div class="trend-axis"><span>{{ measured.series.0.date|date:"M j" }}</span><span>{% with latest=measured.series|last %}{{ latest.date|date:"M j" }}{% endwith %}</span></div>
 {% endif %}
-<p class="muted">10 passages · 20 questions · 20 minutes · Two listens at normal speed · Dates in UTC</p>
+{% else %}<p>Your first 30-minute benchmark will set your baseline. Earlier results stay in history only.</p>{% endif %}
+<p class="muted">10 passages · 20 questions · Two listens at normal speed · Dates in UTC</p>
 {% for p in measured.points reversed %}
-<details class="benchmark-row"><summary>{{ p.date|date:"M j, Y" }} · {{ p.percent }}% · {{ p.correct }}/{{ p.total }}</summary>
+<details class="benchmark-row"><summary>{{ p.date|date:"M j, Y" }} · {{ p.percent }}% · {{ p.correct }}/{{ p.total }} · {% if p.form == 1 %}20 minutes · History only{% else %}30 minutes{% endif %}</summary>
 {% for level,band in p.levels.items %}<p>ILR {{ level }} · {{ band.percent }}% ({{ band.correct }}/{{ band.total }})</p>{% endfor %}
 <a href="/practice/{{ p.id }}/">Review benchmark →</a>
 {% include 'reclassify.html' with activity=p %}
