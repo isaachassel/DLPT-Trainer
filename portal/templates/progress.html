@@ -6,6 +6,7 @@
   <span>{{ done }} distinct passage{{ done|pluralize }} completed</span>
 </div>
 {% include 'listening_progress.html' %}
+{% if vocab %}{% include 'ales_progress.html' %}{% endif %}
 <details {% if filters.track %}open{% endif %}><summary>Explore practice, simulation and historical results</summary>
 <p>These descriptive charts include unclassified sessions. They are separate from measured performance.</p>
 {% include 'trends.html' %}

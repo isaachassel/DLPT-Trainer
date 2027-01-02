@@ -1,0 +1,33 @@
+<section class="card" id="vocabulary">
+<p class="eyebrow">ALES · Supplemental study</p>
+<div class="row"><h2>Vocabulary mastery</h2><a href="{% url 'ales' %}">Study vocabulary →</a></div>
+<p>{{ vocab.studied }} of {{ vocab.total }} words studied · {{ vocab.due }} cards due. ALES is tracked separately from measured performance.</p>
+<div class="trend-stats">
+<div>Study time<strong>{{ vocab.study_time }}</strong></div>
+<div>Listening exposure<strong>{{ vocab.listening }}</strong></div>
+<div>30-day recall<strong>{% if vocab.reviews %}{{ vocab.retention }}%{% else %}—{% endif %}</strong>{{ vocab.retained }} / {{ vocab.reviews }} rated Good or Easy</div>
+</div>
+<p class="muted">Study time estimates visible time on submitted screens. Listening counts two plays per completed passage or rated listening card. Recall is self-rated.</p>
+<div class="grid">{% for skill in vocab.skills %}<div>
+<h3>{{ skill.name|title }} · {{ skill.studied }} studied</h3>
+<p class="muted">{{ skill.recognized }} of {{ skill.assessed }} checked words recognized without guessing on the latest attempt.</p>
+{% for state, n in skill.states %}<a class="ales-bar" href="{% url 'ales_words' %}?skill={{ skill.name }}&amp;state={{ state|urlencode }}">
+{{ state }}<progress class="ales-meter" value="{{ n }}" max="{{ vocab.total }}" aria-label="{{ state }}"></progress><b>{{ n }}</b></a>{% endfor %}</div>{% endfor %}</div>
+<details><summary>Mastery and daily reviews · Last 14 days</summary>
+<p class="muted">Well known requires a 30-day interval and successful recall on three separate days. Dates use UTC.</p>
+<div class="ales-trend"><b>Day</b><b>Reading<br>well known</b><b>Listening<br>well known</b><b>Cards<br>reviewed</b>
+{% for date,r,l,n in vocab.days %}<span>{{ date|date:"M j" }}</span>
+<span><progress max="{{ vocab.peak }}" value="{{ r }}" aria-label="Reading"></progress>{{ r }}</span>
+<span><progress max="{{ vocab.peak }}" value="{{ l }}" aria-label="Listening"></progress>{{ l }}</span>
+<span><progress max="{{ vocab.daily_peak }}" value="{{ n }}" aria-label="Reviews"></progress>{{ n }}</span>{% endfor %}</div></details>
+<details><summary>Recall over 30 days</summary>
+<p class="muted">Share of cards you rated Good or Easy in each five-day period.</p>
+{% for start,end,pct,n in vocab.recall %}<div class="line"><b>{{ start|date:"M j" }} – {{ end|date:"M j" }}</b>
+{% if n %}<span>{{ pct }}% · {{ n }} reviews</span><progress class="ales-meter" aria-label="Recall" max="100" value="{{ pct }}"></progress>
+{% else %}<span>No reviews</span>{% endif %}</div>{% endfor %}</details>
+<details><summary>Upcoming reviews and frequent misses</summary>
+<div class="grid"><div><h3>Next seven days</h3>
+{% for date,n in vocab.forecast %}<div class="ales-bar">{% if forloop.first %}Today + late{% else %}{{ date|date:"D M j" }}{% endif %}<progress class="ales-meter" aria-label="Due" max="{{ vocab.due_peak }}" value="{{ n }}"></progress>{{ n }}</div>{% endfor %}</div>
+<div><h3>Most missed or guessed</h3>
+{% for term,skill,n in vocab.missed %}<a class="line" href="{% url 'ales_words' %}?skill={{ skill }}&amp;q={{ term|urlencode }}"><b lang="ru">{{ term }}</b> {{ skill|title }} · {{ n }}</a>{% empty %}<p>No misses recorded.</p>{% endfor %}</div></div></details>
+</section>

@@ -27,6 +27,22 @@ p{margin:10px 0 18px;color:var(--muted)}
 .mode strong{margin-top:auto;color:var(--blue)}
 .mode:hover{border-color:var(--blue);text-decoration:none}
 .tip{background:#e7f6f2;border-color:#b3dad2}
+.ales-heading{border-top:4px solid var(--green)}
+.ales-meter,.ales-trend progress{display:block;width:100%;height:13px;accent-color:var(--green)}
+.ales-meter{margin:10px 0}
+.ales-bar{display:grid;grid-template-columns:6.5rem 1fr 2rem;align-items:center;gap:8px;font-size:.9rem}
+#vocabulary a[href$="state=New"] progress{accent-color:#8895aa}
+#vocabulary a[href$="state=Shaky"] progress{accent-color:#ad5316}
+#vocabulary a[href$="state=Learning"] progress{accent-color:var(--blue)}
+.ales-trend{display:grid;grid-template-columns:3rem repeat(3,minmax(0,1fr));font-size:.82rem;gap:9px;align-items:end}
+.ales-trend span{display:flex;align-items:center;gap:6px}
+.ales-trend progress{min-width:0;flex:1}
+.ales-trend span:nth-child(4n+3) progress{accent-color:var(--blue)}
+.ales-ratings{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
+.ales-ratings button{margin:0;color:var(--blue)}
+.ales-menu button:disabled,#ales-session button:disabled{opacity:.55;cursor:default}
+#ales-session fieldset{margin:0 0 24px}
+#ales-session #status{display:block;margin-bottom:12px}
 .narrow,.setup{max-width:470px;margin:25px auto}
 .setup{max-width:765px}
 .line{padding:13px 0;border-bottom:1px solid var(--line)}
@@ -134,6 +150,7 @@ table{border-collapse:collapse}
 @media(max-width:760px){
   nav{gap:12px;padding:14px 0}nav .brand{width:100%}nav a,nav .link{font-size:.86rem}
   .cards,.grid,.split{grid-template-columns:1fr;gap:0}
+  .ales-check{order:-1}
   .cards .card{margin:7px 0}.split>section{border:0;padding:0}.line{gap:6px}
   .task{padding:14px}.task .card{padding:12px}.row{gap:9px}
 }

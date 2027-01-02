@@ -2,6 +2,7 @@
 <section class="card" id="exposure">
 <p class="eyebrow">Listening · Practice</p>
 <h2>Training exposure</h2>
+{% if vocab %}<p class="muted">Supplemental ALES listening is tracked separately · <a href="#vocabulary">{{ vocab.listening }} in vocabulary practice</a></p>{% endif %}
 <div class="trend-stats">
   <div>Listening time<strong>{{ exposure.duration }}</strong></div>
   <div>Passages completed<strong>{{ exposure.passages }}</strong></div>

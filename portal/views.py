@@ -15,6 +15,7 @@ from core.news_sprint import SCENES
 from core.session import SessionFlowError
 from . import practice as engine, drills, integrity, personal_listening, inbox, benchmark, listening_stats, weekly_review
 from .ales import DIRECTORY
+from .vocabulary_stats import summary as vocabulary_summary
 from .models import Activity, SavedDrill, Article
 from .editorial import CATEGORIES
 from .progress import overview, timeline, NEWS_SKILLS, retry_ids
@@ -38,7 +39,8 @@ def home(request):
     listening = linked or bool(personal_listening.library(request.user)) or (
         inbox.enabled(request.user) and inbox.entries(request.user).exists())
     return render(request,'home.html',dict(overview(request.user),active=active[:5], unread=unread,
-                                           has_listening=listening, inbox_enabled=linked))
+                                           has_listening=listening, inbox_enabled=linked,
+                                           vocab=vocabulary_summary(request.user)))
 
 
 @login_required
@@ -52,6 +54,7 @@ def progress(request):
         row.results=current
     return render(request,'progress.html',dict(overview(request.user,trend_filters=request.GET),
                                                page=page, filters=request.GET,
+                                               vocab=vocabulary_summary(request.user, charts=True),
                                                exposure=listening_stats.exposure(request.user),
                                                measured=benchmark.performance(request.user)))
 
@@ -205,6 +208,8 @@ def advance(request,pk,action):
 @login_required
 @require_http_methods(['GET','POST'])
 def practice(request,pk):
+    if Activity.objects.filter(pk=pk, user=request.user, mode='ales').exists():
+        return redirect('ales_session', pk=pk)
     try:
         a,deliver = advance(request,pk,request.POST.get('action'))
         if request.method=='POST' and not deliver:

@@ -194,6 +194,19 @@ if (clock) {
   };
   tick();
 }
+const studyForm = byId('ales-session');
+if (studyForm) {
+  let elapsed = 0, start = performance.now();
+  const update = () => {
+    if (start !== null) elapsed += performance.now() - start;
+    start = document.hidden ? null : performance.now();
+  };
+  document.addEventListener('visibilitychange', update);
+  studyForm.addEventListener('submit', () => {
+    update();
+    studyForm.elements.seconds.value = Math.round(elapsed / 1000);
+  });
+}
 const player = byId('controlled');
 if (player) {
   let current = 1, count = Number(player.dataset.plays), context, receipt;
@@ -221,6 +234,12 @@ if (player) {
   }
   player.onended = () => {
     if (current===count) {
+      if (studyForm) {
+        studyForm.elements.heard.value='yes';
+        byId('ales-next').disabled=false;
+        statusText.textContent='Both listens complete.';
+        return;
+      }
       if (personal) {
         if (personal.elements.seconds) personal.elements.seconds.value = String(player.duration * count);
         personal.elements.heard.value='yes';
@@ -250,7 +269,7 @@ if (player) {
     beep.start(t);beep.stop(t+.31);
   };
   resume.onclick=play;
-  if (!personal) play();
+  if (!personal && !studyForm) play();
 }
 const review=byId('review');
 if (review) {

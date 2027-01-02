@@ -9,8 +9,8 @@
 <a class="card mode" href="/start/drill/"><span class="eyebrow">03 &nbsp; / &nbsp; Focused practice</span><h2>Drill</h2><p>Practice one skill across five passages, then try it on fresh assessment material.</p><strong>Choose a focus →</strong></a>
 </div>
 {% if unread != None %}
+<div class="{% if has_listening and vocab %}cards{% else %}grid{% endif %}">
 {% if has_listening %}
-<div class="grid">
 <a class="card mode" href="{% url 'my_listening' %}">
 <span class="eyebrow">Personal listening · Russian</span>
 <h2>My listening</h2>
@@ -21,7 +21,13 @@
 <span class="eyebrow">Personal reading · Russian</span>
 <h2>My articles{% if unread %} · {{ unread }} unread{% endif %}</h2>
 <strong>{% if unread %}Open reading practice{% else %}Connect ChatGPT or review saved articles{% endif %} →</strong></a>
-{% if has_listening %}</div>{% endif %}
+{% if vocab %}<a class="card mode" href="{% url 'ales' %}">
+<span class="eyebrow">Personal study · Russian</span>
+<h2>ALES vocabulary</h2>
+<progress class="ales-meter" max="{{ vocab.total }}" value="{{ vocab.studied }}" aria-label="Words studied"></progress>
+<p>{{ vocab.studied }} of {{ vocab.total }} words studied · {{ vocab.due }} cards due</p>
+<strong>Study vocabulary →</strong></a>{% endif %}
+</div>
 {% include 'inbox_refresh.html' %}
 {% endif %}
 {% include "recommend.html" %}

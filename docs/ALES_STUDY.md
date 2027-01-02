@@ -1,5 +1,8 @@
 # ALES assessment and study
 
+For the account-based trainer, see [ALES in the private portal](ALES_PORTAL.md).
+The instructions below cover the standalone local studio.
+
 The local studio is included in `main`. The original study branch is preserved
 at `archive/ales-study-20270102`. This workflow uses local profiles only.
 

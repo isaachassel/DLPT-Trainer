@@ -22,6 +22,8 @@ def application():
     dest = OUT/'space'
     dest.mkdir(parents=True,exist_ok=True)
     paths = [p for p in package_files() if p.relative_to(ROOT).parts[0] in ('data','core','LICENSE')]
+    # The private portal shares the pure interval ladder only, never local profiles.
+    paths.append(ROOT/'core/study_scheduler.py')
     paths += [p for p in (ROOT/'portal').rglob('*') if p.suffix in ('.html','.js','.css','.py')
               and p.name != 'tests.py' and not p.name.startswith('test_')]
     with zipfile.ZipFile(dest/'portal.zip','w',zipfile.ZIP_DEFLATED) as z:

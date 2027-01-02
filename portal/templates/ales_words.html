@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Browse ALES{% endblock %}
+{% block content %}
+<a href="{% url 'ales' %}">← ALES vocabulary</a>
+<h1>Browse vocabulary</h1>
+<form class="card" method="get">
+<label>Russian or English<input name="q" type="search" maxlength="100" value="{{ query }}"></label>
+<div class="grid"><label>Skill<select name="skill">{% for s in skills %}<option value="{{ s }}" {% if skill == s %}selected{% endif %}>{{ s|title }}</option>{% endfor %}</select></label>
+<label>Mastery<select name="state"><option value="">All words</option>{% for s in categories %}<option {% if category == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label></div>
+<button class="primary">Search</button> <a href="{% url 'ales_words' %}">Reset</a></form>
+<section class="card"><h2>{{ page.paginator.count }} entries · {{ skill|title }}</h2>
+<form method="post" action="{% url 'ales_start' %}">{% csrf_token %}
+<input type="hidden" name="kind" value="word"><input type="hidden" name="skill" value="{{ skill }}">
+{% for r in page %}<div class="line"><div><b lang="ru">{{ r.term }}</b> · {{ r.meaning }}<br>
+<span>{{ r.status }}{% if r.card %} · {{ r.card.schedule.reviews|default:0 }} reviews · Due {{ r.card.due|date:"M j, H:i" }} UTC{% endif %}</span></div>
+<button name="word" value="{{ r.wid }}">Practice</button></div>{% empty %}<p>No matching entries.</p>{% endfor %}</form>
+<div class="row">{% if page.has_previous %}<a href="{% querystring filters page=page.previous_page_number %}">← Previous</a>{% endif %}
+<p>Page {{ page.number }} of {{ page.paginator.num_pages }}</p>
+{% if page.has_next %}<a href="{% querystring filters page=page.next_page_number %}">Next →</a>{% endif %}</div></section>
+{% endblock %}

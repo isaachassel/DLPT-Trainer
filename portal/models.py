@@ -154,6 +154,46 @@ class PassageLog(models.Model):
         constraints = [models.UniqueConstraint(fields=['activity','passage'],name='one_passage_per_activity')]
 
 
+class VocabularyCard(models.Model):
+    """One schedule per learner, glossary sense and modality."""
+    user = models.ForeignKey(Learner, on_delete=models.CASCADE)
+    word = models.CharField(max_length=64)
+    skill = models.CharField(max_length=12)
+    schedule = models.JSONField(default=dict)
+    due = models.DateTimeField()
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user','word','skill'], name='one_word_per_skill')]
+        indexes = [models.Index(fields=['user','skill','due'], name='vocabulary_due')]
+
+
+class VocabularyObservation(models.Model):
+    card = models.ForeignKey(VocabularyCard, on_delete=models.CASCADE)
+    passage = models.ForeignKey(PassageLog, on_delete=models.CASCADE)
+    selected = models.TextField()
+    correct = models.BooleanField()
+    guessed = models.BooleanField()
+    answered = models.DateTimeField()
+    mastery = models.CharField(max_length=16)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['card','passage'], name='one_word_observation')]
+
+
+class VocabularyReview(models.Model):
+    card = models.ForeignKey(VocabularyCard, on_delete=models.CASCADE)
+    activity = models.ForeignKey(Activity, on_delete=models.CASCADE)
+    rating = models.CharField(max_length=8)
+    reviewed = models.DateTimeField(auto_now_add=True)
+    due = models.DateTimeField()
+    mastery = models.CharField(max_length=16)
+    listening_seconds = models.FloatField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['card','activity'], name='one_rating_per_round')]
+
+
 class SourceVersion(models.Model):
     """Immutable private content snapshot. Only active and status change."""
     digest = models.CharField(max_length=64,primary_key=True)

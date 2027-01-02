@@ -1,6 +1,7 @@
 from django.urls import path
 from . import accounts, views, editorial, articles, personal_listening, inbox_views
 from .teacher import teacher
+from . import vocabulary_views as vocab
 
 urlpatterns = [
     path(f'{purpose}/', accounts.account, {'purpose':purpose}, name=purpose)
@@ -8,6 +9,10 @@ urlpatterns = [
 ] + [
     path('logout/',accounts.sign_out,name='logout'),
     path('',views.home,name='home'),
+    path('ales/', vocab.home, name='ales'),
+    path('ales/words/', vocab.words, name='ales_words'),
+    path('ales/start/', vocab.start, name='ales_start'),
+    path('ales/<uuid:pk>/', vocab.session, name='ales_session'),
     path('progress/',views.progress,name='progress'),
     path('progress/<uuid:pk>/practice/',views.move_to_practice,name='move_to_practice'),
     path('listening/',personal_listening.listen,name='my_listening'),

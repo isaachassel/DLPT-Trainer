@@ -68,6 +68,9 @@ def overview(user, *, trend_filters=None):
         if not row.completed or not a.finished or a.classification=='interrupted':
             continue
         done.add(row.passage)
+        if a.mode == 'ales':
+            # Supplemental vocabulary has its own history and mastery dashboard.
+            continue
         row.results=integrity.valid_results(row,decisions)
         if not row.results:
             continue

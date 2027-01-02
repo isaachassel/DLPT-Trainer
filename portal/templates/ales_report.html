@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}ALES results{% endblock %}
+{% block content %}
+<p class="eyebrow">ALES · {{ activity.skill|title }} · {{ activity.submitted|date:"M j, Y" }}</p>
+<h1>{% if groups %}Vocabulary results{% else %}Review schedule{% endif %}</h1>
+{% if groups %}
+<section class="card tip"><h2>{{ recognized }} recognized · {{ weak }} to review</h2>
+<p>{% if passages %}Only submitted passages count. A correct guess stays on your review list.{% else %}You ended this check before submitting any passages. Your vocabulary progress is unchanged.{% endif %}</p>
+{% if weak %}<form method="post" action="{% url 'ales_start' %}">{% csrf_token %}
+<input type="hidden" name="kind" value="weak"><input type="hidden" name="skill" value="{{ activity.skill }}">
+<input type="hidden" name="from_check" value="{{ activity.pk }}"><button class="primary">Review my weaker words →</button></form>{% endif %}</section>
+{% for label, rows in groups %}<section class="card"><h2>{{ label }} · {{ rows|length }}</h2>
+{% for q, s in rows %}<details><summary><span lang="ru">{{ q.target }}</span> · {{ q.meaning }}{% if s.unknown %} · Unknown{% elif not s.correct %} · Missed{% elif s.guessed %} · Guessed{% endif %}</summary>
+<p>{{ q.prompt }}<br>Your answer · {{ s.selected }}</p><blockquote lang="ru">{{ q.evidence }}</blockquote><p>{{ q.explanation }}</p></details>{% empty %}<p>No words in this group.</p>{% endfor %}
+</section>{% endfor %}
+{% if passages %}<section class="card"><h2>Passages</h2>{% for row in passages %}<details><summary>{{ row.title }}</summary>{% include 'ales_turns.html' with turns=row.turns %}</details>{% endfor %}</section>{% endif %}
+{% else %}
+<section class="card"><h2>{{ ratings|length }} cards reviewed</h2>
+{% for q, r in ratings %}<div class="line"><b lang="ru">{{ q.target }}</b> {{ q.meaning }}<span>{{ r.rating }} · Next review {{ r.due|date:"M j, H:i" }} UTC</span></div>{% empty %}<p>No ratings saved.</p>{% endfor %}</section>
+{% endif %}
+<div class="row"><a class="primary" href="{% url 'ales' %}">Back to ALES</a><a href="/progress/#vocabulary">View vocabulary mastery →</a></div>
+{% endblock %}

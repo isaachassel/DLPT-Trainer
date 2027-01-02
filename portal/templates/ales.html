@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}ALES vocabulary{% endblock %}
+{% block content %}
+<a href="/">← Practice menu</a>
+<section class="card ales-heading">
+<p class="eyebrow">Russian · Personal study</p><h1>ALES vocabulary</h1>
+<div class="row"><strong>{{ vocab.studied }} of {{ vocab.total }} words studied</strong>
+<a href="/progress/#vocabulary">View mastery →</a></div>
+<progress class="ales-meter" max="{{ vocab.total }}" value="{{ vocab.studied }}" aria-label="Words studied"></progress>
+<p>Study one skill at a time. These original practice dialogues stay separate from your benchmark and simulation scores.</p>
+{% for a in active %}<a class="line" href="{% url 'ales_session' a.pk %}">Continue {{ a.skill }} · {{ a.label }} →</a>{% endfor %}
+{% if active %}<small>Starting another activity in the same skill resumes your open session.</small>{% endif %}
+</section>
+<div class="grid ales-menu">
+<section class="card"><p class="eyebrow">Spaced repetition</p><h2>Daily review</h2>
+<p>Recall up to 20 due cards, oldest first. Reading and listening each have their own schedule.</p>
+<form method="post" action="{% url 'ales_start' %}">{% csrf_token %}<input type="hidden" name="kind" value="daily">
+{% for skill in vocab.skills %}<button name="skill" value="{{ skill.name }}" {% if not skill.due %}disabled{% endif %}>{{ skill.name|title }} · {{ skill.due }} due</button>{% endfor %}
+{% if not vocab.due %}<p class="muted">Nothing due. Take a vocabulary assessment to find words to review.</p>{% endif %}</form></section>
+<section class="card ales-check"><p class="eyebrow">Words in context</p><h2>Vocabulary assessment</h2>
+<p>Check 3–4 words per passage. See your results after the last passage.</p>
+<form method="post" action="{% url 'ales_start' %}">{% csrf_token %}<input type="hidden" name="kind" value="check">
+<div class="grid"><label>Skill<select name="skill"><option value="reading">Reading</option><option value="listening">Listening</option></select></label>
+<label>Passages<select name="length">{% for n in lengths %}<option {% if n == 5 %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></label></div>
+<button class="primary">Start assessment →</button></form></section>
+<section class="card"><p class="eyebrow">Extra support</p><h2>Targeted practice</h2>
+<p>Practice words you missed, guessed or rated difficult, even before they’re due.</p>
+<form method="post" action="{% url 'ales_start' %}">{% csrf_token %}<input type="hidden" name="kind" value="weak">
+{% for skill in vocab.skills %}<button name="skill" value="{{ skill.name }}" {% if not skill.weak %}disabled{% endif %}>{{ skill.name|title }} · {{ skill.weak }} shaky</button>{% endfor %}</form></section>
+<a class="card mode" href="{% url 'ales_words' %}"><span class="eyebrow">Glossary</span><h2>Browse vocabulary</h2>
+<p>Search Russian words and English meanings. Check your review dates and practice an individual word.</p>
+<strong>Browse all {{ vocab.total }} entries →</strong></a></div>
+{% endblock %}

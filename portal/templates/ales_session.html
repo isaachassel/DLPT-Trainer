@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}{{ activity.label }}{% endblock %}
+{% block content %}
+<div class="testbar"><strong>ALES · {{ activity.skill|title }}</strong>
+{% if length %}<span>{% if questions %}Passage{% else %}Word{% endif %} {{ position }} of {{ length }}</span>{% endif %}</div>
+<section class="card task">
+<form method="post" id="ales-session">{% csrf_token %}
+<input type="hidden" name="version" value="{{ activity.version }}"><input type="hidden" name="seconds" value="0">
+{% if missing %}<p class="notice">The recording could not be verified. Try again later or finish with your saved answers.</p>
+{% else %}
+{% if audio %}<div class="playback">
+<audio id="controlled" data-plays="2" src="data:audio/mpeg;base64,{{ audio }}" preload="auto"></audio>
+<button class="primary" id="resume" type="button">Play passage</button>
+<input type="hidden" name="heard" value=""><span role="status" id="status">Two listens with a beep in between.</span></div>{% endif %}
+{% if questions %}
+<p>Mark any guesses for review. Answers stay hidden until you finish.</p>
+<div {% if turns %}class="split"{% endif %}>
+{% if turns %}<section>{% include 'ales_turns.html' %}</section>{% endif %}
+<div>{% for prompt, options in questions %}{% with i=forloop.counter0 %}
+<fieldset><legend>{{ forloop.counter }}. {{ prompt }}</legend>
+{% for option in options %}<label class="option"><input type="radio" name="q{{ i }}" value="{{ forloop.counter0 }}" required>{{ option }}</label>{% endfor %}
+<label class="option"><input type="radio" name="q{{ i }}" value="unknown" required>I don’t know</label>
+<label class="check"><input type="checkbox" name="guess{{ i }}">That was a guess</label></fieldset>
+{% endwith %}{% endfor %}</div></div>
+<button class="primary" name="action" value="answer" id="ales-next" {% if audio %}disabled{% endif %}>{% if position == length %}Submit and see results{% else %}Submit and continue →{% endif %}</button>
+{% else %}
+<p class="eyebrow">Recall the meaning</p>
+<h1 lang="ru">{% if audio or turns %}{{ word.target }}{% else %}{{ word.review_target }}{% endif %}</h1>
+{% if activity.skill == 'reading' %}<blockquote lang="ru">{{ word.review_text }}</blockquote>{% endif %}
+{% if activity.state.revealed %}
+<h2>{{ word.meaning }}</h2>
+{% if turns %}<details><summary>Read the transcript</summary>{% include 'ales_turns.html' %}</details>{% endif %}
+<p>How easily did you recall this meaning?</p>
+<input type="hidden" name="action" value="rate">
+<div class="ales-ratings">{% for rating in ratings %}<button name="rating" value="{{ rating }}">{{ rating }}</button>{% endfor %}</div>
+<p class="muted">Again brings it back in 10 minutes. Hard shortens the interval. Good advances one step and Easy advances two.</p>
+{% else %}<button class="primary" id="ales-next" name="action" value="reveal" {% if audio %}disabled{% endif %}>Reveal meaning</button>{% endif %}
+{% endif %}
+{% endif %}
+</form>
+<div class="row"><a href="{% url 'ales' %}">Pause and return</a>
+<form method="post">{% csrf_token %}<input type="hidden" name="version" value="{{ activity.version }}">
+<button name="action" value="end">End with saved results</button></form></div>
+<p class="muted">Pause saves your place. Only submitted answers and ratings count.</p>
+</section>
+{% endblock %}

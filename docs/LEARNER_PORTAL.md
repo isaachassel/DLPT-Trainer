@@ -36,7 +36,8 @@ The optional command `.venv\Scripts\python.exe scripts/portal_ales.py` stages 11
 ## What each section measures
 
 - **DLPT simulation** uses professional, original questions on unseen sources. Current inventory is listening only at levels 2, 2+ and 3. The simulation lasts up to 30 minutes and aims for 12 questions. Estimated practice levels are uncalibrated.
-- **Assessment** accepts reviewed independent reading and listening. News Sprint 01 is retired because it overlaps SLS. Previous submissions remain available for review. ALES is a supplemental archive pending question review.
+- **Assessment** accepts reviewed independent reading and listening. News Sprint 01 is retired because it overlaps SLS. Previous submissions remain available for review.
+- **[ALES vocabulary](ALES_PORTAL.md)** uses the private supplement for personal vocabulary study only. Its provisional questions remain outside independent assessment and simulation.
 - **Drill** defaults to five different passages on one focus. Each passage has one question. Review the answer and explanation, then select **Next passage**. The skill, focus and requested level stay the same. Each of the 13 focuses has at least five fixed examples. Inference has fifteen. Select **1 passage** for a quick drill. Saved individual recordings still open as single drills.
 
 ### Weekly Russian listening benchmark

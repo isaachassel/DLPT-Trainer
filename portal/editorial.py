@@ -23,6 +23,8 @@ STATUSES=('PENDING_REVIEW','CONFIRMED_VALID','CONFIRMED_DEFECTIVE','CORRECTED','
 
 def reviewable(log):
     a=log.activity
+    if a.mode == 'ales':
+        return False
     return a.classification!='interrupted' and log.completed and (a.finished or
         (a.state.get('phase')=='review' and a.state.get('current')==log.pk))
 
