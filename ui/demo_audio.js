@@ -19,9 +19,17 @@ const bind = () => {
   const recording = audio.src;
   if (announcing) audio.src = audio.dataset.intro;
   let finished = false, context, nextPlay;
-  document.demoAudioBinding = {audio, button, key, dispose: () => {
+  const dispose = () => {
+    if (controller.signal.aborted) return;
     finished = true; controller.abort(); clearTimeout(nextPlay); audio.pause();
     if (context) context.close().catch(() => {});
+  };
+  document.demoAudioBinding = {audio, button, key, dispose, stopForSubmit: () => {
+    if (finished || announcing) return;
+    dispose();
+    button.hidden = true;
+    status.removeAttribute('data-playing');
+    status.textContent = 'Submitting answers…';
   }};
   const send = (phase) => {
     if (!audio.isConnected) return;
@@ -46,6 +54,7 @@ const bind = () => {
     try {
       context ??= new AudioContext();
       await context.resume();
+      if (finished || !audio.isConnected) return;
       if (context.state !== 'running') throw new Error('Audio is blocked');
       await audio.play();
     } catch (_) { retry(); }
@@ -93,6 +102,7 @@ const bind = () => {
     tone.start(at); tone.stop(at + 0.36);
     tone.onended = () => {
       tone.disconnect(); gain.disconnect();
+      if (finished) return;
       nextPlay = setTimeout(() => {
         if (finished || !audio.isConnected) return;
         round = 2; started = false; audio.currentTime = 0;

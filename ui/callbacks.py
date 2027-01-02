@@ -62,6 +62,7 @@ from core.session import (
     activate_bundle,
     advance_skill_or_finish,
     create_session,
+    demo_listening_ready,
     ensure_not_expired,
     mark_listening_play,
     record_answer_change,
@@ -860,9 +861,8 @@ def expire_section_callback(
             state.current_answer_timestamps.get(question.id, float("inf")) <= state.skill_deadline_epoch
             for question in bundle.questions
         )
-        playback_complete = not (state.demo_mode and bundle.passage.skill == 'listening'
-                                 and state.current_listening_completed < 2)
-        if all_answered and all_before_deadline and playback_complete:
+        playback_ready = not state.demo_mode or bundle.passage.skill != 'listening' or demo_listening_ready(state)
+        if all_answered and all_before_deadline and playback_ready:
             records = submit_current_bundle(
                 state,
                 bundle.passage,

@@ -13,7 +13,7 @@ class Audio extends EventTarget {
     this.plays = 0; this.ended = false;
   }
   async play() { this.plays++; this.ended = false; this.dispatchEvent(new Event('playing')); }
-  pause() { this.dispatchEvent(new Event('pause')); }
+  pause() { this.paused = true; this.dispatchEvent(new Event('pause')); }
   removeAttribute() {}
   end() { this.ended = true; this.dispatchEvent(new Event('ended')); }
 }
@@ -29,7 +29,7 @@ function host(passage) {
   return {audio, button, status, querySelector: s => s.startsWith('audio') ? audio : s.includes('play') ? button : status};
 }
 
-test('every replacement passage gets two listens and current-passage events', async () => {
+function player() {
   const initial = host('first');
   let current = initial;
   const events = [], observers = [], input = {value:''};
@@ -54,16 +54,27 @@ test('every replacement passage gets two listens and current-passage events', as
   }
   vm.runInNewContext(script, {element:initial, document, MutationObserver, AbortController, AudioContext,
     setTimeout: fn => {queueMicrotask(fn); return 1;}, clearTimeout(){}});
+  return {document, events, get current() {return current;}, get beeps() {return beeps;},
+    replace(name) {
+      current.audio.isConnected=false;
+      current=host(name);
+      for (const observer of observers) if (observer.target === document.body) observer.fn();
+    }};
+}
+
+test('every replacement passage gets two listens and current-passage events', async () => {
+  const harness = player();
+  const {events} = harness;
+  let current = harness.current;
   for (const name of ['first', 'second', 'third']) {
     if (name !== 'first') {
       const old = current;
-      old.audio.isConnected=false;
-      current=host(name);
-      for (const observer of observers) if (observer.target === document.body) observer.fn();
+      harness.replace(name);
+      current=harness.current;
       old.button.click(); // Detached button must not restart the old recording.
       assert.equal(old.audio.plays, 2);
     }
-    const before = events.length, tones = beeps;
+    const before = events.length, tones = harness.beeps;
     current.button.click(); await flush();
     assert.equal(current.audio.plays, 1, `${name}: Play button must bind after replacement`);
     const intro = Number(name === 'third');
@@ -75,7 +86,7 @@ test('every replacement passage gets two listens and current-passage events', as
       assert.equal(current.status['data-playing'], 'true');
       assert.equal(current.status.textContent, 'Audio Playing');
     }
-    assert.equal(beeps, tones);
+    assert.equal(harness.beeps, tones);
     assert.equal(current.audio.src, name + '.mp3');
     current.audio.end(); await flush();
     assert.equal(current.audio.src, name + '.mp3');
@@ -83,9 +94,32 @@ test('every replacement passage gets two listens and current-passage events', as
     current.audio.end(); await flush();
     current.button.click(); await flush();
     assert.equal(current.audio.plays, 2 + intro, 'No third play');
-    assert.equal(beeps, tones + 1);
+    assert.equal(harness.beeps, tones + 1);
     assert.equal(events.length, before + 4);
     assert.equal(current.status['data-playing'], undefined);
     assert.deepEqual(events.slice(-4), ['start1','end1','start2','end2'].map(p => `session|${name}|${p}`));
   }
 });
+
+for (const phase of ['first play', 'beep', 'second play']) {
+  test('submitting during ' + phase + ' stops the old recording and cancels replay', async () => {
+    const harness = player();
+    harness.replace('third'); // Includes the public introduction.
+    const {audio, button, status} = harness.current;
+    button.click(); await flush();
+    audio.end(); await flush();
+    if (phase !== 'first play') audio.end();
+    if (phase === 'second play') await flush();
+    const before = harness.events.length;
+    harness.document.demoAudioBinding.stopForSubmit();
+    assert.equal(audio.paused, true);
+    assert.equal(status['data-playing'], undefined);
+    audio.end(); button.click(); await flush();
+    assert.equal(audio.plays, phase === 'second play' ? 3 : 2);
+    assert.equal(harness.events.length, before);
+    assert.equal(harness.beeps, phase === 'first play' ? 0 : 1);
+    harness.replace('next');
+    harness.current.button.click(); await flush();
+    assert.equal(harness.events.at(-1), 'session|next|start1');
+  });
+}

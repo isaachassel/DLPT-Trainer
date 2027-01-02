@@ -12,7 +12,7 @@ from core.constants import SIMULATION_MODE_LABEL
 from core.demo_reporting import build_demo_report
 from core.demo_hosting import is_hosted_demo
 from core.preset_bank import PUBLIC_INTROS
-from core.session import mark_listening_play
+from core.session import demo_listening_ready, mark_listening_play
 from ui import callbacks as cb
 from ui.components import answer_radio
 from ui.layout import CUSTOM_CSS as BASE_CSS
@@ -107,6 +107,12 @@ CUSTOM_CSS = BASE_CSS + news_sprint.CSS + """
 .public-test .demo-panels {color: #111;}
 """
 AUDIO_JS = Path(__file__).with_name('demo_audio.js').read_text(encoding='utf-8')
+# The first three inputs are session, passage and nonce. Keep playback running
+# on incomplete submissions so the learner can still answer the other question.
+PUBLIC_SUBMIT_JS = """(...args) => {
+  if (args[3] != null && args[4] != null) document.demoAudioBinding?.stopForSubmit();
+  return args;
+}"""
 TIMER_JS = r"""
 const bind = () => {
   const clock = document.getElementById('demo-section-timer')?.querySelector('[data-demo-deadline]');
@@ -176,13 +182,15 @@ def audio_markup(state, bundle):
             raise ValueError('Unknown public audio introduction')
         path = f'intro-{genre}.mp3'
         intro = html.escape(gradio_audio_url('data/public_test/audio/' + path), quote=True)
+    guidance = ('Submit both answers during playback to skip the rest.'
+                if state.public_test else 'Listen twice, with a beep between plays.')
     return f'''<div class="controlled-audio-wrap demo-audio">
       <audio data-demo-audio="true" data-session="{state.session_id}"
         data-passage="{_browser_id(state.current_passage_id)}" data-round="{state.current_listening_completed + 1}"
         data-started="{str(state.current_listening_plays > state.current_listening_completed).lower()}"
         data-intro="{intro}" src="{source}" preload="metadata" playsinline></audio>
       <button type="button" data-demo-play>Play passage · two listens</button>
-      <div data-demo-status role="status" aria-live="polite">Listen twice, with a beep between plays.</div>
+      <div data-demo-status role="status" aria-live="polite">{guidance}</div>
     </div>'''
 
 
@@ -206,7 +214,7 @@ def present(result, *, preserve_audio=False):
     report = gr.update(value=build_demo_report(state, cb._session_bank(state)) if finished else '', visible=finished)
     audio = (gr.skip() if preserve_audio else gr.update(
         value=audio_markup(state, bundle) if listening else '', visible=bool(listening)))
-    can_submit = active and (not listening or state.current_listening_completed == 2)
+    can_submit = active and (not listening or demo_listening_ready(state))
     timer = gr.update(value=(f'<div class="timer-card" data-demo-passage="{html.escape(_browser_id(state.current_passage_id), quote=True)}" data-demo-deadline="{int(state.skill_deadline_epoch * 1000)}" role="timer">Time remaining</div>'
                              if active else ''), visible=active)
     orientation, text = result[5:7]
@@ -271,7 +279,7 @@ def audio_event(state, event):
         state.current_listening_completed += 1
     cb.STORAGE.save_checkpoint(state)
     done = state.current_listening_completed == 2
-    return state, gr.update(interactive=done), gr.update(
+    return state, gr.update(interactive=demo_listening_ready(state)), gr.update(
         value=f'**Listening** · {state.completed_count("listening")} of 12 questions completed'
               + ('\n\nBoth listens complete. You can submit your answers.' if done else ''), visible=True)
 
@@ -384,9 +392,15 @@ def build_app(qa_banner=None, *, public=False):
                         gr.Markdown('Your answers guide the next passage and your practice estimate.')
                     gr.Markdown('This browser remembers passages you have seen so they are not reused '
                                 'as fresh test material. This does not carry across devices or cleared browser storage.')
+                    listening_instructions = (
+                        'In Listening, you can submit both answers as soon as the Russian audio starts. '
+                        'Submitting stops playback. Otherwise, the passage plays twice with a beep in between. '
+                        if public else
+                        'In Listening, each recording plays twice, with a beep between listens. Answer every question, then submit. '
+                    )
                     gr.Markdown('**One skill per test** · about 12 questions · up to 30 minutes. '
                                 'Questions about the same passage stay together.\n\n'
-                                'In Listening, each recording plays twice, with a beep between listens. Answer every question, then submit. '
+                                + listening_instructions +
                                 'You cannot return to a submitted passage. Results appear at the end.')
                     begin = gr.Button('Begin test', variant='primary')
                 with gr.Column(visible=False, elem_classes=['demo-test']) as test:
@@ -446,7 +460,7 @@ def build_app(qa_banner=None, *, public=False):
             begin.click(lambda *args: remember(start_demo(*args, public=public)), [language, skill, starting_level, exposure],
                         [*outputs, exposure], trigger_mode='once', **common)
             submit.click(lambda *args: remember(submit_demo(*args[:-1]), args[-1]), [state, bundle, nonce, *answers, exposure],
-                         [*outputs, exposure], trigger_mode='once', **common)
+                         [*outputs, exposure], js=PUBLIC_SUBMIT_JS if public else None, trigger_mode='once', **common)
             confirm_audio.click(audio_event, [state, event], [state, submit, status],
                                 js="(s,e) => [s, document.querySelector('#demo-audio-event textarea, #demo-audio-event input').value]",
                                 trigger_mode='multiple', **common)

@@ -248,6 +248,13 @@ def record_answer_change(
     state.current_answer_timestamps[question_id] = time.time() if now is None else now
 
 
+def demo_listening_ready(state: SessionState) -> bool:
+    """The public test accepts answers once the Russian recording starts."""
+    if state.public_test and state.mode == "simulation":
+        return state.current_listening_plays >= 1
+    return state.current_listening_completed >= 2
+
+
 def mark_listening_play(state: SessionState) -> None:
     if state.active_skill != "listening":
         return
@@ -272,7 +279,9 @@ def submit_current_bundle(
         ensure_not_expired(state, now)
     if request_nonce in state.handled_nonces:
         return []
-    if state.demo_mode and passage.skill == "listening" and state.current_listening_completed < 2:
+    if state.demo_mode and passage.skill == "listening" and not demo_listening_ready(state):
+        if state.public_test:
+            raise SessionFlowError("Start the listening passage before submitting your answers.")
         raise SessionFlowError("Listen to both complete plays before submitting your answers.")
     if state.mode == "assessment":
         if state.status != "active":

@@ -37,8 +37,11 @@ Bayesian model across all submitted answers, including the adjustments
 for guessing and shared passage context. Reaching Level 3 does not award
 a Level 3 estimate. Signed-in trainer routing is unchanged.
 
-A fixed English introduction identifies the format once, before the two
+A fixed English introduction identifies the format once, before up to two
 original-speed plays. Only the Russian recording counts toward listen limits.
+Learners can select answers before playback and submit both answers as soon
+as the Russian recording starts. Submitting stops playback and cancels any
+pending beep or replay. Without early submission, both plays run as usual.
 Keep names, dates, titles, links and translations out of introductions.
 See the [DLIFLC familiarization guide](https://www.dliflc.edu/wp-content/uploads/2015/03/Generic-Fam-Guide-MC-CBu-updated.pdf)
 for the visual reference. This is independent practice.

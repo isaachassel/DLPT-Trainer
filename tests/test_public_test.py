@@ -134,6 +134,38 @@ def test_public_routing_preserves_bayesian_report(skill, scores, expected, tmp_p
     assert [e['to_ilr'] for e in estimate.routing_history[:-1]] == expected[1:]
 
 
+@pytest.mark.parametrize('phases, plays', [
+    (['start1'], 1),
+    (['start1', 'end1'], 1),
+    (['start1', 'end1', 'start2'], 2),
+])
+def test_public_early_listening_submit(tmp_path, monkeypatch, phases, plays):
+    monkeypatch.setattr(demo.cb, 'STORAGE', LocalStorage(tmp_path/'sessions', tmp_path/'history'))
+    result = demo.start_demo('Russian', 'Listening', public=True)
+    state, bundle, nonce = result[:3]
+    prefix = f'{state.session_id}|{state.current_passage_id}|'
+    answers = [q['correct_key'] for q in bundle['questions']]
+    assert 'Submit both answers during playback' in result[7]['value']
+    assert not result[-4]['interactive']
+    blocked = demo.submit_demo(state, bundle, nonce, *answers, None, None, None)
+    assert not state.responses and not blocked[-4]['interactive']
+    for phase in phases:
+        assert demo.audio_event(state, prefix + phase)[1]['interactive']
+    incomplete = demo.submit_demo(state, bundle, nonce, answers[0], None, None, None, None)
+    assert not state.responses and incomplete[-4]['interactive']
+    assert incomplete[7] == {'__type__': 'update'}
+    advanced = demo.submit_demo(state, bundle, nonce, *answers, None, None, None)
+    assert state.current_passage_id != bundle['passage']['id']
+    assert [r.listening_play_count for r in state.responses] == [plays, plays]
+    assert not advanced[-4]['interactive']
+    for phase in ('end1', 'start2', 'end2'):
+        demo.audio_event(state, prefix + phase)
+    assert state.current_listening_plays == state.current_listening_completed == 0
+    saved = demo.cb.STORAGE.load_checkpoint(state.session_id)
+    assert saved.current_passage_id == state.current_passage_id
+    assert len(saved.responses) == 2
+
+
 def test_public_requires_an_unseen_level_two_start():
     seen = [p.family_id for p in demo.cb.public_bank().passages.values() if p.target_ilr == '2']
     with pytest.raises(demo.gr.Error, match='No approved Level 2'):
