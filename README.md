@@ -16,7 +16,7 @@ pinned: false
 
 [Language Test](https://isaachassel.com/language-test/) offers two ways to practice Russian.
 
-- **Public test** · Run `python app.py` for Russian reading or listening. Both start at Level 2 and adapt from 0+ to 3. A full test uses six authentic passages and twelve questions in 30 minutes. A brief spoken introduction precedes two plays of each recording with a beep in between. Results include source credits and an unofficial practice estimate. See [demo setup](docs/DEMO.md).
+- **Public test** · Run `python app.py` for Russian reading or listening. Both start at Level 2 and adapt from 0+ to 3. Levels 0+ and 1 use AI-generated everyday scenarios. Levels 1+ through 3 use authentic sources. A full test has six passages, twelve questions and a 30-minute limit. A spoken introduction precedes two plays of each recording with a beep in between. Results include source credits and an unofficial practice estimate. See [demo setup](docs/DEMO.md).
 - **Signed-in trainer** · [Setup and persistence](docs/LEARNER_PORTAL.md). This separate service includes Assessment, the weekly benchmark, simulation, drills, progress and Teacher Preview. Local and hosted accounts are separate. [Content integrity](docs/PORTAL_INTEGRITY.md) explains the eligibility rules.
 
 The public catalog lives under `data/public_test/`. See the [source and license notice](data/public_test/NOTICE.md). Never recycle published sources into Assessment. Preserve all entries in `data/specs/public_allocations.json` when retiring passages.

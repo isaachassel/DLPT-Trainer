@@ -7,6 +7,8 @@ from urllib.parse import unquote
 import pytest
 
 from core.storage import LocalStorage
+from core.preset_bank import PUBLIC_INTROS, PresetBank
+from core.source_credits import source_snapshot, credits_html
 from ui import demo
 
 
@@ -24,14 +26,40 @@ def test_public_home_and_eligibility():
         for s in ('listening','reading') for l in ('0+','1','1+','2','2+','3')}
     assert len({p.family_id for p in bank.passages.values()}) == 48
     for item in bank.reviewed_items.values():
-        assert not bank.eligible(item.model_copy(update={'passage':
-            item.passage.model_copy(update={'source_type':'synthetic'})}))
-        assert item.passage.family_id and len(item.questions)==2
+        p = item.passage
+        beginner = p.target_ilr in ('0+', '1')
+        assert p.family_id and len(item.questions)==2
+        assert p.source_type == ('synthetic' if beginner else 'authentic/open-licensed')
+        if beginner:
+            assert p.genre not in ('news', 'interview')
+            assert p.word_count <= (16 if p.target_ilr == '0+' else 45)
+            assert not PresetBank().eligible(item)
+            assert all(q.evidence_ru in p.passage_ru for q in item.questions)
+            credit = credits_html({p.id:source_snapshot(p)})
+            assert 'AI-generated everyday scenario' in credit and 'href=' not in credit
+            assert ('voices are synthetic' in credit) == bool(item.audio)
+        else:
+            assert not bank.eligible(item.model_copy(update={'passage':
+                p.model_copy(update={'source_type':'synthetic'})}))
         if item.audio:
-            assert item.passage.orientation_en == {
-                'news': 'This passage is a segment from a news report.',
-                'interview': 'This passage is taken from an interview.',
-            }[item.passage.genre]
+            assert p.orientation_en == PUBLIC_INTROS[p.genre]
+            assert item.audio.synthetic_tts == beginner
+            if beginner:
+                assert 0 < item.audio.duration_seconds <= (10 if p.target_ilr == '0+' else 30)
+
+
+def test_generated_public_material_is_restricted_to_reviewed_beginner_items():
+    bank = demo.cb.public_bank()
+    item = next(i for i in bank.reviewed_items.values() if i.audio and i.audio.synthetic_tts)
+    for changes in ({'target_ilr':'1+'}, {'genre':'news'}, {'content_hash':'stale'},
+                    {'orientation_en':'This is a message from a relative.'}, {'provenance':{}}):
+        assert not bank.eligible(item.model_copy(update={'passage':item.passage.model_copy(update=changes)}))
+    for changes in ({'license_review': None}, {'account_tier': 'free'}, {'model':'beta'}):
+        assert not bank.eligible(item.model_copy(update={'recording':item.recording.model_copy(update=changes)}))
+    for changes in ({'audio_sha256':'wrong'}, {'commercial_use':False}, {'model_status':'beta'}):
+        review = item.recording.license_review.model_copy(update=changes)
+        recording = item.recording.model_copy(update={'license_review':review})
+        assert not bank.eligible(item.model_copy(update={'recording':recording}))
 
 
 @pytest.mark.parametrize('skill',['Listening','Reading'])
@@ -49,7 +77,7 @@ def test_public_sessions(skill, tmp_path, monkeypatch):
             levels.append(passage['target_ilr'])
             assert passage['family_id'] not in seen
             seen.add(passage['family_id'])
-            assert passage['source_type']=='authentic/open-licensed'
+            assert (passage['source_type']=='synthetic') == (levels[-1] in ('0+', '1'))
             assert not result[-3]['visible']
             if skill=='Listening':
                 assert f"intro-{passage['genre']}.mp3" in result[7]['value']
@@ -69,6 +97,7 @@ def test_public_sessions(skill, tmp_path, monkeypatch):
         assert 'ILR 0+ through 3' in result[-3]['value']
         assert ('Around ILR 3' if perfect else 'Below ILR 0+') in result[-3]['value']
         assert ('Voice of America' if skill=='Listening' else 'CC BY-SA 4.0') in result[-3]['value']
+        assert ('AI-generated everyday scenario' in result[-3]['value']) == (not perfect)
     assert len(seen)==12
 
 

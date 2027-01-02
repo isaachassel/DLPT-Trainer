@@ -9,6 +9,19 @@ storage helps avoid repeats on the same device. The signed-in trainer has its
 own progress records. Teacher Preview is available there and in the private
 local configuration only.
 
+Level 0+ focuses on recognizing familiar words, times, places and simple
+requests. Level 1 asks learners to follow a short exchange or notice and
+pick out a detail, choice or condition. These twelve public exercises use
+original AI-generated scenarios and prerecorded synthetic speech. The
+remaining 36 passages use authentic sources. The report identifies the
+source type for each passage. No live synthesis or API key is required.
+
+Keep beginner scenarios in the practice-only bank with new identities,
+exact text hashes and audio allocations. Retain the previous allocations
+to prevent reuse. Public release packaging selects active recordings only.
+When updating the WordPress introduction, describe six passages per test
+and distinguish generated beginner material from authentic material at 1+ and up.
+
 Every public test starts with an unseen Level 2 passage. When no opening
 passage remains, the app offers the other skill. Normal posterior routing
 applies with one adjustment for short tests. After two consecutive perfect

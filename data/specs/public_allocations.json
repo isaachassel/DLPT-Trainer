@@ -2821,5 +2821,196 @@
       "url:https://commons.wikimedia.org/wiki/File:VOA_News_in_Russian_2013-03-07_-_Condolences_over_death_of_Hugo_Ch%C3%A1vez.ogv",
       "url:https://upload.wikimedia.org/wikipedia/commons/5/5b/VOA_News_in_Russian_2013-03-07_-_Condolences_over_death_of_Hugo_Ch%C3%A1vez.ogv"
     ]
+  },
+  "ru-public-everyday-mom": {
+    "family": "ru-public-everyday-mom-v1",
+    "source": "scenario:ru-public-everyday-mom",
+    "level": "0+",
+    "content_hash": "521c273cb1b481260fec771c56b4fc99aab0a4c33ed426929111866452624c32",
+    "original_sha256": "",
+    "tokens": [
+      "mp3:e051d8e6ab3fff8a5d0456fc180d4d35431d963bb998ddd360eb4fdc897e3584",
+      "ru-public-everyday-mom",
+      "ru-public-everyday-mom-v1",
+      "text:566cd32b93b1ec98e4fba7e79b17ac02f3e6a6fdeef8c3f0db4e5ecd367a4079"
+    ]
+  },
+  "ru-public-everyday-home": {
+    "family": "ru-public-everyday-home-v1",
+    "source": "scenario:ru-public-everyday-home",
+    "level": "0+",
+    "content_hash": "72727d5fc233712d03c375491a53f7b2dffd4489dc365c81129cb51fc86d7af8",
+    "original_sha256": "",
+    "tokens": [
+      "mp3:de4e4f79fefb4f72eaf0bd79b186621252a107d9f2dedfb393e7a35f591b3adb",
+      "ru-public-everyday-home",
+      "ru-public-everyday-home-v1",
+      "text:91b2cc14671a648bba35796978821042a48b9acdbb0f216b2ec0c08926b8b286"
+    ]
+  },
+  "ru-public-everyday-meet": {
+    "family": "ru-public-everyday-meet-v1",
+    "source": "scenario:ru-public-everyday-meet",
+    "level": "0+",
+    "content_hash": "7410af6b54a1f3b54103b1787b9c26c9dd48006aeac8ff671d93edd026c2d07f",
+    "original_sha256": "",
+    "tokens": [
+      "mp3:27ad3a9f51de4b7c31598d201adbc7585f03188aaec5d67cc67d48ffbfe0e1cf",
+      "ru-public-everyday-meet",
+      "ru-public-everyday-meet-v1",
+      "text:eb7b3f5bac91edcb95c1c7484d1893cfd4db63ac2e6762baa71a09691650136b"
+    ]
+  },
+  "ru-public-everyday-lunch": {
+    "family": "ru-public-everyday-lunch-v1",
+    "source": "scenario:ru-public-everyday-lunch",
+    "level": "1",
+    "content_hash": "3baa6d21c7fc5eea8d25494a4e1418eb80fac5d3dbfc720905b5f8e5e839f2a2",
+    "original_sha256": "",
+    "tokens": [
+      "mp3:b93e4e4f0e91bc248cb6b6a9bf0d3f9cdb7c5329bcb083cfe2faac0c4fa268d9",
+      "ru-public-everyday-lunch",
+      "ru-public-everyday-lunch-v1",
+      "span:081057be93effceeeac572a557181840cf4ae958771927e07d0735e32bc71fe8",
+      "span:1ee791f6bf85531419eae1e2d590439050c82c68aa6ac4135e481ea6bc5b98f4",
+      "span:272130c295c1cb080f6740dd9cafefe4c9422578656b5cf82a818110480288d9",
+      "span:293139ed244e1597549f11be82348473e2d059981754deac3545db1f33833cb7",
+      "span:345b9002d69bf7996e746dc778d8211f46e01bbd91d140c53f3d7ff97359c029",
+      "span:419019948ac3988048f88e92d8183f6e1fa1bd5d2234ab59320a654a4f71b55a",
+      "span:47d2a92031c02305008f30c122063d84f929c8545afc95af3d62697760e2b20b",
+      "span:52419b007e14dc15da5d55f462e99f82a8bba0d559ce77decaefb70c8c5c5d30",
+      "span:535705a460d8ace7a310d5d44d3c2243a68b2911130df31a42fad4c68e76275d",
+      "span:a657a931db1d955b6e231df4ed4f51cf9d1d6c4bcb7ac1d78d51054aca7387d9",
+      "span:ba33c53276060b08eaf8cd147d4a33f53efe08e591918c925b9023cff302fd5d",
+      "text:41f5373e7ac0b4f820a9475d7c73a358bbf7c54c9431b10ed25046fad20a64c7"
+    ]
+  },
+  "ru-public-everyday-special": {
+    "family": "ru-public-everyday-special-v1",
+    "source": "scenario:ru-public-everyday-special",
+    "level": "1",
+    "content_hash": "b49656b97d3f71afd735f76652ad4844a09cd53047b942aa42d4244c8fe28bdd",
+    "original_sha256": "",
+    "tokens": [
+      "mp3:b596095102d944fe94ae32710a6f7cc5de6fc873d374b2aa94f40b4fcf01c573",
+      "ru-public-everyday-special",
+      "ru-public-everyday-special-v1",
+      "span:01bde15692b2a07f0f7d258983f60cf3e1bac20bb8c9f023ba1407ac02ddb306",
+      "span:2b06cd4e52bedcfb703bd9402799caca47547d8fca529ff2c71fb4c1652270a4",
+      "span:443344329286e224c95b37a175abdc1a3ce914d06d3f8a2bcd620aff5a78cb45",
+      "span:80c316b0c1c2776cca82bca1d2a07f4c8cc53f65283b8701f69e427a5a21bd45",
+      "span:b2557bb86629577af377da18ffc86fe37a39af184d24cc06658a6190408845cb",
+      "span:b573adb86e2fef2c412fe21f0ffc74ac9f0fceba6ba82eb96098aea8b638b8a9",
+      "span:ceed29182a3116263f31d30b21c57f5bac7c66cf9b2f4892d5c5b4f9c97302bb",
+      "text:1efbaaf4ae16750a20d4f2a34d7e01738ee23e5fcb2f7c5bd5bff348b6032fd0"
+    ]
+  },
+  "ru-public-everyday-pickup": {
+    "family": "ru-public-everyday-pickup-v1",
+    "source": "scenario:ru-public-everyday-pickup",
+    "level": "1",
+    "content_hash": "ab44d50a8cc2aac3b60b1bde9f17220069c795aa991254b6a7fb8fa72732b269",
+    "original_sha256": "",
+    "tokens": [
+      "mp3:32dd8d1acaa75154776dc20c502bfd76315b615679bb8583d2dc7f85e358cc8d",
+      "ru-public-everyday-pickup",
+      "ru-public-everyday-pickup-v1",
+      "span:2f7d9dedf9a1677243dfecf111b919440144a1d397bd01381e9cf72253232b76",
+      "span:36e91083b2a89fbd23db2c2e79c8859bc23fd30df9c594356d0faff82cec9dbb",
+      "span:7b46177d2b542fe8e45a8c0c7fdf52bb19ad85a539e467b20eb57f78464d17b8",
+      "span:f0c805ebfbfb1141fd748650f0a3b1de22f82ff47e61d2b3a29a9e11c41b778d",
+      "span:fc6178eb30b86e3cc18e986a005c01f18aaac817eb75b5a5f2300c80cc72003a",
+      "text:6a6fb568cd9234c6e15e8c12878fcbe30f97243093ccf5076981bfe6ff958486"
+    ]
+  },
+  "ru-public-everyday-note": {
+    "family": "ru-public-everyday-note-v1",
+    "source": "scenario:ru-public-everyday-note",
+    "level": "0+",
+    "content_hash": "7946c16a53072b43faab3ce2820f02fbf1d7430f7626cbe3a33780281341e246",
+    "original_sha256": "",
+    "tokens": [
+      "ru-public-everyday-note",
+      "ru-public-everyday-note-v1",
+      "text:cd34903e8b853ba4f76fd85fadeefdc18ac31604c40d533311373faba5dee10c"
+    ]
+  },
+  "ru-public-everyday-shop": {
+    "family": "ru-public-everyday-shop-v1",
+    "source": "scenario:ru-public-everyday-shop",
+    "level": "0+",
+    "content_hash": "b25e34f3e4658108d82ddc671978ab7309ccde26f51774b25d6843f01ec5fe75",
+    "original_sha256": "",
+    "tokens": [
+      "ru-public-everyday-shop",
+      "ru-public-everyday-shop-v1",
+      "text:2574ef1f65832340218818134475e618c55dcfa3f00a1a77af5d8bb4325a0c94"
+    ]
+  },
+  "ru-public-everyday-pool": {
+    "family": "ru-public-everyday-pool-v1",
+    "source": "scenario:ru-public-everyday-pool",
+    "level": "0+",
+    "content_hash": "9b794f9d3e0ca3d20ea04d9bdf4212607c948786da6a51fa093494bf1696c828",
+    "original_sha256": "",
+    "tokens": [
+      "ru-public-everyday-pool",
+      "ru-public-everyday-pool-v1",
+      "text:265c4e64464e3d724318c41e29f3e0eb1fd67f69caa2b9d7b229150678a75d24"
+    ]
+  },
+  "ru-public-everyday-parcel": {
+    "family": "ru-public-everyday-parcel-v1",
+    "source": "scenario:ru-public-everyday-parcel",
+    "level": "1",
+    "content_hash": "65eb8287cddefff68a91f8906514809ca552e70a54f3d0ef0d3b355b653c1fbc",
+    "original_sha256": "",
+    "tokens": [
+      "ru-public-everyday-parcel",
+      "ru-public-everyday-parcel-v1",
+      "span:9a5cf6e2f2708a93e07930a9b1a6cf6d471836e4b0f8e5796cb58fde5de67de8",
+      "span:a6c08f18778bf230bca9617f110781239448baf90838609d363aaf446904b0a0",
+      "span:d021cf1d0626c4f7e412bc50710eb10a36ecbe5a3cdd8afb0328da9b0ddc58a4",
+      "span:db74fb57789722016308976c065b265d806bc49792f6d7dcf0edc4eb36aedfcd",
+      "span:e2442cd5640676c2f5b7145245ad2755c6d299a3a62a846ad7aa633c3f0b4639",
+      "text:6c39d0f9ae186d6bdc165400d5da5869dea09f368ff98908d8fb93240f7d6a99"
+    ]
+  },
+  "ru-public-everyday-bakery": {
+    "family": "ru-public-everyday-bakery-v1",
+    "source": "scenario:ru-public-everyday-bakery",
+    "level": "1",
+    "content_hash": "5838e6ea95056eba798092c591a4c9f728e5d3d5699dc9912f9d3f2387b4b3f1",
+    "original_sha256": "",
+    "tokens": [
+      "ru-public-everyday-bakery",
+      "ru-public-everyday-bakery-v1",
+      "span:0c570be0390c171646a8298619b7548ba10e8322d676ce6dda662a431f6041c3",
+      "span:217c13801fe26f0850fa22cf9eb50a3d6bdd98edf78104ac546066286f871254",
+      "span:719c5ccddcd9a625e19037b10a668aa7aa94e708873526ec217fdb15257b02d6",
+      "span:a5ed107b7a5ba19521fdaff74aa8c5a46ffe9b79876aceda2f20f2facc446d70",
+      "span:a61a25c8b7005d5aa9973f97a771fb24edb8b9fc698e70e3e31edb410fce6cd3",
+      "span:da4fdfa3868003df312f989e55f3aaf986ba338b1036dff321f2dc85498b29b9",
+      "text:513b631d853889cdf58e0065953f8e7a200508e6db2bdd11b92d5ccc192bfaf9"
+    ]
+  },
+  "ru-public-everyday-class": {
+    "family": "ru-public-everyday-class-v1",
+    "source": "scenario:ru-public-everyday-class",
+    "level": "1",
+    "content_hash": "e22d8a52cbc9e3f7078957f015aa409b3723beb37fe7a527369a42899750e5ed",
+    "original_sha256": "",
+    "tokens": [
+      "ru-public-everyday-class",
+      "ru-public-everyday-class-v1",
+      "span:1e31f6f41b3d17e59e4f67fde02f82b3b75bdd55cc13ad37c1cf6a416182d417",
+      "span:2e55703652ab863b728f442aa55cdb172520c98c53e75cfdac481e6c5c64bbc8",
+      "span:4732f65ad4ace3c15f847db31b701ad312ac3fd107d9d43ca7886e9d094bf59d",
+      "span:4e0cc3aa5f5fedb6c7299fcbc98d8a09065a3293bebb94de6d10cfe2a68a009c",
+      "span:5c87f13445840d35c71636ef737994b967945e21b826d88baf801ff626961afe",
+      "span:6c7a9e151bc4784f9f050320a4acc8794541fdf539315de80f217a6790f69257",
+      "span:b762922dd1ecb5825c7c652273145f5bfead4a65796503af1aaa9d39b96698bf",
+      "text:0cc1d5bcc8d5c6f2eeddd6612184e75d73457d6dabab67da77f3d7d9bd5211d0"
+    ]
   }
 }

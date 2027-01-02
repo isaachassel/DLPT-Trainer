@@ -85,4 +85,6 @@ def test_deployment_separates_public_reviews_from_assessment(catalog):
         assert all(i['review']['status'] == 'approved_practice' for i in bank['items'])
         assert all(not i.get('authoring_record') for i in bank['items'])
         credits = bundle.read('SOURCE_CREDITS.html').decode()
+        assert credits.count('AI-generated everyday scenario') == 12
+        assert credits.count('The voices are synthetic.') == 6
         assert 'Public teacher-review drafts' not in credits and 'Voice of America' in credits and 'creativecommons.org' in credits

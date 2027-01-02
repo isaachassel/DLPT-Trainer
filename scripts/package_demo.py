@@ -85,7 +85,7 @@ def legacy_files(root: Path = ROOT) -> list[Path]:
 
 
 def package_files(root: Path = ROOT) -> list[Path]:
-    from core.preset_bank import PublicTestBank
+    from core.preset_bank import PUBLIC_INTROS, PublicTestBank
     from core.reading_import import public_url
     manifest = root / 'data/public_test/bank.json'
     if not manifest.is_file():
@@ -96,10 +96,16 @@ def package_files(root: Path = ROOT) -> list[Path]:
     paths = [root / name for name in ('app.py', 'requirements.txt', 'LICENSE',
                                       'data/public_test/NOTICE.md')] + [manifest]
     # Fixed English instructions are UI assets, never test recordings.
-    for genre, digest in {
+    introductions = {
         'news': '7bc00d5fbb6e96565fd73f323014faf02477ce2e1a9757930eba0d998e069706',
         'interview': 'f06876d2848715ef7be9d82235e433663ce198a4ce1a4641913b49a84303b711',
-    }.items():
+        'announcement': 'bf575988846053e94b89ec7383da60e569d0e6ba53975d9eb2c2be5108ce4993',
+        'conversation': 'd3e34ea4363f4763f5aafd5cc832f8eec5ff028f8b267be963765c8512cbf9a9',
+        'message': '6036c5785d3eb4b9bfb135665dcfe0da904e4de0c955e491807608486d6c9a16',
+    }
+    if introductions.keys() != PUBLIC_INTROS.keys():
+        raise ValueError('Public introduction list does not match the player')
+    for genre, digest in introductions.items():
         intro = root / f'data/public_test/audio/intro-{genre}.mp3'
         if not intro.is_file() or hashlib.sha256(intro.read_bytes()).hexdigest() != digest:
             raise ValueError('Missing or changed public audio introduction')
@@ -109,8 +115,16 @@ def package_files(root: Path = ROOT) -> list[Path]:
     for item in bank.reviewed_items.values():
         p = item.passage
         info = p.provenance
+        if item.authoring_record:
+            raise ValueError('Private authoring record in public test')
+        # PublicTestBank already checked the allocation, transcript, recording
+        # rights and file digest. Original scenarios have no external source URL.
+        if p.source_type == 'synthetic':
+            if item.audio:
+                paths.append(root / item.audio.path)
+            continue
         if (not info.get('attribution') or not public_url(info['source_original_url'])
-                or not public_url(info['source_license_url']) or item.authoring_record):
+                or not public_url(info['source_license_url'])):
             raise ValueError('Incomplete or private public-test metadata')
         if item.audio:
             if (p.genre not in ('news', 'interview') or item.recording.provider != 'Voice of America'
@@ -150,7 +164,9 @@ introduction precedes two original-speed plays with a beep between them.
 Results are unofficial, uncalibrated practice estimates. Browser memory helps
 avoid repeats on this device. There are no accounts in this public demo.
 
-Russian recordings are credited to Voice of America. Russian Wikivoyage and Wikipedia
+Levels 0+ and 1 use AI-generated everyday scenarios with synthetic voices for listening.
+Levels 1+ through 3 use authentic material. News and interview recordings are
+credited to Voice of America. Russian Wikivoyage and Wikipedia
 excerpts and their English translations are licensed under CC BY-SA 4.0.
 See the completed review and SOURCE_CREDITS.html for attribution, links and
 modifications. The MIT license covers code only. No endorsement is implied.

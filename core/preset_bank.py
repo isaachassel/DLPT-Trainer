@@ -267,6 +267,40 @@ class PresetBank(ItemBank):
         raise PermissionError("Shared preset content is managed only by the local curator CLI")
 
 
+PUBLIC_INTROS = {
+    'news': 'This passage is a segment from a news report.',
+    'interview': 'This passage is taken from an interview.',
+    'message': 'This passage is a phone message.',
+    'conversation': 'This passage is part of a conversation.',
+    'announcement': 'This passage is an announcement.',
+}
+
+
+def public_scenario_eligible(item, allocation):
+    """Only explicitly allocated beginner scenarios may use generated material."""
+    p = item.passage
+    if not (p.target_ilr in {'0+', '1'}
+            and p.authenticity == 'generated_' + p.skill
+            and p.provenance.get('content_format') == 'everyday_scenario'
+            and p.provenance.get('diagnostic_eligible') == 'false'
+            and allocation.get('source') == 'scenario:' + p.id
+            and allocation.get('content_hash') == p.content_hash
+            and allocation.get('level') == p.target_ilr):
+        return False
+    if p.skill == 'reading':
+        return p.genre in {'note', 'notice', 'advertisement', 'message'}
+    recording = item.recording
+    review = recording.license_review
+    return (p.genre in {'message', 'conversation', 'announcement'}
+            and recording.provider == 'ElevenLabs'
+            and recording.model in {'eleven_v3', 'eleven_multilingual_v2'}
+            and recording.account_tier in {'starter', 'creator', 'pro', 'scale', 'business', 'enterprise'}
+            and review is not None and review.commercial_use and not review.attribution_required
+            and review.model_status == 'generally_available'
+            and review.creation_time_account_tier == recording.account_tier
+            and review.audio_sha256 == item.audio_sha256)
+
+
 class PublicTestBank(PresetBank):
     """Separate, practice-only roster. Never fall back to the diagnostic catalog."""
 
@@ -277,16 +311,28 @@ class PublicTestBank(PresetBank):
     def eligible(self, item):
         p = item.passage
         allocation = self.allocations.get(p.id, {})
-        return (item.review.status == 'approved_practice' and p.status == 'active'
-                and p.language == 'ru' and p.source_type == 'authentic/open-licensed'
-                and p.provenance.get('distribution_scope') == 'public_test_only'
-                and allocation.get('family') == p.family_id
-                and allocation.get('source') == p.provenance.get('source_original_url')
-                and ((p.skill == 'reading' and not item.audio and p.authenticity == 'authentic_reading')
-                     or (p.skill == 'listening' and p.authenticity == 'authentic_audio'
-                         and item.audio and not item.audio.synthetic_tts
-                         and item.audio.path == f'data/public_test/audio/{item.audio_sha256}.mp3'
-                         and 'mp3:' + item.audio_sha256 in allocation.get('tokens', []))))
+        if not (item.review.status == 'approved_practice' and p.status == 'active'
+                and p.language == 'ru' and p.provenance.get('distribution_scope') == 'public_test_only'
+                and allocation.get('family') == p.family_id and p.family_id):
+            return False
+        generated = p.source_type == 'synthetic'
+        if generated:
+            if not public_scenario_eligible(item, allocation):
+                return False
+        elif (p.source_type != 'authentic/open-licensed'
+              or not allocation.get('source')
+              or allocation['source'] != p.provenance.get('source_original_url')
+              or p.authenticity != ('authentic_audio' if p.skill == 'listening' else 'authentic_reading')
+              or (p.target_ilr in {'0+', '1'} and p.genre in {'news', 'interview'})):
+            return False
+        if p.skill == 'reading':
+            return not item.audio
+        audio = item.audio
+        return (audio is not None and audio.validated and audio.synthetic_tts == generated
+                and audio.source_type == p.source_type and audio.content_hash == item.audio_sha256
+                and audio.path == f'data/public_test/audio/{item.audio_sha256}.mp3'
+                and 'mp3:' + item.audio_sha256 in allocation.get('tokens', [])
+                and PUBLIC_INTROS.get(p.genre) == p.orientation_en)
 
 
 class PracticeBank(ItemBank):

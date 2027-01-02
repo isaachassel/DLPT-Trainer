@@ -11,6 +11,7 @@ from core.news_sprint import available as news_available
 from core.constants import SIMULATION_MODE_LABEL
 from core.demo_reporting import build_demo_report
 from core.demo_hosting import is_hosted_demo
+from core.preset_bank import PUBLIC_INTROS
 from core.session import mark_listening_play
 from ui import callbacks as cb
 from ui.components import answer_radio
@@ -171,7 +172,9 @@ def audio_markup(state, bundle):
     intro = ''
     if state.public_test and not state.current_listening_plays:
         genre = bundle['passage']['genre']
-        path = {'news': 'intro-news.mp3', 'interview': 'intro-interview.mp3'}[genre]
+        if genre not in PUBLIC_INTROS:
+            raise ValueError('Unknown public audio introduction')
+        path = f'intro-{genre}.mp3'
         intro = html.escape(gradio_audio_url('data/public_test/audio/' + path), quote=True)
     return f'''<div class="controlled-audio-wrap demo-audio">
       <audio data-demo-audio="true" data-session="{state.session_id}"
@@ -366,7 +369,8 @@ def build_app(qa_banner=None, *, public=False):
                     if public:
                         language = gr.State('Russian')
                         gr.Markdown('Each test starts at Level 2 and adapts from 0+ through 3. '
-                                    'Sources and translations appear in your results.')
+                                    'Levels 0+ and 1 use AI-generated everyday situations. Higher levels use '
+                                    'authentic Russian material. Sources and translations appear in your results.')
                     else:
                         test_back = gr.Button('Back to main menu')
                         language = gr.Radio(['Russian', 'Chinese'], value='Russian', label='Choose your language')
@@ -378,10 +382,10 @@ def build_app(qa_banner=None, *, public=False):
                         gr.Markdown('A short spoken introduction precedes each listening passage.')
                     else:
                         gr.Markdown('Your answers guide the next passage and your practice estimate.')
-                    gr.Markdown('This browser remembers authentic passages you have seen so they are not reused '
+                    gr.Markdown('This browser remembers passages you have seen so they are not reused '
                                 'as fresh test material. This does not carry across devices or cleared browser storage.')
                     gr.Markdown('**One skill per test** · about 12 questions · up to 30 minutes. '
-                                'Authentic passage question groups stay together.\n\n'
+                                'Questions about the same passage stay together.\n\n'
                                 'In Listening, each recording plays twice, with a beep between listens. Answer every question, then submit. '
                                 'You cannot return to a submitted passage. Results appear at the end.')
                     begin = gr.Button('Begin test', variant='primary')

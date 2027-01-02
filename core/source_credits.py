@@ -6,7 +6,11 @@ from .reading_import import public_url
 
 def source_snapshot(passage):
     if passage.source_type == "synthetic":
-        return {}
+        if (passage.provenance.get('content_format') != 'everyday_scenario'
+                or passage.provenance.get('distribution_scope') != 'public_test_only'):
+            return {}
+        return {'source_type': 'synthetic', 'source_title': passage.provenance['source_title'],
+                'passage_id': passage.id, 'skill': passage.skill}
     return {**passage.provenance, "license": passage.license,
             "source_type": passage.source_type, "passage_id": passage.id, "skill": passage.skill}
 
@@ -29,6 +33,11 @@ def credits_html(credits):
         title = credit.get("source_title", "Source passage")
         url = credit.get("source_original_url", credit.get("source_locator", ""))
         skill = credit.get('skill', 'reading').title()
+        if credit.get('source_type') == 'synthetic':
+            voice = ' The voices are synthetic.' if skill == 'Listening' else ''
+            rows.append(f'<article><h4>{escape(skill)} passage {number}</h4>'
+                        f'<p>{escape(title)} · AI-generated everyday scenario for DLPT Trainer.{voice}</p></article>')
+            continue
         rows += [f'<article><h4>{escape(skill)} passage {number}</h4>',
                  f'<p>{_link(title, url)}<br>{escape(credit.get("source_publisher", credit.get("source_creator", "")))} '
                  f'· {escape(credit.get("publication_date", credit.get("source_date", "")))}</p>']
