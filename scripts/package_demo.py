@@ -37,7 +37,7 @@ def validate_authentic_audio(item, root):
     validate_item(native, root)
 
 
-def package_files(root: Path = ROOT) -> list[Path]:
+def legacy_files(root: Path = ROOT) -> list[Path]:
     paths = [root / name for name in ("app.py", "requirements.txt", "LICENSE")]
     for pattern in ("core/*.py", "ui/*.py", "ui/*.js", "data/schemas/*.json", "data/specs/*.json"):
         paths.extend(root.glob(pattern))
@@ -74,7 +74,7 @@ def package_files(root: Path = ROOT) -> list[Path]:
             paths.append(asset)
     paths += [root / "data/assessment/bank.json", root / "data/assessment/audio/NOTICE.md",
               root / "data/assessment/audio_license_audit.json"]
-    # Explicit public-review snapshot: drafts never enter the assessment manifest.
+    # Only the private trainer retains the draft catalog and historical presets.
     from scripts.prepare_teacher_preview import prepare
     paths.extend(prepare(root))
     # Refuse symlinks/junction escapes, including those at an ancestor directory.
@@ -84,8 +84,44 @@ def package_files(root: Path = ROOT) -> list[Path]:
     return sorted(set(paths))
 
 
-SPACE_README = '''---
-title: "Language Test"
+def package_files(root: Path = ROOT) -> list[Path]:
+    from core.preset_bank import PublicTestBank
+    from core.reading_import import public_url
+    manifest = root / 'data/public_test/bank.json'
+    if not manifest.is_file():
+        raise ValueError('Missing or unsafe public test manifest')
+    bank = PublicTestBank(root).load()
+    if bank.load_warnings or bank.pending_count or not bank.passages:
+        raise ValueError('Invalid public test bank: ' + str(bank.load_warnings))
+    paths = [root / name for name in ('app.py', 'requirements.txt', 'LICENSE',
+                                      'data/public_test/NOTICE.md')] + [manifest]
+    for pattern in ('core/*.py', 'ui/*.py', 'ui/*.js', 'data/schemas/*.json', 'data/specs/*.json'):
+        paths.extend(p for p in root.glob(pattern) if p.relative_to(root).as_posix() != 'ui/teacher_preview.py')
+    for item in bank.reviewed_items.values():
+        p = item.passage
+        info = p.provenance
+        if (not info.get('attribution') or not public_url(info['source_original_url'])
+                or not public_url(info['source_license_url']) or item.authoring_record):
+            raise ValueError('Incomplete or private public-test metadata')
+        if item.audio:
+            if (item.recording.provider != 'Voice of America'
+                    or info['source_license_url'] != 'https://learningenglish.voanews.com/p/6021.html'
+                    or not info['source_original_url'].startswith('https://commons.wikimedia.org/wiki/File')
+                    or not info.get('original_sha256')
+                    or bank.allocations[p.id]['original_sha256'] != info['original_sha256']
+                    or item.audio.content_hash != item.audio_sha256):
+                raise ValueError('Unreviewed recording')
+            paths.append(root / item.audio.path)
+        elif (p.license != 'CC BY-SA 4.0' or not info.get('source_archive_revision_url')
+              or not info.get('source_history_url')):
+            raise ValueError('Missing reading source attribution')
+    if any(not path.is_file() or not path.resolve().is_relative_to(root.resolve()) for path in paths):
+        raise ValueError('Missing or unsafe package entry')
+    return sorted(set(paths))
+
+
+SPACE_README = """---
+title: "Russian Practice Test"
 emoji: 🎧
 colorFrom: blue
 colorTo: indigo
@@ -97,35 +133,18 @@ pinned: false
 license: mit
 ---
 
-# Language Test
+# Russian practice test
 
-Independent Russian and Mandarin reading/listening practice. One skill per test,
-About 12 questions, up to 30 minutes; authentic passage question groups stay together. Results are unvalidated practice estimates, not
-official DLPT scores or reliable predictions. No runtime generation or API keys
-are required. The bank supports reviewed synthetic recordings and licensed authentic excerpts.
+Choose reading or listening and start at 1+ or 2. Each full test has six passages
+and twelve questions. Recordings play twice at original speed with a beep.
+Results are unofficial, uncalibrated practice estimates. Browser memory helps
+avoid repeats on this device. There are no accounts in this public demo.
 
-Choose Preparation (start at Level 1+) or Advanced practice (start at Level 2).
-Both adapt up or down and use the same initial ability estimate; your answers
-determine the practice result.
-
-Open **Teacher preview**, then choose Russian or Chinese. Each language has six
-authentic reading passages and six listening excerpts, with transcripts, answer keys, explanations and source
-credits. These public material-development drafts remain separate from the
-approved assessment bank. Viewing a draft does not approve it for testing.
-
-Synthetic recordings must pass the paid-plan, generally-available-model release
-checks. Their provenance is retained in the bank and `data/assessment/audio/NOTICE.md`.
-Authentic excerpts require separate curator approval and source attribution.
-The completed assessment credits the speakers, broadcaster, audio license and
-separate caption license. Approved source credits are also preserved in the
-server package's `SOURCE_CREDITS.html`. The code's MIT license does not replace
-the media or caption licenses; CC BY-SA captions retain their license.
-
-On Spaces, saved-report resume links are disabled and learner storage/export
-directories are blocked from file serving. Answers are saved on the server for
-session handling; ordinary Space disk storage may be lost on restart. There are
-no learner accounts or durable learner-history guarantees in this demo.
-'''
+Recordings are credited to Voice of America. Russian Wikivoyage and Wikipedia
+excerpts and their English translations are licensed under CC BY-SA 4.0.
+See the completed review and SOURCE_CREDITS.html for attribution, links and
+modifications. The MIT license covers code only. No endorsement is implied.
+"""
 
 
 def build_package(root: Path = ROOT) -> Path:
@@ -138,11 +157,6 @@ def build_package(root: Path = ROOT) -> Path:
         for path in files:
             content = path.read_bytes()
             name = path.relative_to(root).as_posix()
-            if name == "data/assessment/bank.json":
-                bank = json.loads(content)
-                bank["items"] = [{k: v for k, v in item.items() if k != "authoring_record"}
-                                 for item in bank["items"] if item.get("review", {}).get("status") in {"approved","approved_diagnostic"} and item['passage']['provenance'].get('diagnostic_eligible')!='false']
-                content = json.dumps(bank, ensure_ascii=False, indent=2).encode("utf-8")
             bundle.writestr(name, content)
             manifest.append({"path": name, "bytes": len(content),
                              "sha256": hashlib.sha256(content).hexdigest()})
@@ -151,13 +165,10 @@ def build_package(root: Path = ROOT) -> Path:
                          "sha256": hashlib.sha256(SPACE_README.encode()).hexdigest()})
         from core.preset_bank import read_package
         from core.source_credits import credits_html, source_snapshot
-        credits = {i.id: source_snapshot(i.passage) for i in read_package(root / 'data/assessment/bank.json').items
-                   if i.review.status in {'approved','approved_diagnostic'} and i.passage.source_type != 'synthetic'}
-        from core.teacher_preview import load_catalog
-        teacher_credits = {i.id: source_snapshot(i.passage) for i in load_catalog(root).values()}
+        credits = {i.id: source_snapshot(i.passage)
+                   for i in read_package(root / 'data/public_test/bank.json').items}
         notice = ('<!doctype html><html lang="en"><meta charset="utf-8"><title>Source credits</title><body>' +
-                  (credits_html(credits) or '<p>No authentic excerpts in the scored assessment bank.</p>') +
-                  '<h1>Public teacher-review drafts</h1>' + credits_html(teacher_credits) + '</body></html>').encode('utf-8')
+                  credits_html(credits) + '</body></html>').encode('utf-8')
         bundle.writestr('SOURCE_CREDITS.html', notice)
         manifest.append({'path': 'SOURCE_CREDITS.html', 'bytes': len(notice), 'sha256': hashlib.sha256(notice).hexdigest()})
     (output / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
@@ -169,7 +180,7 @@ def build_package(root: Path = ROOT) -> Path:
     for name in ("requirements.txt", "LICENSE"):
         shutil.copyfile(root / name, upload / name)
     shutil.copyfile(root / "scripts/launch_space.py", upload / "launch_space.py")
-    shutil.copyfile(root / "data/assessment/audio/NOTICE.md", upload / "AUDIO_NOTICE.md")
+    shutil.copyfile(root / "data/public_test/NOTICE.md", upload / "AUDIO_NOTICE.md")
     (upload / "README.md").write_text(
         SPACE_README.replace("app_file: app.py", "app_file: launch_space.py")
         .replace("`data/assessment/audio/NOTICE.md`", "`AUDIO_NOTICE.md`"), encoding="utf-8")

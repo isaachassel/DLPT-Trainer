@@ -191,6 +191,12 @@ class PresetBank(ItemBank):
         self.pending_count = 0
         self.private_manifest = private_manifest
 
+    def eligible(self, item):
+        from .private_presets import training_only
+        return (not training_only(item.passage) and item.review.status in {"approved", "approved_diagnostic"}
+                and item.passage.provenance.get("diagnostic_eligible") != "false"
+                and item.passage.status != "retired")
+
     def load(self):
         if self._loaded:
             return self
@@ -208,9 +214,8 @@ class PresetBank(ItemBank):
                 raise ValueError('Private preset IDs collide with existing content')
             ContentPackage(items=[*package.items, *private.items])
             packages.append(private)
-        from .private_presets import training_only
         for item in (i for p in packages for i in p.items):
-            if training_only(item.passage) or item.review.status not in {"approved", "approved_diagnostic"} or item.passage.provenance.get('diagnostic_eligible') == 'false' or item.passage.status == 'retired':
+            if not self.eligible(item):
                 self.pending_count += 1
                 continue
             try:
@@ -260,6 +265,28 @@ class PresetBank(ItemBank):
 
     def append_validated_bundle(self, *args, **kwargs):
         raise PermissionError("Shared preset content is managed only by the local curator CLI")
+
+
+class PublicTestBank(PresetBank):
+    """Separate, practice-only roster. Never fall back to the diagnostic catalog."""
+
+    def __init__(self, root=ROOT):
+        super().__init__(root / 'data/public_test/bank.json', root)
+        self.allocations = json.loads((root / 'data/specs/public_allocations.json').read_bytes())
+
+    def eligible(self, item):
+        p = item.passage
+        allocation = self.allocations.get(p.id, {})
+        return (item.review.status == 'approved_practice' and p.status == 'active'
+                and p.language == 'ru' and p.source_type == 'authentic/open-licensed'
+                and p.provenance.get('distribution_scope') == 'public_test_only'
+                and allocation.get('family') == p.family_id
+                and allocation.get('source') == p.provenance.get('source_original_url')
+                and ((p.skill == 'reading' and not item.audio and p.authenticity == 'authentic_reading')
+                     or (p.skill == 'listening' and p.authenticity == 'authentic_audio'
+                         and item.audio and not item.audio.synthetic_tts
+                         and item.audio.path == f'data/public_test/audio/{item.audio_sha256}.mp3'
+                         and 'mp3:' + item.audio_sha256 in allocation.get('tokens', []))))
 
 
 class PracticeBank(ItemBank):

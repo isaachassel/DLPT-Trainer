@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from core.preset_bank import MANIFEST, ROOT, read_package, validate_item
-from scripts.package_demo import package_files
+from scripts.package_demo import legacy_files as package_files
 
 
 def test_active_audio_is_paid_reviewed_and_has_no_retired_assets():

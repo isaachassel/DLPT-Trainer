@@ -75,12 +75,12 @@ def test_corrupt_audio_prevents_snapshot(tmp_path):
 def test_deployment_separates_public_reviews_from_assessment(catalog):
     with zipfile.ZipFile(build_package()) as bundle:
         names = bundle.namelist()
-        assert CATALOG.as_posix() in names
-        assert len([n for n in names if n.startswith(f'{REVIEW_DIR.as_posix()}/audio/')]) == 12
+        assert CATALOG.as_posix() not in names
+        assert len([n for n in names if n.startswith(f'{REVIEW_DIR.as_posix()}/audio/')]) == 0
         assert not any(n.startswith(('storage/', 'data/content_packs/', '.env')) for n in names)
-        bank = json.loads(bundle.read('data/assessment/bank.json'))
-        assert len(bank['items']) == 66
-        assert all(i['review']['status'] == 'approved' for i in bank['items'])
-        assert all('authoring_record' not in i for i in bank['items'])
+        bank = json.loads(bundle.read('data/public_test/bank.json'))
+        assert len(bank['items']) == 24
+        assert all(i['review']['status'] == 'approved_practice' for i in bank['items'])
+        assert all(not i.get('authoring_record') for i in bank['items'])
         credits = bundle.read('SOURCE_CREDITS.html').decode()
-        assert 'Public teacher-review drafts' in credits and 'creativecommons.org' in credits
+        assert 'Public teacher-review drafts' not in credits and 'Voice of America' in credits and 'creativecommons.org' in credits

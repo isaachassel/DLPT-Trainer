@@ -165,11 +165,16 @@ def test_private_bank_is_opt_in_and_never_hosted(monkeypatch,tmp_path):
 
 
 def test_private_files_not_packaged_and_manifest_injection_rejected(tmp_path):
-    from scripts.package_demo import package_files
+    from scripts.package_demo import legacy_files, package_files
     from core.preset_bank import ROOT
     assert not any('private_sls' in str(p) or 'private_content' in str(p) for p in package_files())
     write_package(tmp_path/'data/assessment/bank.json',ContentPackage(items=[importer.convert_item(row())]))
     with pytest.raises(ValueError,match='Restricted instructor'):
+        legacy_files(tmp_path)
+    write_package(tmp_path/'data/public_test/bank.json',ContentPackage(items=[importer.convert_item(row())]))
+    (tmp_path/'data/specs').mkdir(exist_ok=True)
+    (tmp_path/'data/specs/public_allocations.json').write_text('{}')
+    with pytest.raises(ValueError,match='Invalid public test bank'):
         package_files(tmp_path)
 
 

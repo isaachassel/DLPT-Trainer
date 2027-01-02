@@ -350,6 +350,7 @@ class SessionState(StrictModel):
     current_answer_timestamps: dict[str, float] = Field(default_factory=dict)
     current_listening_plays: int = 0
     demo_mode: bool = False
+    public_test: bool = False
     current_listening_completed: int = 0
     completed_passage_ids: list[str] = Field(default_factory=list)
     seen_family_ids: list[str] = Field(default_factory=list)

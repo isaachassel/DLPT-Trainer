@@ -53,7 +53,8 @@ from core.languages import (
 )
 from core.models import PassageItem, QuestionItem, SessionState, UserHistory
 from core.reporting import build_exports, build_full_report
-from core.preset_bank import PresetBank, PracticeBank
+from functools import lru_cache
+from core.preset_bank import PresetBank, PracticeBank, PublicTestBank
 from core.scoring import item_level_label
 from core.session import (
     PassageBundle,
@@ -90,7 +91,14 @@ BANK_STATUS_MESSAGE = BANK_PERSISTENCE.status_text()
 PRESET_BANK = PresetBank().load()
 
 
+@lru_cache(maxsize=1)
+def public_bank():
+    return PublicTestBank().load()
+
+
 def _session_bank(state):
+    if state.public_test:
+        return public_bank()
     return BANK if state.mode == "training" else PRESET_BANK
 
 
@@ -926,7 +934,7 @@ def start_session_callback(
     language_label="Russian",
     assessment_min_passages=6, assessment_max_passages=18, assessment_target_sd=0.55,
     progress=gr.Progress(),
-    *, simulation_start_level: str | None = None, seen_family_ids: list[str] | None = None,
+    *, public_test=False, simulation_start_level: str | None = None, seen_family_ids: list[str] | None = None,
 ):
     try:
         _progress(progress, 0.04, "Validating session settings…")
@@ -986,6 +994,7 @@ def start_session_callback(
             assessment_target_sd=assessment_target_sd if mode == "assessment" else 0.55,
         )
         state.demo_mode = simulation_start_level is not None
+        state.public_test = public_test
         state.seen_family_ids = sorted({x for x in (seen_family_ids or []) if isinstance(x, str) and len(x) <= 100})
         LOGGER.info(
             "Session audio preference session=%s mode=%s language=%s selected_label=%s speed=%s",

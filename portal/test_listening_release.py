@@ -60,6 +60,30 @@ class ListeningRelease(TestCase):
         self.assertEqual(self.install(),0)
         self.assertFalse(SourceVersion.objects.get().active)
 
+    def test_public_sources_excluded_even_on_repeat_and_restore(self):
+        self.install()
+        v = SourceVersion.objects.get()
+        user = Learner.objects.create_user(username='fixture', email='sample@example.org')
+        integrity.observe(user, v.content, v.family, 'play')
+        # A later edition joins this family to a permanently allocated source.
+        public = json.loads((Path(__file__).resolve().parents[1] /
+                             'data/specs/public_allocations.json').read_bytes())
+        row = next(r for r in public.values() if r['original_sha256'])
+        for key in (row['family'], 'original:' + row['original_sha256'],
+                    next(t for t in row['tokens'] if t.startswith('mp3:')),
+                    *integrity.publication_keys(row['source'] + '?ref=share')):
+            with self.subTest(key=key):
+                bridge = integrity.snapshot(dict(id='edition-' + key[:8], skill='listening',
+                    provisional_ilr='2', exposure_family_id=v.family), 'bridge', 'assessment',
+                    extra=[key])
+                self.assertFalse(integrity.available(None,'assessment'))
+                self.assertFalse(integrity.available(user,'assessment',repeat=True))
+                self.assertFalse(integrity.current(v))
+                self.assertEqual(self.install(),0)
+                self.assertTrue(integrity.media(v))
+                self.assertTrue(Exposure.objects.filter(user=user).exists())
+                bridge.delete()
+
     def test_reserved_items_require_passing_weekly_review(self):
         self.item['record']['weekly_only']=True
         with self.assertRaisesRegex(ValueError,'Missing passing weekly approval'):

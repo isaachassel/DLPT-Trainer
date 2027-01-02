@@ -2,7 +2,7 @@
 from collections import defaultdict
 import json
 from pathlib import Path
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import unquote, urlsplit, urlunsplit
 
 from django.conf import settings
 from django.db import transaction
@@ -25,6 +25,28 @@ def body(r):
     return r.get('body') or r.get('transcript',{}).get('text') or r.get('passage',{}).get('text','')
 
 
+def publication_keys(url):
+    u = urlsplit(url)
+    if u.hostname not in ('commons.wikimedia.org', 'ru.wikipedia.org', 'ru.wikivoyage.org'):
+        return set()
+    return {'public-url:' + u.hostname + unquote(u.path).rstrip('/').replace('_', ' ').casefold()}
+
+
+def public_allocations():
+    # An append-only ledger independent of the current public manifest.
+    path = Path(__file__).resolve().parents[1] / 'data/specs/public_allocations.json'
+    allocated = set()
+    for pid, row in json.loads(path.read_bytes()).items():
+        allocated.update([pid, row['family'], *row['tokens']])
+        allocated.update(publication_keys(row['source']))
+        if row['original_sha256']:
+            allocated.add('original:' + row['original_sha256'])
+    return frozenset(allocated)
+
+
+PUBLIC_TEST = public_allocations()
+
+
 def tokens(r, extra=()):
     values = {r['id'],r.get('source_passage_id'),r.get('exposure_family_id'),*extra}
     text = cat.normalized(body(r))
@@ -37,8 +59,11 @@ def tokens(r, extra=()):
     if r.get('audio',{}).get('sha256'):
         values.add('mp3:'+r['audio']['sha256'])
     src = r.get('source',{})
+    if src.get('original_sha256'):
+        values.add('original:' + src['original_sha256'])
     for k in ('url','audio_url','source_media_url'):
         if src.get(k) and 'fsi-languages.yojik.eu' not in src[k]:
+            values.update(publication_keys(src[k]))
             u = urlsplit(src[k])
             values.add('url:'+urlunsplit((u.scheme.lower(),u.netloc.lower(),u.path.rstrip('/'),u.query,'')))
     return sorted(t for t in values if t)
@@ -204,7 +229,7 @@ def available(user,role,*,repeat=False):
     blocked = set() if user is None or repeat and role=='assessment' else seen_tokens(user,groups)
     if role=='assessment':
         protected = versions().filter(role__in=('simulation','archive','reserved')).values_list('tokens',flat=True)
-        blocked.update(closure({v for g in protected for v in g},groups))
+        blocked.update(closure(PUBLIC_TEST.union(v for g in protected for v in g),groups))
     decisions=rulings()
     result=[]
     assigned=set()
@@ -256,6 +281,9 @@ def media(v):
 
 
 def current(v):
+    if v.role == 'assessment' and PUBLIC_TEST.intersection(closure(
+            v.tokens, versions().values_list('tokens', flat=True))):
+        return False
     if not v.active or fingerprint(v.record)!=v.pk:
         return False
     if v.collection==SLS:

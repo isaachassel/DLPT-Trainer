@@ -1,4 +1,21 @@
-# Demo branch
+# Russian public practice test
+
+Run `python app.py` with the project dependencies and Git LFS assets installed.
+The January 2027 bank contains twelve Russian readings and twelve recordings,
+six per skill at each of 1+ and 2. Each passage has two questions. The content
+is for practice only. Difficulty labels and estimates are provisional. Browser
+storage helps avoid repeats on the same device. The signed-in trainer has its
+own progress records. Teacher Preview is available there and in the private
+local configuration only.
+
+Run `python scripts/package_demo.py` to build the six release files directly
+under `storage/exports/deployment/browser-upload/`. Do not upload extracted
+subdirectories. Verify the generated credits, exercise both skills, and check
+the protected trainer exclusion ledger before publishing the public archive.
+The protected trainer uses `scripts/package_learner.py` and a separate archive.
+Never deploy the legacy catalog or the teacher snapshot in the public app.
+
+## Earlier releases
 
 ## November 27: public teacher preview
 

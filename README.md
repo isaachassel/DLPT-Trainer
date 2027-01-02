@@ -1,7 +1,7 @@
 ---
 
 
-title: "Russian & Mandarin Adaptive Proficiency Practice"
+title: "Russian Practice Test"
 emoji: 🎧
 colorFrom: red
 colorTo: blue
@@ -12,34 +12,21 @@ app_file: app.py
 pinned: false
 ---
 
-# Russian & Mandarin Adaptive Proficiency Practice
+# Russian Practice Test
 
-**Russian learner portal** · [Private pilot and local setup](docs/LEARNER_PORTAL.md). The Language Test page links to the sign-in-only practice site. Run **Start Learner Portal.cmd** for a separate local account and history. Teacher Preview has a separate menu link. The existing Gradio demo remains independent.
+[Language Test](https://isaachassel.com/language-test/) offers two ways to practice Russian.
 
-For the private Russian update, see [training, instructor review and fresh evaluation](docs/RUSSIAN_STUDY.md). SLS is training-only. The private catalog stays outside the public build.
+- **Public test** · Run `python app.py` for the same reading or listening experience. Choose a starting level of 1+ or 2. A full test uses six authentic passages and twelve questions in 30 minutes. Each recording plays twice with a beep. Results include source credits and an unofficial practice estimate. See [demo setup](docs/DEMO.md).
+- **Signed-in trainer** · [Setup and persistence](docs/LEARNER_PORTAL.md). This separate service includes Assessment, the weekly benchmark, simulation, drills, progress and Teacher Preview. Local and hosted accounts are separate. [Content integrity](docs/PORTAL_INTEGRITY.md) explains the eligibility rules.
 
-[News Sprint](docs/RUSSIAN_STUDY.md#news-sprint) adds private, one-listen Russian news practice with timestamped review and retries by missed detail.
-
-## SLS assessment development
-
-On `codex/sls-assessment-pilot`, the demo offers **Preparation · Level 1+** or
-**Advanced practice · Level 2** as the starting difficulty. Both use the same
-initial ability estimate and adapt up or down from the chosen first passage.
-See [SLS pilot behavior and scope](docs/SLS_ASSESSMENT.md). The starting-level
-feature was published to the live demo on November 8, 2026.
+The public catalog lives under `data/public_test/`. See the [source and license notice](data/public_test/NOTICE.md). Never recycle published sources into Assessment. Preserve all entries in `data/specs/public_allocations.json` when retiring passages.
 
 ## Stable application and development branches
 
-`main` is the stable project branch. Russian vocabulary study remains on
-`codex/russian-vocabulary-study` with its separate local-only `study_app.py`.
-Deployments are explicit releases; pushing to GitHub does not publish this app.
-See [branch and release policy](docs/BRANCHING.md) for archived milestones and
-local-data preservation. Historical full-app release notes follow below.
+`main` contains both applications. The separate vocabulary work is preserved on `codex/ales-study`. See [branch and release policy](docs/BRANCHING.md). Publication is a separate step from pushing source.
 
-On `main`, `app.py` opens the stable DLPT-style adaptive demo:
-choose Russian or Chinese and either Reading or Listening, then begin. Each test
-has 12 questions in the selected skill and a 30-minute limit. Each recording plays twice with
-a beep between listens. See [demo setup and behavior](docs/DEMO.md).
+## Earlier full application
+
 The full interface described below is preserved at the
 `archive/adaptive-assessment-20261107` tag; its source also remains in `ui/layout.py`.
 

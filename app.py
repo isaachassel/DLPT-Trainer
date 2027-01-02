@@ -50,15 +50,17 @@ logging.basicConfig(
 ROOT = Path(__file__).resolve().parent
 settings = get_settings()
 settings.ensure_directories(ROOT)
-demo = build_app()
+PUBLIC = is_hosted_demo() or os.getenv('DLPT_LOCAL_SLS') != '1'
+demo = build_app(public=PUBLIC)
 
 
 def launch_kwargs() -> dict:
     """Centralized, testable Hugging Face Space launch configuration."""
 
-    preset_audio = (ROOT / "data" / "assessment" / "audio").resolve()
+    public = PUBLIC or is_hosted_demo()
+    preset_audio = (ROOT / "data" / ("public_test" if public else "assessment") / "audio").resolve()
     teacher_audio = (ROOT / REVIEW_DIR / 'audio').resolve()
-    teacher_paths = [str(teacher_audio)] if teacher_audio.is_dir() else []
+    teacher_paths = [str(teacher_audio)] if not public and teacher_audio.is_dir() else []
     runtime_audio = settings.audio_cache_runtime_path(ROOT).resolve()
     runtime_exports = settings.runtime_path(Path("storage/exports"), ROOT, "exports").resolve()
     runtime_audio.mkdir(parents=True, exist_ok=True)
@@ -83,6 +85,10 @@ def launch_kwargs() -> dict:
                           str(ROOT / REVIEW_DIR / 'catalog.json'), str(ROOT / ".env"), str(ROOT / ".git")],
     }
     kwargs['blocked_paths'].append(str(ROOT / SLS_AUDIO))
+    if public:
+        kwargs["allowed_paths"] = [str(preset_audio)]
+        kwargs["blocked_paths"] += [str(ROOT / REVIEW_DIR), str(ROOT / 'data/assessment'),
+                                    str(ROOT / 'data/public_test/bank.json'), str(ROOT / 'data/specs')]
     if configured_manifest(ROOT):
         kwargs.update(server_name='127.0.0.1', share=False)
     if is_hosted_demo():

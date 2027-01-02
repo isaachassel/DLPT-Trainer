@@ -1,5 +1,17 @@
 # Russian learner portal · integrity release
 
+## Public test exclusions · January 2027
+
+Keep `data/specs/public_allocations.json` append-only. It tracks public test
+IDs, source families, content fingerprints, recording hashes and source URLs
+even after retirement. Deploy the updated ledger to the private trainer before
+publishing new test material. Restart the service to reload the ledger.
+The twelve transferred daily recordings keep their original rows for history
+and idempotent batch imports. Eligibility excludes matching and linked sources
+from fresh, repeat and weekly Assessment. No learner records are deleted.
+The public test package carries no weekly or instructor recordings.
+
+
 The [signed-in trainer](https://isaachassel-dlpt-trainer.hf.space/) is separate from the public demo, Mandarin and the instructor approval tools. These rules apply to the Django portal. The existing WordPress sign-in link continues to point to the protected Space.
 
 ## What changes for a learner

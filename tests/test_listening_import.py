@@ -115,7 +115,7 @@ def approved_fixture(tmp_path):
 
 
 def test_authentic_release_and_tts_safeguards(tmp_path):
-    from scripts.package_demo import package_files
+    from scripts.package_demo import legacy_files as package_files
     bank=approved_fixture(tmp_path)
     for name in ('app.py','requirements.txt','LICENSE','data/assessment/audio/NOTICE.md','data/assessment/audio_license_audit.json'):
         p=tmp_path/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text('fixture')
@@ -160,6 +160,6 @@ def test_approved_fixture_in_existing_demo_two_listens_and_end_citations(monkeyp
 
 
 def test_draft_media_excluded_from_current_deployment():
-    from scripts.package_demo import package_files
+    from scripts.package_demo import legacy_files as package_files
     names=[str(p.relative_to(ROOT)) for p in package_files()]
     assert not any('content_packs' in n for n in names)

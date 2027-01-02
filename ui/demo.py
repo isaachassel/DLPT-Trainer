@@ -14,7 +14,6 @@ from core.demo_hosting import is_hosted_demo
 from core.session import mark_listening_play
 from ui import callbacks as cb
 from ui.components import answer_radio
-from ui.teacher_preview import build_teacher_preview
 from ui.layout import CUSTOM_CSS as BASE_CSS
 from ui import news_sprint
 
@@ -125,7 +124,7 @@ def _seen_families(browser_ids):
 def audio_markup(state, bundle):
     if state.current_listening_completed >= 2:
         return '<div class="controlled-audio-wrap">Both listens complete. Submit your answers when ready.</div>'
-    asset = cb.PRESET_BANK.get_audio(bundle['passage']['audio_asset_id'])
+    asset = cb._session_bank(state).get_audio(bundle['passage']['audio_asset_id'])
     source = html.escape(gradio_audio_url(asset.path), quote=True)
     return f'''<div class="controlled-audio-wrap demo-audio">
       <audio data-demo-audio="true" data-session="{state.session_id}"
@@ -154,7 +153,7 @@ def present(result, *, preserve_audio=False):
     finished = bool(state and state.status != 'active')
     if finished:
         status = gr.update(value='', visible=False)
-    report = gr.update(value=build_demo_report(state, cb.PRESET_BANK) if finished else '', visible=finished)
+    report = gr.update(value=build_demo_report(state, cb._session_bank(state)) if finished else '', visible=finished)
     audio = (gr.skip() if preserve_audio else gr.update(
         value=audio_markup(state, bundle) if listening else '', visible=bool(listening)))
     can_submit = active and (not listening or state.current_listening_completed == 2)
@@ -168,7 +167,9 @@ def present(result, *, preserve_audio=False):
             gr.update(value='Begin test' if not state else 'Start a new test', interactive=not active)]
 
 
-def start_demo(language, skill='Reading', starting_level='1+', seen_family_ids=None):
+def start_demo(language, skill='Reading', starting_level='1+', seen_family_ids=None, *, public=False):
+    if public and language != 'Russian':
+        raise gr.Error('Only Russian is available in the public test.')
     if language not in ('Russian', 'Chinese'):
         raise gr.Error('Choose Russian or Chinese.')
     if skill not in ('Reading', 'Listening'):
@@ -180,13 +181,17 @@ def start_demo(language, skill='Reading', starting_level='1+', seen_family_ids=N
         'Shortened practice — 12 questions per skill / 30 minutes', 'Strict countdown',
         [], [], 'End of session', False, False, 'Automatic natural Russian voice', 'Normal', '',
         language_label='Mandarin Chinese' if language == 'Chinese' else 'Russian',
-        simulation_start_level=starting_level, seen_family_ids=_seen_families(seen_family_ids), progress=None)
+        public_test=public, simulation_start_level=starting_level, seen_family_ids=_seen_families(seen_family_ids), progress=None)
     state = result[0]
     if state:
         state.demo_mode = True
         cb.STORAGE.save_checkpoint(state)
     else:
         # Setup failures must remain visible while the test panel is hidden.
+        if public and seen_family_ids:
+            bank = cb.public_bank()
+            if not any(p.family_id not in seen_family_ids for p in bank.active_passages(skill.lower(), 'ru')):
+                raise gr.Error(f'You have used all available Russian {skill.lower()} passages in this browser. Try the other skill.')
         message = result[3].get('value', '') if isinstance(result[3], dict) else str(result[3])
         raise gr.Error(message or 'Unable to begin a test. Check that approved passages are available.')
     return present(result)
@@ -257,36 +262,37 @@ def menu_view(destination):
     return [gr.update(visible=destination == name) for name in ('menu', 'test', 'teacher')]
 
 
-def build_app(qa_banner=None):
+def build_app(qa_banner=None, *, public=False):
     from ui.russian_study import available, build_study
-    study_enabled = available() and not qa_banner
-    news_enabled = not qa_banner and news_available()
+    study_enabled = not public and available() and not qa_banner
+    news_enabled = not public and not qa_banner and news_available()
     with gr.Blocks(title='DLPT-style Adaptive Test · Demo', analytics_enabled=False) as app:
         with gr.Column(elem_classes=['app-shell', 'demo-shell']):
-            gr.Markdown('# Language practice')
+            gr.Markdown('# Russian practice test' if public else '# Language practice')
             if qa_banner:
                 gr.Markdown(qa_banner)
-            gr.Markdown('Independent practice—not an official DLPT or an official score.', elem_classes=['demo-intro'])
+            gr.Markdown('Independent practice · Results are unofficial and uncalibrated.', elem_classes=['demo-intro'])
             state, bundle, nonce = gr.State(), gr.State(), gr.State()
             # Only public family IDs, no identity, answers or secrets. This is a
             # best-effort same-browser exposure memory, not an account system.
             exposure = gr.BrowserState([], storage_key='dlpt-passage-families-v1',
                                        secret='public-passage-family-exposure-v1')
-            with gr.Column() as menu:
-                gr.Markdown('## What would you like to do?')
-                with gr.Row():
-                    test_choice = gr.Button('Language test', variant='primary')
-                    teacher_choice = gr.Button('Teacher preview')
+            if not public:
+                with gr.Column(visible=True) as menu:
+                    gr.Markdown('## What would you like to do?')
+                    with gr.Row():
+                        test_choice = gr.Button('Language test', variant='primary')
+                        teacher_choice = gr.Button('Teacher preview')
+                        if study_enabled:
+                            study_choice = gr.Button('Russian study')
+                        if news_enabled:
+                            news_choice = gr.Button('News Sprint')
+                    gr.Markdown('**Language test:** take an adaptive reading or listening assessment.\n\n'
+                                '**Teacher preview:** review authentic passages, recordings and answer keys.')
                     if study_enabled:
-                        study_choice = gr.Button('Russian study')
+                        gr.Markdown('**Russian study** · Practice SLS listening, review weak skills, or join an approved pilot.')
                     if news_enabled:
-                        news_choice = gr.Button('News Sprint')
-                gr.Markdown('**Language test:** take an adaptive reading or listening assessment.\n\n'
-                            '**Teacher preview:** review authentic passages, recordings and answer keys.')
-                if study_enabled:
-                    gr.Markdown('**Russian study** · Practice SLS listening, review weak skills, or join an approved pilot.')
-                if news_enabled:
-                    gr.Markdown('**News Sprint** · Train with short Russian news clips at original speed.')
+                        gr.Markdown('**News Sprint** · Train with short Russian news clips at original speed.')
             if news_enabled:
                 news_sprint.build_news(menu, news_choice)
             if study_enabled:
@@ -295,21 +301,28 @@ def build_app(qa_banner=None):
                                    outputs=[menu,study_screen])
                 study_back.click(lambda: [gr.update(visible=True),gr.update(visible=False)],
                                  outputs=[menu,study_screen])
-            with gr.Column(visible=False) as teacher_view:
-                teacher_back = gr.Button('Back to main menu')
-                teacher_audio = build_teacher_preview(exposure)
-            with gr.Column(visible=False) as assessment_view:
-                gr.Markdown('## Language test')
+            if not public:
+                from ui.teacher_preview import build_teacher_preview
+                with gr.Column(visible=False) as teacher_view:
+                    teacher_back = gr.Button('Back to main menu')
+                    teacher_audio = build_teacher_preview(exposure)
+            with gr.Column(visible=public) as assessment_view:
+                if not public:
+                    gr.Markdown('## Language test')
                 report = gr.HTML(visible=False, js_on_load=Path(__file__).with_name('review_audio.js').read_text(encoding='utf-8'))
                 with gr.Column(elem_classes=['demo-setup']) as setup:
-                    test_back = gr.Button('Back to main menu')
-                    language = gr.Radio(['Russian', 'Chinese'], value='Russian', label='Choose your language')
+                    if public:
+                        language = gr.State('Russian')
+                        gr.Markdown('Choose a skill and a starting level. Each test uses original Russian material '
+                                    'at levels 1+ and 2. Sources and translations appear in your results.')
+                    else:
+                        test_back = gr.Button('Back to main menu')
+                        language = gr.Radio(['Russian', 'Chinese'], value='Russian', label='Choose your language')
                     skill = gr.Radio(['Reading', 'Listening'], value='Reading', label='Choose your test')
                     starting_level = gr.Radio(
                         [('Preparation · Level 1+', '1+'), ('Advanced practice · Level 2', '2')],
                         value='1+', label='Choose your starting difficulty')
-                    gr.Markdown('Difficulty can move up or down from either starting point. '
-                                'Your answers determine your practice estimate.')
+                    gr.Markdown('Your answers guide the next passage and your practice estimate.')
                     gr.Markdown('This browser remembers authentic passages you have seen so they are not reused '
                                 'as fresh test material. This does not carry across devices or cleared browser storage.')
                     gr.Markdown('**One skill per test** · about 12 questions · up to 30 minutes. '
@@ -344,21 +357,22 @@ def build_app(qa_banner=None):
             outputs = [state, bundle, nonce, status, timer, orientation, passage, audio,
                        *question_outputs, test, submit, report, setup, begin]
             common = dict(show_progress='minimal', concurrency_id='demo-events', concurrency_limit=1)
-            views = [menu, assessment_view, teacher_view]
-            test_choice.click(lambda: menu_view('test'), outputs=views, **common)
-            teacher_choice.click(lambda: menu_view('teacher'), outputs=views, **common)
-            test_back.click(lambda: menu_view('menu'), outputs=views, **common)
-            if teacher_audio is not None:
-                teacher_back.click(lambda: [*menu_view('menu'), gr.update(value=None, visible=False)],
-                                   outputs=[*views, teacher_audio], **common)
-            else:
-                teacher_back.click(lambda: menu_view('menu'), outputs=views, **common)
+            if not public:
+                views = [menu, assessment_view, teacher_view]
+                test_choice.click(lambda: menu_view('test'), outputs=views, **common)
+                teacher_choice.click(lambda: menu_view('teacher'), outputs=views, **common)
+                test_back.click(lambda: menu_view('menu'), outputs=views, **common)
+                if teacher_audio is not None:
+                    teacher_back.click(lambda: [*menu_view('menu'), gr.update(value=None, visible=False)],
+                                       outputs=[*views, teacher_audio], **common)
+                else:
+                    teacher_back.click(lambda: menu_view('menu'), outputs=views, **common)
 
-            def restore_with_view(request: gr.Request):
-                result = restore_demo(request)
-                restored = bool(request.query_params.get('resume'))
-                return [*result, *menu_view('test' if restored else 'menu')]
-            app.load(restore_with_view, outputs=[*outputs, *views], **common)
+                def restore_with_view(request: gr.Request):
+                    result = restore_demo(request)
+                    restored = bool(request.query_params.get('resume'))
+                    return [*result, *menu_view('test' if restored else 'menu')]
+                app.load(restore_with_view, outputs=[*outputs, *views], **common)
             def remember(result, seen=()):
                 families = set(seen or [])
                 if result[0]:
@@ -367,7 +381,7 @@ def build_app(qa_banner=None):
                         from core.russian_study import remember_legacy
                         remember_legacy([result[0].current_passage_id,*result[0].seen_family_ids])
                 return [*result, sorted({_browser_id(f) for f in families if isinstance(f, str)})]
-            begin.click(lambda *args: remember(start_demo(*args)), [language, skill, starting_level, exposure],
+            begin.click(lambda *args: remember(start_demo(*args, public=public)), [language, skill, starting_level, exposure],
                         [*outputs, exposure], trigger_mode='once', **common)
             submit.click(lambda *args: remember(submit_demo(*args[:-1]), args[-1]), [state, bundle, nonce, *answers, exposure],
                          [*outputs, exposure], trigger_mode='once', **common)

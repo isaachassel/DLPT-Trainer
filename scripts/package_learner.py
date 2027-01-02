@@ -11,7 +11,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.package_demo import package_files
+from scripts.package_demo import legacy_files as package_files
 from core import russian_catalog as catalog, news_sprint, russian_study as study
 from portal import ales
 
