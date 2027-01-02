@@ -11,6 +11,7 @@ from .adaptive import (
     initialize_ability,
     should_stop_diagnostic,
     update_ability,
+    update_public_routing_band,
     update_routing_band,
 )
 from .constants import ILR_THETA, SIMULATION_MIN_QUESTIONS
@@ -156,14 +157,6 @@ def select_next_bundle(state: SessionState, bank: ItemBank, history: UserHistory
     if state.mode == "diagnostic" and state.adaptive_start_policy == "selected":
         first_passage = False
     selection_band = estimate.routing_ilr
-    if state.public_test and selection_band == "2+":
-        # A six-passage test can end before conservative routing reaches
-        # the ceiling. Probe 3 after two consecutive perfect 2+ passages.
-        # This only changes selection, never the scored evidence.
-        recent = state.responses_for(skill)[-4:]
-        if (len(recent) == 4 and len({r.passage_id for r in recent}) == 2
-                and all(r.is_correct and r.target_ilr == "2+" for r in recent)):
-            selection_band = "3"
     if state.mode == "diagnostic" and state.completed_count(skill) >= 4:
         selection_band = diagnostic_probe_band(estimate, state.minimum_ilr, state.maximum_ilr)
     allowed_bands = set(ilr_range(state.minimum_ilr, state.maximum_ilr))
@@ -354,16 +347,18 @@ def submit_current_bundle(
         state.question_type_exposure[question.question_type] = state.question_type_exposure.get(question.question_type, 0) + 1
     if state.mode == "assessment":
         updated = assessment.update(state.ability_for(passage.skill), records)
-        if passage.skill == "reading":
-            state.reading_ability = updated
-        else:
-            state.listening_ability = updated
-    elif passage.skill == "reading":
-        updated = update_ability(state.reading_ability, records)
-        state.reading_ability = update_routing_band(updated, records, state.minimum_ilr, state.maximum_ilr)
     else:
-        updated = update_ability(state.listening_ability, records)
-        state.listening_ability = update_routing_band(updated, records, state.minimum_ilr, state.maximum_ilr)
+        updated = update_ability(state.ability_for(passage.skill), records)
+        if state.public_test and state.mode == "simulation":
+            updated = update_public_routing_band(
+                updated, state.responses_for(passage.skill), state.minimum_ilr, state.maximum_ilr
+            )
+        else:
+            updated = update_routing_band(updated, records, state.minimum_ilr, state.maximum_ilr)
+    if passage.skill == "reading":
+        state.reading_ability = updated
+    else:
+        state.listening_ability = updated
     state.handled_nonces.append(request_nonce)
     state.handled_nonces = state.handled_nonces[-100:]
     state.current_passage_id = None

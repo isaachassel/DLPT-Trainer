@@ -23,10 +23,19 @@ When updating the WordPress introduction, describe six passages per test
 and distinguish generated beginner material from authentic material at 1+ and up.
 
 Every public test starts with an unseen Level 2 passage. When no opening
-passage remains, the app offers the other skill. Normal posterior routing
-applies with one adjustment for short tests. After two consecutive perfect
-2+ passages, a learner still routed to 2+ is offered a 3 if available.
-This affects selection only. The scoring model is unchanged.
+passage remains, the app offers the other skill. After each passage, the
+public test checks the two most recent consecutive passages. If both were
+at the same level and the learner got 3 or 4 of their 4 questions right,
+the next target moves up one half-level. Missing both questions on the
+latest passage moves the target down one half-level. Otherwise it stays
+at the level just attempted. The range is 0+ to 3. If the target has no
+eligible unseen passage, the nearest available level is used.
+
+For example, 1/2 then 2/2 at Level 2 leads to 2+. Another 3/4 at 2+
+leads to Level 3 on passage five. The final estimate still uses the
+Bayesian model across all submitted answers, including the adjustments
+for guessing and shared passage context. Reaching Level 3 does not award
+a Level 3 estimate. Signed-in trainer routing is unchanged.
 
 A fixed English introduction identifies the format once, before the two
 original-speed plays. Only the Russian recording counts toward listen limits.

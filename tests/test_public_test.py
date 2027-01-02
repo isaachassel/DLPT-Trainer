@@ -6,6 +6,7 @@ from urllib.parse import unquote
 
 import pytest
 
+from core.adaptive import initialize_ability, nearest_ilr, update_ability
 from core.storage import LocalStorage
 from core.preset_bank import PUBLIC_INTROS, PresetBank
 from core.source_credits import source_snapshot, credits_html
@@ -91,14 +92,46 @@ def test_public_sessions(skill, tmp_path, monkeypatch):
                      for q in bundle['questions']]
             result=demo.submit_demo(state,bundle,nonce,*choices,None,None,None)
         assert len(result[0].responses)==12
-        assert levels[0]=='2'
-        assert (set(('2+','3')) if perfect else set(('1+','1','0+'))) <= set(levels)
+        expected = ['2', '2', '2+', '2+', '3', '3'] if perfect else ['2', '1+', '1', '0+', '0+', '0+']
+        assert levels == expected
+        assert result[0].ability_for(skill.lower()).routing_ilr == expected[-1]
         assert ('12 of 12 correct' if perfect else '0 of 12 correct') in result[-3]['value']
         assert 'ILR 0+ through 3' in result[-3]['value']
         assert ('Around ILR 3' if perfect else 'Below ILR 0+') in result[-3]['value']
         assert ('Voice of America' if skill=='Listening' else 'CC BY-SA 4.0') in result[-3]['value']
         assert ('AI-generated everyday scenario' in result[-3]['value']) == (not perfect)
     assert len(seen)==12
+
+
+@pytest.mark.parametrize('skill, scores, expected', [
+    ('Reading', [1, 2, 2, 1, 0, 1], ['2', '2', '2+', '2+', '3', '2+']),
+    ('Listening', [2, 1, 1, 2, 0, 1], ['2', '2', '2+', '2+', '3', '2+']),
+    # Recheck the latest pair after a hold. A level change starts a new pair.
+    ('Reading', [1, 1, 2, 0, 2, 1], ['2', '2', '2', '2+', '2', '2']),
+    ('Reading', [0, 1, 2, 2, 2, 1], ['2', '1+', '1+', '2', '2', '2+']),
+])
+def test_public_routing_preserves_bayesian_report(skill, scores, expected, tmp_path, monkeypatch):
+    monkeypatch.setattr(demo.cb, 'STORAGE', LocalStorage(tmp_path/'sessions', tmp_path/'history'))
+    monkeypatch.setattr(demo.cb, 'EXPORT_DIR', tmp_path/'exports')
+    result = demo.start_demo('Russian', skill, public=True)
+    reference = initialize_ability(skill.lower(), '1+', routing_level='2')
+    for score, level in zip(scores, expected, strict=True):
+        state, bundle, nonce = result[:3]
+        assert bundle['passage']['target_ilr'] == level
+        if skill == 'Listening':
+            for phase in ('start1', 'end1', 'start2', 'end2'):
+                demo.audio_event(state, f'{state.session_id}|{state.current_passage_id}|{phase}')
+        choices = [q['correct_key'] if i < score else next(k for k in q['choices'] if k != q['correct_key'])
+                   for i, q in enumerate(bundle['questions'])]
+        result = demo.submit_demo(state, bundle, nonce, *choices, None, None, None)
+        # Score the same observations independently, without any routing updates.
+        reference = update_ability(reference, result[0].responses[-2:])
+        estimate = result[0].ability_for(skill.lower())
+        assert estimate.posterior_weights == reference.posterior_weights
+        assert estimate.standard_error == reference.standard_error
+    assert len(result[0].responses) == 12
+    assert f'Around ILR {nearest_ilr(reference.theta)}' in result[-3]['value']
+    assert [e['to_ilr'] for e in estimate.routing_history[:-1]] == expected[1:]
 
 
 def test_public_requires_an_unseen_level_two_start():

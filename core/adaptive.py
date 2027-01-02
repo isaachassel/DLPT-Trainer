@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 import random
 from collections import Counter
+from itertools import groupby
 from typing import Iterable
 
 from .constants import ILR_LEVELS, ILR_THETA
@@ -195,6 +196,49 @@ def _posterior_probability(estimate: AbilityEstimate, *, below: float | None = N
         elif above is not None and theta > above:
             probability += weight
     return probability
+
+
+def update_public_routing_band(
+    estimate: AbilityEstimate,
+    skill_responses: list[ResponseRecord],
+    minimum_ilr: str,
+    maximum_ilr: str,
+) -> AbilityEstimate:
+    """Choose the next public passage independently of the Bayesian score."""
+    # Use delivered passages, including any adjacent-level bank fallback.
+    # The saved response history also survives resuming a short test.
+    passages = [list(group) for _, group in groupby(skill_responses, key=lambda r: r.passage_id)]
+    current = passages[-1]
+    level = current[0].target_ilr
+    bands = ilr_range(minimum_ilr, maximum_ilr)
+    index = bands.index(level)
+    correct = sum(r.is_correct for r in current)
+    pair = passages[-2:]
+    same_level = (len(pair) == 2 and all(len(p) == 2 for p in pair)
+                  and all(r.target_ilr == level for p in pair for r in p))
+    pair_correct = sum(r.is_correct for p in pair for r in p) if same_level else None
+    next_level = level
+    reason = "waiting for two consecutive passages at this level"
+    if correct == 0 and len(current) == 2:
+        next_level = bands[max(0, index - 1)]
+        reason = "0/2 on the latest passage"
+    elif pair_correct is not None:
+        if pair_correct >= 3:
+            next_level = bands[min(index + 1, len(bands) - 1)]
+        reason = f"{pair_correct}/4 on the last two passages at ILR {level}"
+
+    event = {
+        "after_items": estimate.items_answered,
+        "from_ilr": level,
+        "to_ilr": next_level,
+        "bundle_correct": correct,
+        "bundle_total": len(current),
+        "pair_correct": pair_correct,
+        "reason": reason,
+    }
+    return estimate.model_copy(update={
+        "routing_ilr": next_level, "routing_history": [*estimate.routing_history, event],
+    })
 
 
 def update_routing_band(
