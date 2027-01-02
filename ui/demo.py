@@ -62,6 +62,48 @@ CUSTOM_CSS = BASE_CSS + news_sprint.CSS + """
 .teacher-review-content h2,.teacher-review-content h3,.teacher-review-content h4 {margin:20px 0 10px; font-weight:700;}
 .teacher-review-content p,.teacher-review-content ul {margin:12px 0;}
 .teacher-review-content a {text-decoration:underline;}
+.public-test {--exam-blue: #191970; --exam-link: #00009b;}
+.public-test .demo-test, .public-test .demo-setup {
+  color-scheme: light; font-family: Arial, sans-serif;
+  --body-text-color: #111; --body-text-color-subdued: #303044;
+  --block-label-text-color: #111; --block-title-text-color: #111;
+  --background-fill-primary: white; --background-fill-secondary: white;
+  --block-background-fill: white; --input-background-fill: white;
+  --checkbox-label-background-fill: white; --checkbox-label-text-color: #111;
+  --checkbox-label-background-fill-selected: #e9efff; --checkbox-label-text-color-selected: #111;
+  --checkbox-background-color-selected: var(--exam-blue);
+  --checkbox-border-color-selected: var(--exam-blue);
+  --checkbox-label-border-color-selected: var(--exam-blue);
+  --input-border-color: #9090a0; --color-accent: var(--exam-blue);
+  background: white; border: 3px solid var(--exam-blue); border-radius: 0;
+}
+.public-test .demo-setup {padding: clamp(14px, 3vw, 28px) !important;}
+.public-test .demo-setup button.primary, .public-test .demo-audio button,
+.public-test .demo-test-title, .public-test .demo-status-bar,
+.public-test [data-demo-status][data-playing] {
+  background: var(--exam-blue) !important; color: white !important;
+  border-radius: 0; text-align: center; font-weight: bold;
+}
+.public-test .demo-reading .listening-title, .public-test .demo-listening .reading-title {display:none;}
+.public-test .demo-status-bar :is(p, strong, .timer-card), .public-test .demo-test-title span {color: white !important;}
+.public-test .demo-status-bar .timer-card {border: none; background: transparent;}
+.public-test .demo-status-bar button.primary {
+  background: #f4f4fa !important; color: var(--exam-blue) !important;
+  border: 2px outset white; border-radius: 2px; font-weight: bold;
+}
+.public-test .demo-pane :is(h3, em), .public-test .demo-end-marker {color: var(--exam-link) !important;}
+.public-test .demo-end-marker {border-color: #d32e38;}
+.public-test .demo-pane :is(p, strong, label), .public-test .demo-setup p {color: #111 !important;}
+.public-test .demo-questions fieldset {padding: 0 !important; border: 0 !important;}
+.public-test .demo-questions label:has(input[type=radio]) {
+  width: 100%; margin: 0; padding: 7px 8px; border-radius: 2px; box-shadow: none;
+}
+.public-test .demo-questions label:has(input[type=radio]:checked) {background: #e9efff;}
+.public-test .demo-audio {border: none; padding: 0; color: #111;}
+.public-test [data-demo-status][data-playing] {padding: 12px 22px; width: fit-content; margin: 0;}
+.public-test .demo-listening .demo-source {padding-bottom: 0 !important;}
+.public-test .demo-listening .demo-questions {border: none;}
+.public-test .demo-panels {color: #111;}
 """
 AUDIO_JS = Path(__file__).with_name('demo_audio.js').read_text(encoding='utf-8')
 TIMER_JS = r"""
@@ -126,11 +168,16 @@ def audio_markup(state, bundle):
         return '<div class="controlled-audio-wrap">Both listens complete. Submit your answers when ready.</div>'
     asset = cb._session_bank(state).get_audio(bundle['passage']['audio_asset_id'])
     source = html.escape(gradio_audio_url(asset.path), quote=True)
+    intro = ''
+    if state.public_test and not state.current_listening_plays:
+        genre = bundle['passage']['genre']
+        path = {'news': 'intro-news.mp3', 'interview': 'intro-interview.mp3'}[genre]
+        intro = html.escape(gradio_audio_url('data/public_test/audio/' + path), quote=True)
     return f'''<div class="controlled-audio-wrap demo-audio">
       <audio data-demo-audio="true" data-session="{state.session_id}"
         data-passage="{_browser_id(state.current_passage_id)}" data-round="{state.current_listening_completed + 1}"
         data-started="{str(state.current_listening_plays > state.current_listening_completed).lower()}"
-        src="{source}" preload="metadata" playsinline></audio>
+        data-intro="{intro}" src="{source}" preload="metadata" playsinline></audio>
       <button type="button" data-demo-play>Play passage · two listens</button>
       <div data-demo-status role="status" aria-live="polite">Listen twice, with a beep between plays.</div>
     </div>'''
@@ -159,7 +206,12 @@ def present(result, *, preserve_audio=False):
     can_submit = active and (not listening or state.current_listening_completed == 2)
     timer = gr.update(value=(f'<div class="timer-card" data-demo-passage="{html.escape(_browser_id(state.current_passage_id), quote=True)}" data-demo-deadline="{int(state.skill_deadline_epoch * 1000)}" role="timer">Time remaining</div>'
                              if active else ''), visible=active)
-    return [state, bundle, nonce, status, timer, result[5], result[6], audio,
+    orientation, text = result[5:7]
+    if active and state.public_test:
+        number = len(state.completed_passage_ids) + 1
+        orientation = gr.update(value=f"### Passage {number}\n\n*{bundle['passage']['orientation_en']}*", visible=True)
+        text = gr.update(value='' if listening else bundle['passage']['passage_ru'], visible=not listening)
+    return [state, bundle, nonce, status, timer, orientation, text, audio,
             *result[10:TAIL],
             gr.update(visible=active, elem_classes=['demo-test', 'demo-listening' if listening else 'demo-reading']),
             gr.update(value='Submit answers', visible=active, interactive=can_submit),
@@ -174,7 +226,7 @@ def start_demo(language, skill='Reading', starting_level='1+', seen_family_ids=N
         raise gr.Error('Choose Russian or Chinese.')
     if skill not in ('Reading', 'Listening'):
         raise gr.Error('Choose Reading or Listening.')
-    if starting_level not in ('1+', '2'):
+    if not public and starting_level not in ('1+', '2'):
         raise gr.Error('Choose Level 1+ or Level 2 as your starting difficulty.')
     result = cb.start_session_callback(
         SIMULATION_MODE_LABEL, skill, '1+', '2',
@@ -267,7 +319,7 @@ def build_app(qa_banner=None, *, public=False):
     study_enabled = not public and available() and not qa_banner
     news_enabled = not public and not qa_banner and news_available()
     with gr.Blocks(title='DLPT-style Adaptive Test · Demo', analytics_enabled=False) as app:
-        with gr.Column(elem_classes=['app-shell', 'demo-shell']):
+        with gr.Column(elem_classes=['app-shell', 'demo-shell'] + (['public-test'] if public else [])):
             gr.Markdown('# Russian practice test' if public else '# Language practice')
             if qa_banner:
                 gr.Markdown(qa_banner)
@@ -313,16 +365,19 @@ def build_app(qa_banner=None, *, public=False):
                 with gr.Column(elem_classes=['demo-setup']) as setup:
                     if public:
                         language = gr.State('Russian')
-                        gr.Markdown('Choose a skill and a starting level. Each test uses original Russian material '
-                                    'at levels 1+ and 2. Sources and translations appear in your results.')
+                        gr.Markdown('Each test starts at Level 2 and adapts from 0+ through 3. '
+                                    'Sources and translations appear in your results.')
                     else:
                         test_back = gr.Button('Back to main menu')
                         language = gr.Radio(['Russian', 'Chinese'], value='Russian', label='Choose your language')
                     skill = gr.Radio(['Reading', 'Listening'], value='Reading', label='Choose your test')
-                    starting_level = gr.Radio(
+                    starting_level = gr.State('2') if public else gr.Radio(
                         [('Preparation · Level 1+', '1+'), ('Advanced practice · Level 2', '2')],
                         value='1+', label='Choose your starting difficulty')
-                    gr.Markdown('Your answers guide the next passage and your practice estimate.')
+                    if public:
+                        gr.Markdown('A short spoken introduction precedes each listening passage.')
+                    else:
+                        gr.Markdown('Your answers guide the next passage and your practice estimate.')
                     gr.Markdown('This browser remembers authentic passages you have seen so they are not reused '
                                 'as fresh test material. This does not carry across devices or cleared browser storage.')
                     gr.Markdown('**One skill per test** · about 12 questions · up to 30 minutes. '
@@ -331,7 +386,10 @@ def build_app(qa_banner=None, *, public=False):
                                 'You cannot return to a submitted passage. Results appear at the end.')
                     begin = gr.Button('Begin test', variant='primary')
                 with gr.Column(visible=False, elem_classes=['demo-test']) as test:
-                    gr.HTML('<div class="demo-test-title">Language comprehension · Practice assessment</div>')
+                    gr.HTML('<div class="demo-test-title">Russian '
+                            '<span class="reading-title">Reading</span><span class="listening-title">Listening</span> '
+                            'Comprehension Practice Test</div>' if public else
+                            '<div class="demo-test-title">Language comprehension · Practice assessment</div>')
                     with gr.Row(elem_classes=['demo-panels']):
                         with gr.Column(scale=1, min_width=0, elem_classes=['demo-pane', 'demo-source'], elem_id='demo-source-pane'):
                             orientation = gr.Markdown(visible=False)

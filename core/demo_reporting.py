@@ -47,11 +47,8 @@ def build_demo_report(state: SessionState, bank=None) -> str:
         lines = ['<section class="demo-result">', f'<h2>{escape(title)}</h2>']
         if level is not None:
             label = f"Around ILR {level}"
-            if state.public_test:
-                if ILR_THETA[level] > ILR_THETA["2"]:
-                    label = "ILR 2 or higher"
-                elif ILR_THETA[level] < ILR_THETA["1+"]:
-                    label = "Below ILR 1+"
+            if state.public_test and ILR_THETA[level] < ILR_THETA["0+"]:
+                label = "Below ILR 0+"
             lines += ['<p class="demo-result-label">Estimated practice level</p>',
                       f'<p class="demo-result-level">{label}</p>',
                       f'<p>Your answers suggest starting {skill} practice around this level.</p>']
@@ -70,7 +67,7 @@ def build_demo_report(state: SessionState, bank=None) -> str:
             lines.append(f'<p>The current model leaves room for a result {"from " if low != high else ""}'
                          f'{spread}. More varied passages would help narrow it down.</p></div>')
             if state.public_test:
-                lines.append('<p>This test uses only ILR 1+ and 2 passages. '
+                lines.append('<p>The practice bank covers ILR 0+ through 3. '
                              'The model cannot reliably distinguish levels outside that range.</p>')
             elif estimate.ci_low < ILR_THETA["0"] or estimate.ci_high > ILR_THETA["3"]:
                 lines.append('<p>This demo covers ILR 0–3; it cannot distinguish levels beyond those limits.</p>')

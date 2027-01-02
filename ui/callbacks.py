@@ -941,12 +941,14 @@ def start_session_callback(
         mode = MODE_LABELS[mode_label]
         language = LANGUAGE_LABEL_TO_CODE[language_label]
         skills = SKILL_LABELS[skill_label]
+        if public_test:
+            simulation_start_level = "2"
         if simulation_start_level is not None:
             if mode != "simulation" or simulation_start_level not in ("1+", "2"):
                 raise ValueError("Choose Level 1+ or Level 2 for the practice test starting difficulty.")
             start_level = simulation_start_level
         if mode == "simulation":
-            minimum_ilr, maximum_ilr = "0", "3"
+            minimum_ilr, maximum_ilr = ("0+" if public_test else "0"), "3"
             # Explicit demo override; the full application's existing simulation
             # controls continue to use the medium start unless this is supplied.
             adaptive_start_policy = "selected" if simulation_start_level is not None else "medium"
@@ -1005,11 +1007,12 @@ def start_session_callback(
             # No passage was ever presented. This is a setup availability issue,
             # not a completed assessment: do not create a checkpoint or report.
             if simulation_start_level is not None:
+                alternative = "Try the other skill" if public_test else "Choose another starting difficulty"
                 return _inactive_render(
                     None, "### Test unavailable — no questions were started\n\n"
                     f"No approved Level {simulation_start_level} starting passage is available for "
                     f"{html.escape(language_label)} / {html.escape(skill_label)}. "
-                    "Choose another starting difficulty or try again after more content is added. "
+                    f"{alternative} or try again after more content is added. "
                     "No test result was created.",
                 )
             return _inactive_render(

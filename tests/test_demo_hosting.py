@@ -44,7 +44,9 @@ def test_local_preview_keeps_its_existing_behavior(monkeypatch):
 def test_deployment_allowlist_excludes_private_local_data():
     names = {p.relative_to(ROOT).as_posix() for p in package_files()}
     assert {'app.py', 'core/demo_reporting.py', 'ui/demo_audio.js', 'data/public_test/bank.json'} <= names
-    assert len([n for n in names if n.startswith('data/public_test/') and n.endswith('.mp3')]) == 12
+    audio = {n for n in names if n.startswith('data/public_test/') and n.endswith('.mp3')}
+    assert len(audio) == 26
+    assert {f'data/public_test/audio/intro-{genre}.mp3' for genre in ('news','interview')} <= audio
     assert not any(n.startswith(('data/teacher_preview/', 'data/assessment/')) for n in names)
     assert not any(n.startswith(('storage/', '.git/', '.venv/', 'tests/', 'data/pilots/')) for n in names)
     assert not any('.env' in n or '__pycache__' in n or n.endswith('.pyc') for n in names)

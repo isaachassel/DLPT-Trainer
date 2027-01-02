@@ -156,6 +156,14 @@ def select_next_bundle(state: SessionState, bank: ItemBank, history: UserHistory
     if state.mode == "diagnostic" and state.adaptive_start_policy == "selected":
         first_passage = False
     selection_band = estimate.routing_ilr
+    if state.public_test and selection_band == "2+":
+        # A six-passage test can end before conservative routing reaches
+        # the ceiling. Probe 3 after two consecutive perfect 2+ passages.
+        # This only changes selection, never the scored evidence.
+        recent = state.responses_for(skill)[-4:]
+        if (len(recent) == 4 and len({r.passage_id for r in recent}) == 2
+                and all(r.is_correct and r.target_ilr == "2+" for r in recent)):
+            selection_band = "3"
     if state.mode == "diagnostic" and state.completed_count(skill) >= 4:
         selection_band = diagnostic_probe_band(estimate, state.minimum_ilr, state.maximum_ilr)
     allowed_bands = set(ilr_range(state.minimum_ilr, state.maximum_ilr))

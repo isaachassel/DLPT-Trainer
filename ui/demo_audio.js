@@ -13,6 +13,11 @@ const bind = () => {
   const controller = new AbortController();
   const options = {signal: controller.signal};
   let round = Number(audio.dataset.round || 1), started = audio.dataset.started === 'true';
+  // Use one audio element throughout so the initial user gesture works on mobile.
+  // The orientation is never counted as a listen or replayed after the beep.
+  let announcing = Boolean(audio.dataset.intro && round === 1 && !started);
+  const recording = audio.src;
+  if (announcing) audio.src = audio.dataset.intro;
   let finished = false, context, nextPlay;
   document.demoAudioBinding = {audio, button, key, dispose: () => {
     finished = true; controller.abort(); clearTimeout(nextPlay); audio.pause();
@@ -28,6 +33,8 @@ const bind = () => {
     if (bridge) bridge.click();
   };
   const retry = () => {
+    if (finished) return;
+    status.removeAttribute('data-playing');
     status.textContent = 'Playback paused. Select Continue listening to finish this play.';
     button.textContent = 'Continue listening';
     button.disabled = false;
@@ -46,7 +53,9 @@ const bind = () => {
   button.addEventListener('click', play, options);
   audio.addEventListener('playing', () => {
     button.hidden = true;
-    status.textContent = `Listen ${round} of 2`;
+    status.setAttribute('data-playing', 'true');
+    status.textContent = audio.dataset.intro ? 'Audio Playing' : `Listen ${round} of 2`;
+    if (announcing) return;
     if (!started) { started = true; send(`start${round}`); }
   }, options);
   audio.addEventListener('pause', () => {
@@ -55,6 +64,12 @@ const bind = () => {
   audio.addEventListener('error', retry, options);
   audio.addEventListener('ended', async () => {
     if (finished) return;
+    if (announcing) {
+      announcing = false;
+      audio.src = recording;
+      return play();
+    }
+    status.removeAttribute('data-playing');
     send(`end${round}`);
     if (round === 2) {
       finished = true;

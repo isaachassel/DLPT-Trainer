@@ -1,12 +1,25 @@
 # Russian public practice test
 
 Run `python app.py` with the project dependencies and Git LFS assets installed.
-The January 2027 bank contains twelve Russian readings and twelve recordings,
-six per skill at each of 1+ and 2. Each passage has two questions. The content
+The January 2027 bank contains 24 Russian readings and 24 recordings.
+Each skill has six passages each at 1+ and 2, and three each at 0+, 1, 2+ and 3.
+Each passage has two questions. The content
 is for practice only. Difficulty labels and estimates are provisional. Browser
 storage helps avoid repeats on the same device. The signed-in trainer has its
 own progress records. Teacher Preview is available there and in the private
 local configuration only.
+
+Every public test starts with an unseen Level 2 passage. When no opening
+passage remains, the app offers the other skill. Normal posterior routing
+applies with one adjustment for short tests. After two consecutive perfect
+2+ passages, a learner still routed to 2+ is offered a 3 if available.
+This affects selection only. The scoring model is unchanged.
+
+A fixed English introduction identifies the format once, before the two
+original-speed plays. Only the Russian recording counts toward listen limits.
+Keep names, dates, titles, links and translations out of introductions.
+See the [DLIFLC familiarization guide](https://www.dliflc.edu/wp-content/uploads/2015/03/Generic-Fam-Guide-MC-CBu-updated.pdf)
+for the visual reference. This is independent practice.
 
 Run `python scripts/package_demo.py` to build the six release files directly
 under `storage/exports/deployment/browser-upload/`. Do not upload extracted

@@ -79,7 +79,9 @@ def test_deployment_separates_public_reviews_from_assessment(catalog):
         assert len([n for n in names if n.startswith(f'{REVIEW_DIR.as_posix()}/audio/')]) == 0
         assert not any(n.startswith(('storage/', 'data/content_packs/', '.env')) for n in names)
         bank = json.loads(bundle.read('data/public_test/bank.json'))
-        assert len(bank['items']) == 24
+        assert len(bank['items']) == 48
+        allocated = json.loads(bundle.read('data/specs/public_allocations.json'))
+        assert all(i['id'] in allocated for i in bank['items'])
         assert all(i['review']['status'] == 'approved_practice' for i in bank['items'])
         assert all(not i.get('authoring_record') for i in bank['items'])
         credits = bundle.read('SOURCE_CREDITS.html').decode()

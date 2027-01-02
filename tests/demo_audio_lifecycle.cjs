@@ -21,7 +21,11 @@ class Button extends EventTarget {
   click() { this.dispatchEvent(new Event('click')); }
 }
 function host(passage) {
-  const audio = new Audio(passage), button = new Button(), status = {};
+  const audio = new Audio(passage), button = new Button(), status = {
+    setAttribute(name,value) { this[name] = value; }, removeAttribute(name) { delete this[name]; }
+  };
+  audio.src = passage + '.mp3';
+  if (passage === 'third') audio.dataset.intro = 'intro-news.mp3';
   return {audio, button, status, querySelector: s => s.startsWith('audio') ? audio : s.includes('play') ? button : status};
 }
 
@@ -29,6 +33,7 @@ test('every replacement passage gets two listens and current-passage events', as
   const initial = host('first');
   let current = initial;
   const events = [], observers = [], input = {value:''};
+  let beeps = 0;
   const bridge = {click: () => events.push(input.value), querySelector() { return this; }};
   const document = {
     body: {},
@@ -45,7 +50,7 @@ test('every replacement passage gets two listens and current-passage events', as
     async resume() {}
     async close() {}
     createGain() { return {connect(){},disconnect(){},gain:{setValueAtTime(){},linearRampToValueAtTime(){}}}; }
-    createOscillator() { return {frequency:{},connect(){},disconnect(){},start(){},stop(){queueMicrotask(() => this.onended?.());}}; }
+    createOscillator() { return {frequency:{},connect(){},disconnect(){},start(){beeps++;},stop(){queueMicrotask(() => this.onended?.());}}; }
   }
   vm.runInNewContext(script, {element:initial, document, MutationObserver, AbortController, AudioContext,
     setTimeout: fn => {queueMicrotask(fn); return 1;}, clearTimeout(){}});
@@ -58,13 +63,29 @@ test('every replacement passage gets two listens and current-passage events', as
       old.button.click(); // Detached button must not restart the old recording.
       assert.equal(old.audio.plays, 2);
     }
+    const before = events.length, tones = beeps;
     current.button.click(); await flush();
     assert.equal(current.audio.plays, 1, `${name}: Play button must bind after replacement`);
+    const intro = Number(name === 'third');
+    if (intro) {
+      assert.equal(current.audio.src, 'intro-news.mp3');
+      assert.equal(events.length, before);
+      assert.equal(current.status.textContent, 'Audio Playing');
+      current.audio.end(); await flush();
+      assert.equal(current.status['data-playing'], 'true');
+      assert.equal(current.status.textContent, 'Audio Playing');
+    }
+    assert.equal(beeps, tones);
+    assert.equal(current.audio.src, name + '.mp3');
     current.audio.end(); await flush();
-    assert.equal(current.audio.plays, 2);
+    assert.equal(current.audio.src, name + '.mp3');
+    assert.equal(current.audio.plays, 2 + intro);
     current.audio.end(); await flush();
     current.button.click(); await flush();
-    assert.equal(current.audio.plays, 2, 'No third play');
+    assert.equal(current.audio.plays, 2 + intro, 'No third play');
+    assert.equal(beeps, tones + 1);
+    assert.equal(events.length, before + 4);
+    assert.equal(current.status['data-playing'], undefined);
     assert.deepEqual(events.slice(-4), ['start1','end1','start2','end2'].map(p => `session|${name}|${p}`));
   }
 });

@@ -10,6 +10,9 @@ The twelve transferred daily recordings keep their original rows for history
 and idempotent batch imports. Eligibility excludes matching and linked sources
 from fresh, repeat and weekly Assessment. No learner records are deleted.
 The public test package carries no weekly or instructor recordings.
+The expanded 48-entry ledger adds 12 reading sources and 12 recordings.
+These new sources were not transferred from learner history. The two spoken
+English instructions are shared interface assets with no assessment identity.
 
 
 The [signed-in trainer](https://isaachassel-dlpt-trainer.hf.space/) is separate from the public demo, Mandarin and the instructor approval tools. These rules apply to the Django portal. The existing WordPress sign-in link continues to point to the protected Space.

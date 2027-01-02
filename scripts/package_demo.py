@@ -95,6 +95,15 @@ def package_files(root: Path = ROOT) -> list[Path]:
         raise ValueError('Invalid public test bank: ' + str(bank.load_warnings))
     paths = [root / name for name in ('app.py', 'requirements.txt', 'LICENSE',
                                       'data/public_test/NOTICE.md')] + [manifest]
+    # Fixed English instructions are UI assets, never test recordings.
+    for genre, digest in {
+        'news': '7bc00d5fbb6e96565fd73f323014faf02477ce2e1a9757930eba0d998e069706',
+        'interview': 'f06876d2848715ef7be9d82235e433663ce198a4ce1a4641913b49a84303b711',
+    }.items():
+        intro = root / f'data/public_test/audio/intro-{genre}.mp3'
+        if not intro.is_file() or hashlib.sha256(intro.read_bytes()).hexdigest() != digest:
+            raise ValueError('Missing or changed public audio introduction')
+        paths.append(intro)
     for pattern in ('core/*.py', 'ui/*.py', 'ui/*.js', 'data/schemas/*.json', 'data/specs/*.json'):
         paths.extend(p for p in root.glob(pattern) if p.relative_to(root).as_posix() != 'ui/teacher_preview.py')
     for item in bank.reviewed_items.values():
@@ -104,7 +113,7 @@ def package_files(root: Path = ROOT) -> list[Path]:
                 or not public_url(info['source_license_url']) or item.authoring_record):
             raise ValueError('Incomplete or private public-test metadata')
         if item.audio:
-            if (item.recording.provider != 'Voice of America'
+            if (p.genre not in ('news', 'interview') or item.recording.provider != 'Voice of America'
                     or info['source_license_url'] != 'https://learningenglish.voanews.com/p/6021.html'
                     or not info['source_original_url'].startswith('https://commons.wikimedia.org/wiki/File')
                     or not info.get('original_sha256')
@@ -135,12 +144,13 @@ license: mit
 
 # Russian practice test
 
-Choose reading or listening and start at 1+ or 2. Each full test has six passages
-and twelve questions. Recordings play twice at original speed with a beep.
+Choose reading or listening. Both start at Level 2 and adapt from 0+ through 3.
+Each full test has six passages and twelve questions. A brief AI-voiced English
+introduction precedes two original-speed plays with a beep between them.
 Results are unofficial, uncalibrated practice estimates. Browser memory helps
 avoid repeats on this device. There are no accounts in this public demo.
 
-Recordings are credited to Voice of America. Russian Wikivoyage and Wikipedia
+Russian recordings are credited to Voice of America. Russian Wikivoyage and Wikipedia
 excerpts and their English translations are licensed under CC BY-SA 4.0.
 See the completed review and SOURCE_CREDITS.html for attribution, links and
 modifications. The MIT license covers code only. No endorsement is implied.
