@@ -1,0 +1,33 @@
+{
+  "status": "pass",
+  "checks": {
+    "json_schema_validated": 1,
+    "assertions": 728,
+    "reading_items": 6,
+    "questions": 36,
+    "audio_decoded": 6,
+    "listening_items": 6,
+    "html_structure_and_embedded_audio": 1
+  },
+  "correct_option_distribution": {
+    "A": 9,
+    "B": 9,
+    "D": 9,
+    "C": 9
+  },
+  "errors": [],
+  "review_warnings": [
+    "ru-rev26-l-pochinok: original source duration exceeds the numerical guide limit; translation-based compliance is unresolved.",
+    "All items require teacher content/level review; no psychometric calibration performed.",
+    "Original recordings were decoded but not independently auditioned.",
+    "All listening English-rendition timing measurements remain unresolved."
+  ],
+  "not_validated": [
+    "aural transcript fidelity",
+    "empirical item difficulty",
+    "official DLPT equivalence",
+    "English listening-rendition timing",
+    "browser rendering and click interaction (local browser executable unavailable)",
+    "integration in the destination repository"
+  ]
+}

@@ -230,6 +230,10 @@ class ItemBank:
             return "listening audio file is missing or empty"
         return None
 
+    def _bundle_validation_ok(self, passage, questions):
+        return (validate_passage(passage, questions).status == 'accepted'
+                and all(validate_question(q, passage).status == 'accepted' for q in questions))
+
     def active_passages(self, skill: str, language: str | None = None) -> list[PassageItem]:
         if skill not in {"reading", "listening"}:
             raise ItemBankError(f"Unsupported skill: {skill}")
@@ -250,9 +254,7 @@ class ItemBank:
             questions = self.questions_by_passage.get(passage.id, [])
             if len(questions) != len(passage.question_ids):
                 continue
-            if validate_passage(passage, questions).status != "accepted":
-                continue
-            if any(validate_question(question, passage).status != "accepted" for question in questions):
+            if not self._bundle_validation_ok(passage, questions):
                 continue
             if self._audio_relationship_error(passage):
                 continue
@@ -519,6 +521,8 @@ class ItemBank:
         routing_band: str | None = None,
         selection_seed: str | None = None,
         language: str = "ru",
+        remaining_budget_seconds: float | None = None,
+        listening_plays: int = 1,
     ) -> AdaptiveSelection:
         seen_content_hashes = {
             self.passages[passage_id].content_hash
@@ -538,6 +542,12 @@ class ItemBank:
                 and passage.duplicate_detection_hash not in seen_duplicate_hashes
             )
         ]
+        if remaining_budget_seconds is not None:
+            from .passage_specs import estimated_testlet_seconds, ContentTimeBudgetError
+            eligible_passages = [p for p in eligible_passages if estimated_testlet_seconds(
+                p, len(self.questions_by_passage.get(p.id, [])), listening_plays) <= remaining_budget_seconds]
+            if not eligible_passages:
+                raise ContentTimeBudgetError('Not enough time remains for another complete passage and its questions. Completed work is saved.')
         return select_passage(
             eligible_passages, self.questions_by_passage, estimate, mode, target_level,
             seen_passages, seen_questions, topic_exposure, genre_exposure,
@@ -547,6 +557,8 @@ class ItemBank:
 
 
 def shuffle_question(question: QuestionItem, rng: random.Random | None = None) -> QuestionItem:
+    if question.answer_position_metadata.get('preserve_source_order'):
+        return question.model_copy(deep=True)
     rng = rng or random.Random()
     original = [(letter, question.choices[letter]) for letter in LETTERS]
     shuffled = original.copy()
@@ -555,18 +567,22 @@ def shuffle_question(question: QuestionItem, rng: random.Random | None = None) -
     original_correct_text = question.choices[question.correct_key]
     new_correct = next(letter for letter, text in new_choices.items() if text == original_correct_text)
     metadata = dict(question.answer_position_metadata)
+    prior_map = question.answer_position_metadata.get('shuffle_map', {k:k for k in LETTERS})
     metadata.update({
         "original_correct_key": question.correct_key,
         "shuffled_correct_key": new_correct,
-        "shuffle_map": {new_letter: old_letter for new_letter, (old_letter, _) in zip(LETTERS, shuffled)},
+        "shuffle_map": {new_letter: prior_map[old_letter] for new_letter, (old_letter, _) in zip(LETTERS, shuffled)},
     })
-    return question.model_copy(update={"choices": new_choices, "correct_key": new_correct, "answer_position_metadata": metadata})
+    reasons = {new:question.option_rationales[old] for new,(old,_) in zip(LETTERS,shuffled)} if question.option_rationales else {}
+    return question.model_copy(update={"choices": new_choices, "correct_key": new_correct, "answer_position_metadata": metadata, "option_rationales": reasons})
 
 
 def shuffle_question_to_key(question: QuestionItem, target_key: str, rng: random.Random | None = None) -> QuestionItem:
     """Shuffle choices while placing the correct answer at a bank-balancing target key."""
     if target_key not in LETTERS:
         raise ValueError("target_key must be A, B, C, or D")
+    if question.answer_position_metadata.get('preserve_source_order'):
+        return question.model_copy(deep=True)
     rng = rng or random.Random()
     correct_text = question.choices[question.correct_key]
     distractors = [(letter, text) for letter, text in question.choices.items() if letter != question.correct_key]
@@ -579,13 +595,15 @@ def shuffle_question_to_key(question: QuestionItem, target_key: str, rng: random
         shuffle_map[new_key] = old_key
     new_choices = {letter: new_choices[letter] for letter in LETTERS}
     metadata = dict(question.answer_position_metadata)
+    reasons = {new:question.option_rationales[old] for new,old in shuffle_map.items()} if question.option_rationales else {}
+    prior_map = metadata.get('shuffle_map', {k:k for k in LETTERS})
     metadata.update({
         "original_correct_key": question.correct_key,
         "shuffled_correct_key": target_key,
-        "shuffle_map": shuffle_map,
+        "shuffle_map": {new:prior_map[old] for new,old in shuffle_map.items()},
         "bank_balance_target": target_key,
     })
-    return question.model_copy(update={"choices": new_choices, "correct_key": target_key, "answer_position_metadata": metadata})
+    return question.model_copy(update={"choices": new_choices, "correct_key": target_key, "answer_position_metadata": metadata, "option_rationales": reasons})
 
 
 def shuffled_bundle(questions: Iterable[QuestionItem], seed: str) -> list[QuestionItem]:

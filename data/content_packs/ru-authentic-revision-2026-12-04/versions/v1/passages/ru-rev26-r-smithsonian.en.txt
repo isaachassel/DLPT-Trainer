@@ -1,0 +1,3 @@
+The Smithsonian Institution (formerly the National Museum of the United States) has made a collection of 2.8 million images, videos and 3D models available for use free of charge. The images have been published in the public domain, allowing everyone to distribute and use them in any form without restrictions. A dedicated online service and API have been launched to provide access to the collection.
+
+The images include photographs of exhibits and objects held in the institution's 19 museums, nine research centers, 21 libraries, archives and national zoo. The collection is to be expanded continuously, with new images published as its 155 million exhibits are digitized. For example, approximately 200,000 additional images are expected to be published during 2020.

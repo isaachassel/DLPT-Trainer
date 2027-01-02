@@ -1,0 +1,195 @@
+{
+  "schema": "practice-1",
+  "items": [
+    {
+      "id": "example-airport",
+      "exposure_family_id": "example-family-airport",
+      "activity": "assessment",
+      "source_collection": "example_only",
+      "language": "ru",
+      "skill": "reading",
+      "provisional_ilr": "2",
+      "body": "Из-за сильного снегопада в аэропорту Новосибирска были задержаны двенадцать рейсов, ещё четыре пришлось отменить. По словам представителя аэропорта, к полудню удалось восстановить работу одной из двух взлётно-посадочных полос. Ожидается, что аэропорт полностью вернётся к обычному режиму работы к вечеру. Пассажирам задержанных рейсов предоставили горячее питание.",
+      "english_translation": "Twelve flights were delayed. One of two runways reopened by noon. Passengers affected by flight delays were provided with hot meals. The airport expects full service by evening. Heavy snowfall disrupted operations. Four more flights were canceled.",
+      "source": {
+        "title": "Constructed import example",
+        "attribution": "DLPT Trainer training brief, section 6. Fictional example only.",
+        "origin": "example",
+        "rights_status": "cleared_private",
+        "url": "https://example.org/airport"
+      },
+      "facts": [
+        {
+          "id": "F1",
+          "category": "quantity",
+          "quote_ru": "были задержаны двенадцать рейсов",
+          "interpretation": "Twelve flights were delayed.",
+          "numbers_units": "12 flights",
+          "qualifiers": "",
+          "related": []
+        },
+        {
+          "id": "F2",
+          "category": "scope",
+          "quote_ru": "к полудню удалось восстановить работу одной из двух взлётно-посадочных полос",
+          "interpretation": "One of two runways reopened by noon.",
+          "numbers_units": "1 of 2 runways",
+          "qualifiers": "by noon",
+          "related": []
+        },
+        {
+          "id": "F3",
+          "category": "supporting_detail",
+          "quote_ru": "Пассажирам задержанных рейсов предоставили горячее питание.",
+          "interpretation": "Passengers affected by flight delays were provided with hot meals.",
+          "numbers_units": "",
+          "qualifiers": "",
+          "related": []
+        },
+        {
+          "id": "F4",
+          "category": "status",
+          "quote_ru": "Ожидается, что аэропорт полностью вернётся к обычному режиму работы к вечеру.",
+          "interpretation": "The airport expects full service by evening.",
+          "numbers_units": "",
+          "qualifiers": "expected by evening",
+          "related": []
+        },
+        {
+          "id": "F5",
+          "category": "cause",
+          "quote_ru": "Из-за сильного снегопада",
+          "interpretation": "Heavy snowfall disrupted operations.",
+          "numbers_units": "",
+          "qualifiers": "",
+          "related": []
+        },
+        {
+          "id": "F6",
+          "category": "quantity",
+          "quote_ru": "ещё четыре пришлось отменить",
+          "interpretation": "Four more flights were canceled.",
+          "numbers_units": "4 flights",
+          "qualifiers": "",
+          "related": []
+        }
+      ],
+      "questions": [
+        {
+          "id": "airport-q1",
+          "skill": "Supporting details",
+          "question_type": "distributed_factual",
+          "stem": "Which of the following statements is supported by the report?",
+          "correct_option_id": "C",
+          "rationale": "Passengers affected by flight delays were provided with hot meals. Twelve flights were delayed. One of two runways reopened by noon. The airport expects full service by evening. Heavy snowfall disrupted operations. Four more flights were canceled.",
+          "design": [
+            {
+              "fact_id": "F1",
+              "paraphrase": "Twelve flights were canceled because of heavy snowfall.",
+              "distractor_type": "numerical_association"
+            },
+            {
+              "fact_id": "F2",
+              "paraphrase": "Both runways were operating normally by noon.",
+              "distractor_type": "scope_qualifier"
+            },
+            {
+              "fact_id": "F3"
+            },
+            {
+              "fact_id": "F4",
+              "paraphrase": "The airport had resumed normal operations by the time of the report.",
+              "distractor_type": "action_status"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "example-sports",
+      "exposure_family_id": "example-family-sports",
+      "activity": "assessment",
+      "source_collection": "example_only",
+      "language": "ru",
+      "skill": "reading",
+      "provisional_ilr": "2",
+      "body": "В полуфинале сборная Великобритании обыграла Францию со счётом 4:2. Три из четырёх голов забил Джон. Финальный матч состоится на следующей неделе.",
+      "english_translation": "The UK won the semifinal 4–2. John scored three of four goals. France reached the semifinal before losing to the UK. The final is next week.",
+      "source": {
+        "title": "Constructed import example",
+        "attribution": "DLPT Trainer training brief, section 6. Fictional example only.",
+        "origin": "example",
+        "rights_status": "cleared_private",
+        "url": "https://example.org/sports"
+      },
+      "facts": [
+        {
+          "id": "F1",
+          "category": "status",
+          "quote_ru": "В полуфинале сборная Великобритании обыграла Францию со счётом 4:2.",
+          "interpretation": "The UK won the semifinal 4–2.",
+          "numbers_units": "4–2",
+          "qualifiers": "semifinal",
+          "related": []
+        },
+        {
+          "id": "F2",
+          "category": "quantity",
+          "quote_ru": "Три из четырёх голов забил Джон.",
+          "interpretation": "John scored three of four goals.",
+          "numbers_units": "3 of 4 goals",
+          "qualifiers": "",
+          "related": []
+        },
+        {
+          "id": "F3",
+          "category": "participant",
+          "quote_ru": "В полуфинале сборная Великобритании обыграла Францию",
+          "interpretation": "France reached the semifinal before losing to the UK.",
+          "numbers_units": "",
+          "qualifiers": "",
+          "related": []
+        },
+        {
+          "id": "F4",
+          "category": "chronology",
+          "quote_ru": "Финальный матч состоится на следующей неделе.",
+          "interpretation": "The final is next week.",
+          "numbers_units": "",
+          "qualifiers": "next week",
+          "related": []
+        }
+      ],
+      "questions": [
+        {
+          "id": "sports-q1",
+          "skill": "Supporting details",
+          "question_type": "distributed_factual",
+          "stem": "Which of the following statements is true according to the report?",
+          "correct_option_id": "C",
+          "rationale": "France reached the semifinal before losing to the UK. The UK won the semifinal 4–2. John scored three of four goals. The final is next week.",
+          "design": [
+            {
+              "fact_id": "F1",
+              "paraphrase": "The UK secured the championship with a 4–2 victory.",
+              "distractor_type": "event_status"
+            },
+            {
+              "fact_id": "F2",
+              "paraphrase": "John scored all of his team's goals during the semifinal.",
+              "distractor_type": "numerical_precision"
+            },
+            {
+              "fact_id": "F3"
+            },
+            {
+              "fact_id": "F4",
+              "paraphrase": "The championship match is scheduled for later this week.",
+              "distractor_type": "chronology"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

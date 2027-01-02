@@ -7,9 +7,9 @@ remote remains available for deliberate review of upstream changes.
 
 ## Active development
 
-- `main`: stable assessment demo; `app.py` remains its entry point.
-- `codex/russian-vocabulary-study`: separate local vocabulary studio and
-  unfinished study development. Its `study_app.py` is not the public demo.
+- `main`: stable Russian public test and private trainer.
+- `codex/ales-study` includes the Russian vocabulary and lesson study history.
+  The separate local `codex/ales-online` branch retains unpublished account work.
 - Start new features from current `main` using a descriptive `codex/` branch.
   Review and test before merging. Bring stable maintenance into longer-lived
   feature branches without merging unfinished features into `main`.
@@ -18,6 +18,15 @@ GitHub pushes do not deploy the application. Hugging Face publication uses an
 explicit reviewed deployment package. WordPress embeds the existing Space.
 Branch cleanup does not change either live service. Keep deployment approval
 separate from permission to commit, merge, or push source changes.
+
+## January 1, 2027 consolidation
+
+`release/russian-public-20270101` consolidates the assessment work on main.
+Use `archive/<name>-20270101` for the previous main, sls-assessment-pilot,
+authentic-reading-pilot, authentic-listening-pilot, teacher-preview,
+authentic-assessment-expansion, russian-vocabulary-study and lesson-study tips.
+The last two belong to the ALES history. Git tags can be checked out with
+`git switch -c <new-branch> <tag>`.
 
 ## Preserved milestones
 

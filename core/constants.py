@@ -24,9 +24,17 @@ QUESTION_TYPES = [
     "cause and effect",
     "relationship of ideas",
     "meaning from context",
+    "supporting detail",
+    "paraphrase recognition",
+    "argument structure",
+    "competing viewpoints",
+    "implied meaning",
+    "fact versus opinion",
+    "qualification and uncertainty",
+    "listening comprehension",
 ]
 PASSAGE_STATUS = ["active", "quarantined", "retired"]
-SOURCE_TYPES = ["authentic/open-licensed", "transformed/adapted", "synthetic"]
+SOURCE_TYPES = ["authentic/open-licensed", "authentic/permission-granted", "transformed/adapted", "synthetic"]
 VALIDATION_STATUSES = ["accepted", "rejected", "needs_review"]
 LETTERS = ["A", "B", "C", "D"]
 

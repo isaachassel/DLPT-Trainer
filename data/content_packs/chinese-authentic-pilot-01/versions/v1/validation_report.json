@@ -1,0 +1,32 @@
+{
+  "created_date": "2026-11-28",
+  "records": 12,
+  "reading": 6,
+  "listening": 6,
+  "questions": 35,
+  "unique_ids_passed": true,
+  "four_options_one_key_passed": true,
+  "reading_evidence_substrings_passed": true,
+  "listening_evidence_cue_references_passed": true,
+  "audio_full_decode_passed": true,
+  "all_cues_within_clip_bounds": true,
+  "audio_duration_tolerance_seconds": 0.15,
+  "diagnostic_eligible_records": 0,
+  "aural_audition_performed": false,
+  "teacher_approval": false,
+  "answer_key_distribution": {
+    "B": 9,
+    "D": 8,
+    "A": 9,
+    "C": 9
+  },
+  "clip_durations_seconds": {
+    "zh-l-mulan-family": 97.858,
+    "zh-l-mulan-argument": 49.595,
+    "zh-l-jigong-parents": 49.897,
+    "zh-l-jigong-temple": 62.82,
+    "zh-l-liangzhu-friendship": 59.768,
+    "zh-l-liangzhu-marriage": 102.855
+  },
+  "scope": "Structural, provenance-reference and audio-file checks. Does not establish auditory intelligibility, pedagogical validity, difficulty or psychometric calibration."
+}

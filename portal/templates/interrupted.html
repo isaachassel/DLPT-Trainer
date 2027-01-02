@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="card setup">
+<p class="eyebrow">Weekly listening benchmark</p>
+<h1>Benchmark stopped</h1>
+<p>{{ activity.state.stop }} Your history is saved. This attempt won’t affect measured performance. Opened passages stay excluded from future benchmarks.</p>
+<a class="primary" href="/start/assessment/">Return to Assessment</a>
+</section>
+{% endblock %}

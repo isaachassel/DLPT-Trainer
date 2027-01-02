@@ -3,23 +3,60 @@ from pathlib import Path
 import hashlib
 import json
 import shutil
+import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 
-def package_files(root: Path = ROOT) -> list[Path]:
+def validate_authentic_audio(item, root):
+    """Separate release path for attributed radio excerpts, never a TTS exception."""
+    from core.preset_bank import ContentItem, validate_item
+    from core.reading_import import public_url
+    native = ContentItem.model_validate(item)
+    p, audio = native.passage, native.audio
+    if (native.review.status not in {'approved','approved_diagnostic'} or not native.review.reuse_attested or
+            not audio or audio.synthetic_tts or audio.source_type != 'authentic/open-licensed' or
+            p.source_type != 'authentic/open-licensed' or native.recording.provider != 'authentic radio'):
+        raise ValueError('Authentic audio requires explicit named curator approval and reuse attestation')
+    provenance = p.provenance
+    required = ('source_author', 'source_publisher', 'source_original_url', 'audio_license',
+                'audio_license_url', 'caption_author', 'caption_source_url', 'caption_license',
+                'caption_license_url', 'selection', 'modifications')
+    if any(not provenance.get(k) for k in required):
+        raise ValueError('Authentic audio and caption attribution must be complete')
+    if (audio.license != 'CC BY 3.0' or provenance['audio_license'] != audio.license or
+            provenance['audio_license_url'] != 'https://creativecommons.org/licenses/by/3.0/' or
+            provenance['caption_license'] != 'CC BY-SA 4.0' or
+            provenance['caption_license_url'] != 'https://creativecommons.org/licenses/by-sa/4.0/' or
+            any(not public_url(provenance[k]) for k in required if k.endswith('_url'))):
+        raise ValueError('Unsupported or inconsistent authentic source licensing; review release policy')
+    if audio.content_hash != native.audio_sha256:
+        raise ValueError('Authentic recording checksum review required')
+    validate_item(native, root)
+
+
+def legacy_files(root: Path = ROOT) -> list[Path]:
     paths = [root / name for name in ("app.py", "requirements.txt", "LICENSE")]
-    for pattern in ("core/*.py", "ui/*.py", "ui/*.js", "data/schemas/*.json"):
+    for pattern in ("core/*.py", "ui/*.py", "ui/*.js", "data/schemas/*.json", "data/specs/*.json"):
         paths.extend(root.glob(pattern))
     # Only ship active manifest references, never retired/orphan recordings.
     bank_path = root / "data/assessment/bank.json"
     if not bank_path.is_file():
         raise ValueError("Missing or unsafe package entry: bank.json")
     for item in json.loads(bank_path.read_text(encoding="utf-8"))["items"]:
+        if (item.get('passage', {}).get('source_type') == 'authentic/permission-granted'
+                or item.get('passage', {}).get('provenance', {}).get('distribution_scope') == 'authorized_trainer_only'):
+            raise ValueError('Restricted instructor content cannot be publicly packaged')
+        if item.get("review", {}).get("status") not in {"approved","approved_diagnostic"} or item.get('passage',{}).get('provenance',{}).get('diagnostic_eligible')=='false':
+            continue
         if item.get("audio"):
+            authentic = item['audio'].get('source_type') == 'authentic/open-licensed'
+            if authentic:
+                validate_authentic_audio(item, root)
             review = item.get("recording", {}).get("license_review") or {}
-            if (item.get("recording", {}).get("account_tier") not in
+            if not authentic and (item.get("recording", {}).get("account_tier") not in
                     {"starter", "creator", "pro", "scale", "business", "enterprise"}
                     or review.get("commercial_use") is not True
                     or review.get("attribution_required") is not False
@@ -31,12 +68,15 @@ def package_files(root: Path = ROOT) -> list[Path]:
             if (Path(name).is_absolute() or not asset.resolve().is_relative_to(audio_root)
                     or asset.suffix.lower() != ".mp3"):
                 raise ValueError("Missing or unsafe package entry: audio path")
-            if (not asset.is_file() or review.get("audio_sha256") != item.get("audio_sha256")
+            if (not asset.is_file() or (not authentic and review.get("audio_sha256") != item.get("audio_sha256"))
                     or hashlib.sha256(asset.read_bytes()).hexdigest() != item.get("audio_sha256")):
                 raise ValueError(f"Audio checksum review required: {item.get('id', 'unknown')}")
             paths.append(asset)
     paths += [root / "data/assessment/bank.json", root / "data/assessment/audio/NOTICE.md",
               root / "data/assessment/audio_license_audit.json"]
+    # Only the private trainer retains the draft catalog and historical presets.
+    from scripts.prepare_teacher_preview import prepare
+    paths.extend(prepare(root))
     # Refuse symlinks/junction escapes, including those at an ancestor directory.
     for path in paths:
         if not path.is_file() or not path.resolve().is_relative_to(root.resolve()):
@@ -44,8 +84,44 @@ def package_files(root: Path = ROOT) -> list[Path]:
     return sorted(set(paths))
 
 
-SPACE_README = '''---
-title: "Language Test"
+def package_files(root: Path = ROOT) -> list[Path]:
+    from core.preset_bank import PublicTestBank
+    from core.reading_import import public_url
+    manifest = root / 'data/public_test/bank.json'
+    if not manifest.is_file():
+        raise ValueError('Missing or unsafe public test manifest')
+    bank = PublicTestBank(root).load()
+    if bank.load_warnings or bank.pending_count or not bank.passages:
+        raise ValueError('Invalid public test bank: ' + str(bank.load_warnings))
+    paths = [root / name for name in ('app.py', 'requirements.txt', 'LICENSE',
+                                      'data/public_test/NOTICE.md')] + [manifest]
+    for pattern in ('core/*.py', 'ui/*.py', 'ui/*.js', 'data/schemas/*.json', 'data/specs/*.json'):
+        paths.extend(p for p in root.glob(pattern) if p.relative_to(root).as_posix() != 'ui/teacher_preview.py')
+    for item in bank.reviewed_items.values():
+        p = item.passage
+        info = p.provenance
+        if (not info.get('attribution') or not public_url(info['source_original_url'])
+                or not public_url(info['source_license_url']) or item.authoring_record):
+            raise ValueError('Incomplete or private public-test metadata')
+        if item.audio:
+            if (item.recording.provider != 'Voice of America'
+                    or info['source_license_url'] != 'https://learningenglish.voanews.com/p/6021.html'
+                    or not info['source_original_url'].startswith('https://commons.wikimedia.org/wiki/File')
+                    or not info.get('original_sha256')
+                    or bank.allocations[p.id]['original_sha256'] != info['original_sha256']
+                    or item.audio.content_hash != item.audio_sha256):
+                raise ValueError('Unreviewed recording')
+            paths.append(root / item.audio.path)
+        elif (p.license != 'CC BY-SA 4.0' or not info.get('source_archive_revision_url')
+              or not info.get('source_history_url')):
+            raise ValueError('Missing reading source attribution')
+    if any(not path.is_file() or not path.resolve().is_relative_to(root.resolve()) for path in paths):
+        raise ValueError('Missing or unsafe package entry')
+    return sorted(set(paths))
+
+
+SPACE_README = """---
+title: "Russian Practice Test"
 emoji: 🎧
 colorFrom: blue
 colorTo: indigo
@@ -57,24 +133,18 @@ pinned: false
 license: mit
 ---
 
-# Language Test
+# Russian practice test
 
-Independent Russian and Mandarin reading/listening practice. One skill per test,
-12 questions, up to 30 minutes. Results are unvalidated practice estimates, not
-official DLPT scores or reliable predictions. No runtime generation or API keys
-are required. Listening recordings use licensed synthetic voices.
+Choose reading or listening and start at 1+ or 2. Each full test has six passages
+and twelve questions. Recordings play twice at original speed with a beep.
+Results are unofficial, uncalibrated practice estimates. Browser memory helps
+avoid repeats on this device. There are no accounts in this public demo.
 
-All active recordings were generated during a paid subscription using a
-generally available model. Generation and licensing provenance is retained in
-the bank and `data/assessment/audio/NOTICE.md`. No provider title attribution is
-required for these recordings under the reviewed standard paid-plan terms.
-The code's MIT license does not replace the audio provider's applicable terms.
-
-On Spaces, saved-report resume links are disabled and learner storage/export
-directories are blocked from file serving. Answers are saved on the server for
-session handling; ordinary Space disk storage may be lost on restart. There are
-no learner accounts or durable learner-history guarantees in this demo.
-'''
+Recordings are credited to Voice of America. Russian Wikivoyage and Wikipedia
+excerpts and their English translations are licensed under CC BY-SA 4.0.
+See the completed review and SOURCE_CREDITS.html for attribution, links and
+modifications. The MIT license covers code only. No endorsement is implied.
+"""
 
 
 def build_package(root: Path = ROOT) -> Path:
@@ -93,6 +163,14 @@ def build_package(root: Path = ROOT) -> Path:
         bundle.writestr("README.md", SPACE_README)
         manifest.append({"path": "README.md", "bytes": len(SPACE_README.encode()),
                          "sha256": hashlib.sha256(SPACE_README.encode()).hexdigest()})
+        from core.preset_bank import read_package
+        from core.source_credits import credits_html, source_snapshot
+        credits = {i.id: source_snapshot(i.passage)
+                   for i in read_package(root / 'data/public_test/bank.json').items}
+        notice = ('<!doctype html><html lang="en"><meta charset="utf-8"><title>Source credits</title><body>' +
+                  credits_html(credits) + '</body></html>').encode('utf-8')
+        bundle.writestr('SOURCE_CREDITS.html', notice)
+        manifest.append({'path': 'SOURCE_CREDITS.html', 'bytes': len(notice), 'sha256': hashlib.sha256(notice).hexdigest()})
     (output / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     # Six flat files can be uploaded using the standard browser file chooser,
     # preserving nested module/audio paths inside the reviewed archive.
@@ -102,7 +180,7 @@ def build_package(root: Path = ROOT) -> Path:
     for name in ("requirements.txt", "LICENSE"):
         shutil.copyfile(root / name, upload / name)
     shutil.copyfile(root / "scripts/launch_space.py", upload / "launch_space.py")
-    shutil.copyfile(root / "data/assessment/audio/NOTICE.md", upload / "AUDIO_NOTICE.md")
+    shutil.copyfile(root / "data/public_test/NOTICE.md", upload / "AUDIO_NOTICE.md")
     (upload / "README.md").write_text(
         SPACE_README.replace("app_file: app.py", "app_file: launch_space.py")
         .replace("`data/assessment/audio/NOTICE.md`", "`AUDIO_NOTICE.md`"), encoding="utf-8")

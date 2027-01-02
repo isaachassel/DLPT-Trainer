@@ -1,0 +1,905 @@
+{
+  "package_id": "ru-authentic-revision-2026-12-04",
+  "items": [
+    {
+      "id": "ru-rev26-r-smithsonian",
+      "language": "ru",
+      "skill": "reading",
+      "learner_context": "Read an archived report about a cultural institution.",
+      "passage_text": "Смитсоновский институт (бывший Национальный музей Соединенных Штатов) передал для безвозмездного использования коллекцию из 2,8 миллионов изображений, видео и 3D-моделей. Изображения опубликованы как общественное достояние, допускающее распространение и использование в любой форме всеми без ограничений. Для доступа к коллекции запущен специальный online-сервис и API.\n\nИзображения включают фотографии экспонатов и объектов, представленных в 19 входящих в институт музеях, 9 исследовательских центрах, 21 библиотеке, архивах и национальном зоопарке. В дальнейшем планируется непрерывно расширять коллекцию и публиковать новые изображения по мере оцифровки 155 миллионов имеющихся экспонатов. Например, в течение 2020 года рассчитывают опубликовать примерно 200 тысяч дополнительных изображений.",
+      "questions": [
+        {
+          "id": "ru-rev26-r-smithsonian-q1",
+          "stem": "What change does the report primarily announce?",
+          "options": [
+            {
+              "id": "A",
+              "text": "A large digital collection has become freely reusable by the public."
+            },
+            {
+              "id": "B",
+              "text": "The institution has finished digitizing all of its holdings."
+            },
+            {
+              "id": "C",
+              "text": "The institution has made visits to all its museums free."
+            },
+            {
+              "id": "D",
+              "text": "A paid service now provides access to research collections."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-r-smithsonian-q2",
+          "stem": "How does the figure of 155 million relate to the initial release?",
+          "options": [
+            {
+              "id": "A",
+              "text": "It describes the annual number of people using the museums."
+            },
+            {
+              "id": "B",
+              "text": "It describes holdings whose continued digitization can expand the collection."
+            },
+            {
+              "id": "C",
+              "text": "It is the number of files already available through the new service."
+            },
+            {
+              "id": "D",
+              "text": "It is the number of additional images promised for 2020."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-r-smithsonian-q3",
+          "stem": "Which action would fit the permissions described in the report?",
+          "options": [
+            {
+              "id": "A",
+              "text": "A company could claim exclusive rights to the entire released collection."
+            },
+            {
+              "id": "B",
+              "text": "A museum could require all users to view the images only on its own website."
+            },
+            {
+              "id": "C",
+              "text": "A researcher could assume that every physical exhibit is already available online."
+            },
+            {
+              "id": "D",
+              "text": "A teacher could reuse released images in classroom materials without paying a usage fee."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ru-rev26-r-luxembourg",
+      "language": "ru",
+      "skill": "reading",
+      "learner_context": "Read a report published in February 2020 about a national transport policy.",
+      "passage_text": "В Люксембурге с 29 февраля весь общественный транспорт — железные дороги (за исключением проезда в первом классе), автобусы (кроме ряда ночных рейсов) и трамваи — стал бесплатным. Как пояснили в министерстве устойчивого развития герцогства, в структуру которого входит департамент транспорта, подобные меры ранее принимались отдельными городами, но впервые они распространились на всю территорию отдельно взятой страны.\n\nПо замыслу властей этот шаг призван разгрузить дороги от автомобилей. Ежедневно около 200 тысяч человек из Германии, Франции, Бельгии ездят на работу в Люксембург.\n\nПеремены, которые власти назвали «важной социальной мерой», затронут почти 40 процентов домохозяйств. Обеспечение полностью бесплатного проезда потребует дополнительных расходов в размере 41 млн евро в год, которые будут получены за счет налоговых сборов.\n\nПлощадь Великого Герцогства Люксембург составляет 2590 квадратных километров. Население страны составляет 607 тысяч человек.",
+      "questions": [
+        {
+          "id": "ru-rev26-r-luxembourg-q1",
+          "stem": "Which journey remains an exception to the free-travel policy described?",
+          "options": [
+            {
+              "id": "A",
+              "text": "A standard daytime bus journey."
+            },
+            {
+              "id": "B",
+              "text": "A second-class rail journey."
+            },
+            {
+              "id": "C",
+              "text": "A first-class rail journey."
+            },
+            {
+              "id": "D",
+              "text": "An ordinary tram journey."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-r-luxembourg-q2",
+          "stem": "Why does the report mention people commuting from neighboring countries?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Their journeys provide context for the authorities’ aim of reducing road congestion."
+            },
+            {
+              "id": "B",
+              "text": "They show that the policy has already eliminated traffic delays."
+            },
+            {
+              "id": "C",
+              "text": "They identify the only passengers entitled to free travel."
+            },
+            {
+              "id": "D",
+              "text": "They explain why free transport was introduced only at the border."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-r-luxembourg-q3",
+          "stem": "How will the reported policy change the financing of travel?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Transport operators will no longer incur operating costs."
+            },
+            {
+              "id": "B",
+              "text": "Neighboring governments will pay the additional annual cost."
+            },
+            {
+              "id": "C",
+              "text": "The policy will pay for itself through higher first-class fares."
+            },
+            {
+              "id": "D",
+              "text": "Passengers can travel free on covered services while taxes meet additional public costs."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ru-rev26-r-white",
+      "language": "ru",
+      "skill": "reading",
+      "learner_context": "Read an archived science report about a new paint.",
+      "passage_text": "Группа исследователей из Университета Пердью (штат Индиана) разработала самую белую в мире краску, которая может найти широкое применение и помочь в борьбе с антропогенными изменениями климата. Статья об этой разработке была опубликована в журнале ACS Applied Materials & Interfaces.\n\nКак пишет New Atlas, новая краска способна отражать 98,1% попадающих на нее солнечных лучей. Этот показатель существенно превосходит отражательную способность современных красок (80-90%), а также краски, созданной ранее этой же группой ученых (95,5%). Новая краска состоит из частиц сульфата бария разного размера. Применение отличающихся по размеру частиц позволяет отражать солнечный свет в широком спектре, что повышает эффективность краски. В ультрабелой краске также используется стандартный акриловый растворитель, что позволяет легко наладить ее массовое производство.\n\nИспытания краски в уличных условиях показали, что покрытая ею поверхность имеет более низкую температуру по сравнению с соседними поверхностями. В ночное время разница температур составила 10,5 градуса по Цельсию, а под прямыми солнечными лучами - 4,5 градуса. Таким образом, применение новой краски для покрытия крыш зданий может заметно снизить их нагрев и существенно сократить затраты энергии на охлаждение при помощи кондиционеров, что означает сокращение выбросов в атмосферу.",
+      "questions": [
+        {
+          "id": "ru-rev26-r-white-q1",
+          "stem": "Why does the report emphasize that the particles have different sizes?",
+          "options": [
+            {
+              "id": "A",
+              "text": "It makes coated roofs absorb more sunlight at night."
+            },
+            {
+              "id": "B",
+              "text": "The variation helps reflect sunlight across a wider spectrum."
+            },
+            {
+              "id": "C",
+              "text": "It allows the paint to change color as temperatures rise."
+            },
+            {
+              "id": "D",
+              "text": "It replaces the need for an acrylic solvent in production."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-r-white-q2",
+          "stem": "What is the proposed connection between the paint and lower emissions?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Cooler roofs could reduce cooling demand and therefore energy use."
+            },
+            {
+              "id": "B",
+              "text": "The paint could capture pollutants emitted by nearby buildings."
+            },
+            {
+              "id": "C",
+              "text": "The paint could turn reflected sunlight directly into electricity."
+            },
+            {
+              "id": "D",
+              "text": "Cooler roofs could make buildings require no energy in any season."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-r-white-q3",
+          "stem": "Which statement describes a reported test result rather than a proposed future application?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Painted surfaces were cooler than nearby surfaces under outdoor conditions."
+            },
+            {
+              "id": "B",
+              "text": "The paint has already reduced national electricity consumption."
+            },
+            {
+              "id": "C",
+              "text": "The paint will replace air conditioners in every building."
+            },
+            {
+              "id": "D",
+              "text": "Every existing roof can now be coated at no additional cost."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ru-rev26-r-workweek",
+      "language": "ru",
+      "skill": "reading",
+      "learner_context": "Read an archived report discussing a proposed change in working hours.",
+      "passage_text": "«Технологический прогресс приводит к сокращению не только рабочих мест, но и рабочего времени, к расширению досуга. Весьма вероятно, что будущее - за четырехдневной рабочей неделей как новой основой социально-трудового контракта», - заявил премьер, которого цитирует «Интерфакс».\n\nГлава правительства напомнил, что еще 100 лет назад американский предприниматель Генри Форд сократил на своих предприятиях рабочую неделю с 48 до 40 часов и получил в результате впечатляющий рост производительности труда.\n\nВ качестве еще одного примера Медведев привел новозеландскую управляющую компанию Perpetual Guardian, которая ввела в тестовом режиме четырехдневную рабочую неделю с сохранением полной зарплаты сотрудников и получила рост производительности в пересчете на час рабочего времени в 20%. С 1 июля четырехдневная рабочая неделя в этой компании станет нормой, так как уровень стресса работников, которых насчитывается свыше 200 человек в 16 офисах, снизился «весьма значительно». Глава компании, пойдя на эксперимент, объяснил, что «если предоставить людям шанс полностью реализовать себя вне офиса, они будут эффективнее работать в свое рабочее время».\n\nВажность этого показателя особо отметил российский премьер Дмитрий Медведев. По его словам, постоянная погоня за успехом оборачивается системной усталостью и хроническим стрессом, а это влечет за собой снижение производительности труда, что, в свою очередь, сказывается на экономических показателях. Поэтому Медведев и считает, что вероятно, будущее за четырехдневной неделей.",
+      "questions": [
+        {
+          "id": "ru-rev26-r-workweek-q1",
+          "stem": "What role do the Ford and Perpetual Guardian examples play in the argument?",
+          "options": [
+            {
+              "id": "A",
+              "text": "They establish that identical schedules suit every industry."
+            },
+            {
+              "id": "B",
+              "text": "They show that reduced hours require reduced employee pay."
+            },
+            {
+              "id": "C",
+              "text": "They demonstrate that technology inevitably eliminates all jobs."
+            },
+            {
+              "id": "D",
+              "text": "They support the idea that shorter working hours can accompany higher productivity."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-r-workweek-q2",
+          "stem": "What does the reported 20 percent figure specifically describe?",
+          "options": [
+            {
+              "id": "A",
+              "text": "A rise in employees’ salaries during the trial."
+            },
+            {
+              "id": "B",
+              "text": "An increase in the total output of the national economy."
+            },
+            {
+              "id": "C",
+              "text": "An increase in productivity per hour worked at the company."
+            },
+            {
+              "id": "D",
+              "text": "A reduction in the company’s total number of employees."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-r-workweek-q3",
+          "stem": "Why is life outside the office relevant to the argument presented?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Shorter hours are justified even if productivity necessarily collapses."
+            },
+            {
+              "id": "B",
+              "text": "Greater personal fulfillment and less stress may help people work more effectively."
+            },
+            {
+              "id": "C",
+              "text": "Employees are expected to complete unpaid work at home."
+            },
+            {
+              "id": "D",
+              "text": "The company intends to make leisure activities its main product."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ru-rev26-r-energy",
+      "language": "ru",
+      "skill": "reading",
+      "learner_context": "Read an archived report about electricity in the European Union in 2020.",
+      "passage_text": "По итогам 2020 года 38% потребленной в странах Евросоюза электроэнергии было получено из возобновляемых источников, тогда как на долю энергии, выработанной за счет электростанций, работающих на ископаемом топливе, пришлось 37% потребленной энергии. Таким образом, энергия, полученная за счет возобновляемых источников, впервые заняла первое место по этому показателю. Об этом говорится в отчете организации Ember, занимающейся изучением вопросов, связанных с изменениями климата, и немецкого института Agora Energiewende.\n\nКак сообщает CNN, в отчете также указано, что на долю энергии, полученной за счет ветряных и солнечных электростанций, пришлось почти 20% выработанной в Евросоюзе энергии, тогда как доля угольных электростанций снизилась с 15,8% в 2019 году, до 13,2% в 2020-м.\n\n\"Европа опирается на ветряную и солнечную энергию, чтобы обеспечить не только поэтапный отказ от угля к 2030 году, но и поэтапный отказ от газовых электростанций и закрывающихся атомных электростанций, а также удовлетворить растущий спрос на электроэнергию для электромобилей, тепловых насосов и электролизеров\", - заявил ведущий автор отчета Дэйв Джонс.\n\nАналитики отмечают, что пандемия коронавируса привела к снижению энергопотребления по всему миру. Например, в Евросоюзе потребление электричества в 2020 году упало на 4%, однако авторы отчета полагают, что пандемия не сказалась на развитии возобновляемой энергетики.\n\nНапомним, в августе прошлого года в Ember сообщили, что объемы производства энергии солнечными и ветряными электростанциями по всему миру удвоились с 2015 года. Теперь на долю этих источников приходится около 10% общего объема вырабатываемой энергии, что сопоставимо с долей атомных электростанций.",
+      "questions": [
+        {
+          "id": "ru-rev26-r-energy-q1",
+          "stem": "What conclusion follows from the reported 38 percent and 37 percent shares?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Wind and solar alone supplied 38 percent of electricity."
+            },
+            {
+              "id": "B",
+              "text": "Coal remained the largest category at 37 percent."
+            },
+            {
+              "id": "C",
+              "text": "Renewables supplied a slightly larger share than fossil fuels, without constituting a majority."
+            },
+            {
+              "id": "D",
+              "text": "Renewables supplied more electricity than every other source combined."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-r-energy-q2",
+          "stem": "Why does the quoted author mention vehicles, heat pumps and electrolyzers?",
+          "options": [
+            {
+              "id": "A",
+              "text": "They account for all of the decline in electricity use during 2020."
+            },
+            {
+              "id": "B",
+              "text": "They are examples of power stations scheduled for closure."
+            },
+            {
+              "id": "C",
+              "text": "They show that replacing coal is the only task facing renewables."
+            },
+            {
+              "id": "D",
+              "text": "They add future electricity demand alongside the need to replace existing generation."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-r-energy-q3",
+          "stem": "What distinction does the final paragraph make?",
+          "options": [
+            {
+              "id": "A",
+              "text": "The pandemic reduced renewable development while leaving consumption unchanged."
+            },
+            {
+              "id": "B",
+              "text": "Consumption rose in Europe even though it declined everywhere else."
+            },
+            {
+              "id": "C",
+              "text": "The authors attribute all renewable growth to pandemic restrictions."
+            },
+            {
+              "id": "D",
+              "text": "Electricity consumption fell, while the authors say renewable development was unaffected."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ru-rev26-r-access",
+      "language": "ru",
+      "skill": "reading",
+      "learner_context": "Read an archived report about a court judgment involving an online research repository.",
+      "passage_text": "Американское издательство American Chemical Society (ACS) выиграло судебный процесс против пиратского сайта Sci-Hub, являющегося самой большой в мире базой научных публикаций в открытом доступе. Суд обязал руководство проекта выплатить истцу компенсацию в 4,8 млн долларов за незаконное размещение статей ACS, нарушавшее авторские права.\n\nКак пишет Nature, решение было вынесено еще неделю назад, 3 ноября. Суд обязал руководство Sci-Hub выплатить ACS 4,8 млн долларов США за ущерб, нанесенный нарушением авторских прав и товарных знаков. Владельцы пиратского научно-исследовательского ресурса не присутствовали на заседании.\n\nСудья также постановил, что любая сторона, «имеющая договоренности или участвующая» в проекте Sci-Hub, должна «прекратить содействовать» доступу к этому хранилищу научных публикаций. Это означает, что ACS может запрашивать различные интернет-службы, включая провайдеров, поисковые системы и регистраторов доменных имен, отключить ссылки на Sci-Hub или заблокировать доступ к ресурсу и различным доменам, на которых он размещен.\n\nПодобный вердикт и фраза «любая сторона, имеющая договоренности или участвующая» в проекте, оставляют огромный простор для интерпретаций, прокомментировал решение суда Майкл Кэрролл, юрист из Американского университета в Вашингтоне. «Обычно американские суды не выносят решения, которые касаются не только участников тяжбы, но и очень широкого и неопределенного круга третьих лиц, которые изначально не были частью этого процесса», - пояснил эксперт. По словам Кэррола, это случай стал исключением.\n\nИск ACS против Sci-Hub был подан в июне этого года в суд штата Вирджиния. В своем заявлении от 6 ноября издатель назвал вынесенный вердикт «победой закона об авторском праве и всей издательской отрасли». ACS отмечает, что теперь будет стремиться обеспечить исполнение приказа суда. Однако провайдеры, как ожидается, будут сопротивляться исполнению вердикта, воспринимая его как необоснованную цензуру. К тому же доступ к сайту Sci-Hub доступен через браузер Tor.",
+      "questions": [
+        {
+          "id": "ru-rev26-r-access-q1",
+          "stem": "What does Carroll identify as unusual about the ruling?",
+          "options": [
+            {
+              "id": "A",
+              "text": "It postpones every decision until Sci-Hub’s owners appear in court."
+            },
+            {
+              "id": "B",
+              "text": "Its potential reach extends to a broad, undefined group beyond the original parties to the lawsuit."
+            },
+            {
+              "id": "C",
+              "text": "It compensates a publisher for copyright infringement for the first time."
+            },
+            {
+              "id": "D",
+              "text": "It requires all scientific publishers to provide free access to their articles."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-r-access-q2",
+          "stem": "How does the report contrast the publisher’s position with the expected response of providers?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Both sides agree that the court order has already been fully implemented."
+            },
+            {
+              "id": "B",
+              "text": "Providers accept liability while the publisher offers to waive all compensation."
+            },
+            {
+              "id": "C",
+              "text": "The publisher calls the judgment a copyright victory; providers are expected to view enforcement as unjustified censorship."
+            },
+            {
+              "id": "D",
+              "text": "The publisher rejects the judgment while providers demand a larger damages award."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-r-access-q3",
+          "stem": "What does the passage suggest about the relationship between winning the case and restricting access?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Winning the case proves that every internet service has already removed access."
+            },
+            {
+              "id": "B",
+              "text": "The ruling automatically removes all uncertainty about which third parties are covered."
+            },
+            {
+              "id": "C",
+              "text": "The possibility of provider resistance means the court never issued a ruling."
+            },
+            {
+              "id": "D",
+              "text": "A favorable judgment does not by itself establish that access will be effectively blocked."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ru-rev26-l-baunov",
+      "language": "ru",
+      "skill": "listening",
+      "learner_context": "Listen to a speaker recalling an early experience abroad.",
+      "audio_path": "audio/ru-rev26-l-baunov.mp3",
+      "questions": [
+        {
+          "id": "ru-rev26-l-baunov-q1",
+          "stem": "Why did the speaker initially agree to accompany the delegation?",
+          "options": [
+            {
+              "id": "A",
+              "text": "He wanted to prove that the delegation did not need an interpreter."
+            },
+            {
+              "id": "B",
+              "text": "He had already achieved complete confidence in spoken Greek."
+            },
+            {
+              "id": "C",
+              "text": "He was attracted by the trip and payment despite doubts about his language ability."
+            },
+            {
+              "id": "D",
+              "text": "He had been promised a permanent embassy job before departure."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-l-baunov-q2",
+          "stem": "How does his experience after arrival contrast with his expectations on the plane?",
+          "options": [
+            {
+              "id": "A",
+              "text": "He became so frightened that he returned before meeting the delegation."
+            },
+            {
+              "id": "B",
+              "text": "He refused to use Greek and asked Lukin to interpret everything."
+            },
+            {
+              "id": "C",
+              "text": "He began coping with the work despite having feared that he was unprepared."
+            },
+            {
+              "id": "D",
+              "text": "He discovered that no language work was required after all."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-l-baunov-q3",
+          "stem": "What does Lukin’s reported reaction suggest?",
+          "options": [
+            {
+              "id": "A",
+              "text": "He saw the young man’s performance and interest in the country as useful qualities for embassy work."
+            },
+            {
+              "id": "B",
+              "text": "He believed the young man should abandon languages for parliamentary politics."
+            },
+            {
+              "id": "C",
+              "text": "He regarded the young man’s willingness to travel cheaply as his only qualification."
+            },
+            {
+              "id": "D",
+              "text": "He concluded that formal credentials mattered more than practical performance."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ru-rev26-l-pochinok",
+      "language": "ru",
+      "skill": "listening",
+      "learner_context": "Listen to a speaker describing how he decided to run for office.",
+      "audio_path": "audio/ru-rev26-l-pochinok.mp3",
+      "questions": [
+        {
+          "id": "ru-rev26-l-pochinok-q1",
+          "stem": "What initially prompted the speaker to consider standing in an election?",
+          "options": [
+            {
+              "id": "A",
+              "text": "The completion of an election campaign he had already organized."
+            },
+            {
+              "id": "B",
+              "text": "A chance conversation with an acquaintance who planned to stand."
+            },
+            {
+              "id": "C",
+              "text": "A formal invitation from Yeltsin to join a campaign."
+            },
+            {
+              "id": "D",
+              "text": "An instruction from the Znaniye society to nominate candidates."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-l-pochinok-q2",
+          "stem": "How did the speaker’s first application differ from his acquaintance’s stated plan?",
+          "options": [
+            {
+              "id": "A",
+              "text": "The speaker declined to submit documents until his acquaintance withdrew."
+            },
+            {
+              "id": "B",
+              "text": "The speaker applied for a regional council; the acquaintance planned to stand for a district council."
+            },
+            {
+              "id": "C",
+              "text": "Both immediately applied for the same district council seat."
+            },
+            {
+              "id": "D",
+              "text": "The speaker applied to become a lecturer; the acquaintance applied to parliament."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-l-pochinok-q3",
+          "stem": "What changes as the speaker reflects after submitting his documents?",
+          "options": [
+            {
+              "id": "A",
+              "text": "He decides that Yeltsin has enough support and no longer needs his vote."
+            },
+            {
+              "id": "B",
+              "text": "He concludes that elections are pointless and abandons his candidacy."
+            },
+            {
+              "id": "C",
+              "text": "He realizes that his acquaintance has already nominated him without consent."
+            },
+            {
+              "id": "D",
+              "text": "His initial decision to run acquires the specific purpose of supporting Yeltsin."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ru-rev26-l-tsipko",
+      "language": "ru",
+      "skill": "listening",
+      "learner_context": "Listen to a speaker recalling an unexpected encounter on a street.",
+      "audio_path": "audio/ru-rev26-l-tsipko.mp3",
+      "questions": [
+        {
+          "id": "ru-rev26-l-tsipko-q1",
+          "stem": "What makes the stranger’s introduction significant to the speaker’s account?",
+          "options": [
+            {
+              "id": "A",
+              "text": "The man says he met the speaker for the first time at a party meeting."
+            },
+            {
+              "id": "B",
+              "text": "The man introduces himself as one of the people who submitted a denunciation."
+            },
+            {
+              "id": "C",
+              "text": "The man says he had handled the speaker’s KGB case for many years."
+            },
+            {
+              "id": "D",
+              "text": "The man claims to have been the speaker’s university teacher."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-l-tsipko-q2",
+          "stem": "What contrast does the officer draw in explaining why the speaker was “lucky”?",
+          "options": [
+            {
+              "id": "A",
+              "text": "He knew every allegation against him but chose to ignore them all."
+            },
+            {
+              "id": "B",
+              "text": "He was viewed with suspicion but repeatedly benefited from protection."
+            },
+            {
+              "id": "C",
+              "text": "He avoided criticism because nobody had ever reported him."
+            },
+            {
+              "id": "D",
+              "text": "He was openly trusted by the KGB but rejected by every other institution."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-l-tsipko-q3",
+          "stem": "What does the comparison of seventeen with two or three reveal?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Seventeen people were investigated, but only two or three were arrested."
+            },
+            {
+              "id": "B",
+              "text": "The speaker personally wrote seventeen reports about two or three officers."
+            },
+            {
+              "id": "C",
+              "text": "The officer claims a larger number of denunciations than the speaker had previously known about."
+            },
+            {
+              "id": "D",
+              "text": "Only two or three of seventeen allegations were found to be true."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ru-rev26-l-kolesnikov",
+      "language": "ru",
+      "skill": "listening",
+      "learner_context": "Listen to a journalist discussing changes of career within the media.",
+      "audio_path": "audio/ru-rev26-l-kolesnikov.mp3",
+      "questions": [
+        {
+          "id": "ru-rev26-l-kolesnikov-q1",
+          "stem": "How does the speaker frame a print journalist’s move into television?",
+          "options": [
+            {
+              "id": "A",
+              "text": "As a change of profession that can leave the earlier craft unfinished."
+            },
+            {
+              "id": "B",
+              "text": "As the inevitable final stage of mastering newspaper writing."
+            },
+            {
+              "id": "C",
+              "text": "As proof that television requires no professional skill."
+            },
+            {
+              "id": "D",
+              "text": "As a temporary assignment that always leads back to newspapers."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-l-kolesnikov-q2",
+          "stem": "How certain is the speaker about why some journalists leave their earlier work?",
+          "options": [
+            {
+              "id": "A",
+              "text": "He identifies lack of public recognition as the sole proven cause."
+            },
+            {
+              "id": "B",
+              "text": "He states that every departure is required by an employer."
+            },
+            {
+              "id": "C",
+              "text": "He claims to have established the reason through a formal study."
+            },
+            {
+              "id": "D",
+              "text": "He offers possible explanations rather than one definite cause for everyone."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-l-kolesnikov-q3",
+          "stem": "Which belief best explains his criticism of leaving newspaper journalism behind?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Public recognition does not mean that a writer has finished developing the craft."
+            },
+            {
+              "id": "B",
+              "text": "A successful journalist should stop learning once a reputation is established."
+            },
+            {
+              "id": "C",
+              "text": "Changing media is the only way to improve one’s writing."
+            },
+            {
+              "id": "D",
+              "text": "Professional development is possible only before a journalist becomes well known."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ru-rev26-l-nemtsov",
+      "language": "ru",
+      "skill": "listening",
+      "learner_context": "Listen to a speaker recalling a family conversation and his response.",
+      "audio_path": "audio/ru-rev26-l-nemtsov.mp3",
+      "questions": [
+        {
+          "id": "ru-rev26-l-nemtsov-q1",
+          "stem": "Which combination is central to the infrastructure concern he describes?",
+          "options": [
+            {
+              "id": "A",
+              "text": "High-pressure hot water would enter a municipal system whose pipes already failed."
+            },
+            {
+              "id": "B",
+              "text": "Low-pressure cold water would replace every damaged pipe before use."
+            },
+            {
+              "id": "C",
+              "text": "A completed power station had already supplied reliable electricity for decades."
+            },
+            {
+              "id": "D",
+              "text": "The city had no heating network, so there was no system to connect to."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-l-nemtsov-q2",
+          "stem": "What did his mother want him to do with his expertise?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Assure residents that the project involved no risks at all."
+            },
+            {
+              "id": "B",
+              "text": "Use physics to explain risks and possible responses to the public."
+            },
+            {
+              "id": "C",
+              "text": "Keep his attention entirely on completing his dissertation."
+            },
+            {
+              "id": "D",
+              "text": "Take over her clinical work treating children in hospital."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-l-nemtsov-q3",
+          "stem": "What action concludes the account?",
+          "options": [
+            {
+              "id": "A",
+              "text": "He accepted a hospital position working alongside his mother."
+            },
+            {
+              "id": "B",
+              "text": "He wrote his first letter to a newspaper."
+            },
+            {
+              "id": "C",
+              "text": "He completed the proposed heating plant’s design."
+            },
+            {
+              "id": "D",
+              "text": "He published a dissertation proving a link to childhood leukemia."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ru-rev26-l-osetinskaya",
+      "language": "ru",
+      "skill": "listening",
+      "learner_context": "Listen to a media professional discussing how information reaches people.",
+      "audio_path": "audio/ru-rev26-l-osetinskaya.mp3",
+      "questions": [
+        {
+          "id": "ru-rev26-l-osetinskaya-q1",
+          "stem": "How broadly does the speaker frame the problem of manipulation?",
+          "options": [
+            {
+              "id": "A",
+              "text": "It concerns companies only, while political communication is exempt."
+            },
+            {
+              "id": "B",
+              "text": "It affects only people who have no interest in current affairs."
+            },
+            {
+              "id": "C",
+              "text": "It involves commercial, political and social actors and is not confined to Russia."
+            },
+            {
+              "id": "D",
+              "text": "It is limited to Russian politicians using one particular technology."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-l-osetinskaya-q2",
+          "stem": "How does the speaker qualify her praise of “pure information”?",
+          "options": [
+            {
+              "id": "A",
+              "text": "She values it highly but acknowledges that communicating information inevitably changes it."
+            },
+            {
+              "id": "B",
+              "text": "She concludes that information has no value because perfect transmission is impossible."
+            },
+            {
+              "id": "C",
+              "text": "She claims that professional communicators can remove every trace of distortion."
+            },
+            {
+              "id": "D",
+              "text": "She argues that only commercial information can remain completely neutral."
+            }
+          ]
+        },
+        {
+          "id": "ru-rev26-l-osetinskaya-q3",
+          "stem": "What is the point of her contrast between thinking something and expressing it?",
+          "options": [
+            {
+              "id": "A",
+              "text": "It proves that every speaker consciously intends to manipulate listeners."
+            },
+            {
+              "id": "B",
+              "text": "It shows that spoken statements are always more accurate than private thoughts."
+            },
+            {
+              "id": "C",
+              "text": "It establishes that people should never share information with others."
+            },
+            {
+              "id": "D",
+              "text": "It illustrates that distortion can arise in communication even without a deliberate attempt to deceive."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

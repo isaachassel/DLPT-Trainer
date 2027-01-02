@@ -1,0 +1,21 @@
+{% if inbox_enabled %}
+<form method="post" action="{% url 'inbox_refresh' %}" id="inbox-refresh">
+{% csrf_token %}
+<button class="link" type="submit">Check inbox</button>
+<span role="status" class="muted"></span>
+<a hidden href="{% url 'my_listening' %}">View updates →</a>
+</form>
+{% if menu or daily %}
+<details>
+<summary>Request fresh material from ChatGPT</summary>
+<p>Copy this request into the ChatGPT conversation that can write to your private Inbox. No login details or answers are included.</p>
+<div class="prompt" id="article-prompt">Refresh my Russian listening practice in isaachassel/DLPT-Trainer-Inbox on main. Use one new UTF-8 JSON file per distinct source, under 32 KB. Skip existing families and URLs. Preserve all existing files. Never include credentials, private material, code, or self-approvals.
+{% if daily %}{% if benchmark.request_count %}I need {{ benchmark.request_count }} more fresh independent recordings for practice and weekly review. Find up to {{ benchmark.request_count }} distinct rights-cleared authentic spoken Russian news sources. {% if benchmark.missing %}Weekly review needs {% for level,n in benchmark.missing.items %}{{ n }} at level {{ level }}{% if not forloop.last %} and {% endif %}{% endfor %}. {% endif %}For weekly candidates, prioritize lesser-known regional reports. Avoid famous incidents, predictable outcomes and stories answerable from general knowledge. Target 40 seconds at 1+ (35–45) and 55 seconds at 2 (45–60). For additional practice aim for three level 2 and two 1+ per five. {% else %}Check the existing independent news leads for duplicates and report new sourcing opportunities without adding files. {% endif %} Exclude synthetic, adapted, retired, SLS and evaluation sources. Save only leads in assessment/&lt;family&gt;.json with schema "assessment-lead-1", date, level, family and source as in news/2026-12-27.json. Do not include questions, script, audio or approvals. Do not show me the content.
+{% else %}Add up to {{ targets.radio }} Russian Radio Show exercises in radio/ and {{ targets.daily }} Daily Learner News exercises in daily/. For these use schema "listening-link-1" with the same date, level, family, source and questions fields as news/2026-12-27.json. Omit script. Use an episode or article URL on the publisher's site. Include integer start_seconds and end_seconds for radio (maximum 300 seconds per excerpt). Verify the excerpt before writing. Do not copy the recording.
+Also add up to {{ targets.news }} new adapted Russian news exercises in news/ using the existing news-1 format and original summaries. Use exact Russian evidence, two English questions with four unique English choices and zero-based answer indices. Prefer levels 1+ and 2.
+{% endif %}Use YYYY-MM-DD dates and distinct lowercase ASCII hyphenated family names as filenames. If access or source verification fails, report it. Confirm only files actually committed, without spoilers.</div>
+<button type="button" id="copy-prompt">Copy refresh request</button>
+<span id="copy-status" role="status"></span>
+</details>
+{% endif %}
+{% endif %}

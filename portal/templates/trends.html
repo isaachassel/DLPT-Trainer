@@ -1,0 +1,94 @@
+{% load l10n %}
+<section class="card trends" id="trends" aria-labelledby="trend-title">
+  <h2 id="trend-title">Accuracy over time</h2>
+  <form method="get" action="#trends" id="trend-filters">
+    <label>Practice
+      <select name="track">{% for key,label in trend.tracks.items %}
+        <option value="{{ key }}" {% if key == trend.track %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}</select>
+    </label>
+    <label>Level
+      <select name="level"><option value="">All levels</option>
+        {% for level in trend.levels %}<option {% if level == trend.level %}selected{% endif %}>{{ level }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Skill
+      <select name="focus"><option value="">All skills</option>
+        {% for name in trend.focuses %}<option {% if name == trend.focus %}selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select>
+    </label>
+    <button>Update chart</button>
+  </form>
+  {% with chart=trend.chart %}
+  {% if chart %}
+    <div class="trend-stats">
+      <div><span>Recent accuracy</span><strong>{{ chart.recent.percent }}%</strong>
+        {{ chart.recent.sources }} passage{{ chart.recent.sources|pluralize }} · {{ chart.recent.sessions }} session{{ chart.recent.sessions|pluralize }}</div>
+      {% if chart.previous %}
+      <div><span>Previous accuracy</span><strong>{{ chart.previous.percent }}%</strong>
+        {{ chart.previous.sources }} passage{{ chart.previous.sources|pluralize }} · {{ chart.previous.sessions }} session{{ chart.previous.sessions|pluralize }}</div>
+      <div><span>Change</span>{% include 'change.html' with change=chart.change %}</div>
+      {% endif %}
+    </div>
+    {% if chart.change == None %}<p class="muted">To compare results, complete at least two sessions with {{ trend.minimum }} or more passages in each half of the comparison.</p>{% endif %}
+    <div class="trend-plot" role="group" aria-label="Session accuracy for {{ trend.focus|default:'all skills' }}, oldest to newest">
+      <div class="axis" aria-hidden="true"><span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span></div>
+      {% localize off %}
+      {% if chart.points|length > 1 %}
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="wash" x1="0" x2="0" y1="0" y2="1" gradientUnits="objectBoundingBox">
+          <stop stop-color="currentColor" stop-opacity=".15"/><stop offset="1" stop-color="currentColor" stop-opacity=".01"/>
+        </linearGradient></defs>
+        <polygon points="0,100 {{ chart.path }} 100,100" fill="url(#wash)"/>
+        <polyline points="{{ chart.path }}" vector-effect="non-scaling-stroke"/>
+      </svg>
+      {% endif %}
+      {% for p in chart.points %}
+      <button type="button" class="trend-dot" style="left:{{ p.x }}%;top:{{ p.y }}%"
+        aria-pressed="{% if forloop.last %}true{% else %}false{% endif %}"
+        aria-label="Session {{ forloop.counter }}, {{ p.date|date:'M j Y H:i' }} UTC, {{ p.percent }}%, {{ p.sources }} passage{{ p.sources|pluralize }}"
+        data-report="/practice/{{ p.id }}/" data-summary="{{ p.date|date:'M j, Y · H:i' }} UTC · {{ p.sources }} passage{{ p.sources|pluralize }}" data-percent="{{ p.percent }}%"></button>
+      {% endfor %}
+      {% endlocalize %}
+    </div>
+    <div class="trend-axis">{% for p in chart.points %}
+      {% if forloop.first or forloop.last %}<span>{{ p.date|date:"M j" }}</span>{% endif %}
+    {% endfor %}</div>
+    {% with last=chart.points|last %}
+    <div class="row trend-readout" aria-live="polite">
+      <span><strong id="trend-score">{{ last.percent }}%</strong> <span id="trend-summary">{{ last.date|date:"M j, Y · H:i" }} UTC · {{ last.sources }} passage{{ last.sources|pluralize }}</span></span>
+      <a id="trend-report" href="/practice/{{ last.id }}/">Session report →</a>
+    </div>
+    {% endwith %}
+    <details><summary>Session scores and calculation</summary>
+      <p>Each dot is one session, in order of practice. Tap it for details. We show up to {{ trend.limit }} sessions that tested your selection. Sessions are equally spaced, even on the same day.</p>
+      <p>Each passage counts equally. We average the percentage correct on its matching questions, using only the first independent attempt. Marked guesses, invalid questions, assisted practice, ALES and drills are excluded.</p>
+      <p>We compare equal numbers of recent and previous sessions. With an odd number, the earliest dot stays on the chart but is left out of the comparison. Changes are in percentage points. Difficulty can vary, so compare the same level when possible.</p>
+      {% for p in chart.points reversed %}<a class="line" href="/practice/{{ p.id }}/"><span>{{ p.date|date:"M j, Y · H:i" }} UTC</span><b>{{ p.percent }}% · {{ p.sources }} passage{{ p.sources|pluralize }}</b></a>{% endfor %}
+    </details>
+  {% else %}
+    {% if trend.focus %}<p>No independent scores yet for {{ trend.focus }} at level {{ trend.level }}. <a href="?track={{ trend.track }}&amp;focus={{ trend.focus|urlencode }}#trends">Show all levels</a></p>
+    {% else %}<p>No independent scores yet for this selection. Finish a session with new passages to see your first result.</p>{% endif %}
+    {% if 'assessment' in trend.track %}<a href="/start/assessment/">Choose an assessment →</a>{% else %}<a href="/start/simulation/">Set up a simulation →</a>{% endif %}
+  {% endif %}
+  {% endwith %}
+</section>
+{% if trend.skills %}
+<section class="card skill-trends">
+  <h2>Skill breakdown</h2>
+  <p>Choose a skill to chart it above. Each row uses the latest sessions that tested that skill at the selected level.</p>
+  <div class="skill-row skill-labels" aria-hidden="true"><span>Skill</span><span>Sessions</span><span>Previous</span><span>Recent</span><span>Change</span></div>
+  {% for s in trend.skills %}
+  <a class="skill-row" href="?track={{ trend.track }}&amp;level={{ trend.level|urlencode }}&amp;focus={{ s.name|urlencode }}#trends" {% if s.name == trend.focus %}aria-current="true"{% endif %}>
+    <span>{{ s.name }}<small>{{ s.total }} passage{{ s.total|pluralize }} · {{ s.points|length }} session{{ s.points|length|pluralize }}</small></span>
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      {% if s.points|length > 1 %}<polyline points="{{ s.path }}" vector-effect="non-scaling-stroke"/>
+      {% else %}<path d="M40 {{ s.points.0.y|unlocalize }} h20" vector-effect="non-scaling-stroke"/>{% endif %}
+    </svg>
+    <span class="older"><span>Previous </span>{% if s.previous %}{{ s.previous.percent }}%{% else %}—{% endif %}</span>
+    <b><span>Recent </span>{{ s.recent.percent }}%</b>
+    {% include 'change.html' with change=s.change %}
+  </a>
+  {% endfor %}
+</section>
+{% endif %}

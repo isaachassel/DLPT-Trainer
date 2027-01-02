@@ -1,0 +1,1286 @@
+{
+  "batchcomplete": "",
+  "query": {
+    "pages": {
+      "39545289": {
+        "pageid": 39545289,
+        "ns": 6,
+        "title": "File:Aleksandr Baunov voice.oga",
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "size": 1082279,
+            "width": 0,
+            "height": 0,
+            "duration": 63.84326530612245,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/4/47/Aleksandr_Baunov_voice.oga?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Aleksandr_Baunov_voice.oga",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/39545289",
+            "metadata": [
+              {
+                "name": "version",
+                "value": 2
+              },
+              {
+                "name": "streams",
+                "value": [
+                  {
+                    "name": 4243002052,
+                    "value": [
+                      {
+                        "name": "serial",
+                        "value": 4243002052
+                      },
+                      {
+                        "name": "group",
+                        "value": 0
+                      },
+                      {
+                        "name": "type",
+                        "value": "Vorbis"
+                      },
+                      {
+                        "name": "vendor",
+                        "value": "Lavf56.15.102"
+                      },
+                      {
+                        "name": "length",
+                        "value": 63.84326530612245
+                      },
+                      {
+                        "name": "size",
+                        "value": 1082279
+                      },
+                      {
+                        "name": "header",
+                        "value": [
+                          {
+                            "name": "vorbis_version",
+                            "value": 0
+                          },
+                          {
+                            "name": "audio_channels",
+                            "value": 2
+                          },
+                          {
+                            "name": "audio_sample_rate",
+                            "value": 44100
+                          },
+                          {
+                            "name": "bitrate_maximum",
+                            "value": 4294967295
+                          },
+                          {
+                            "name": "bitrate_nominal",
+                            "value": 160000
+                          },
+                          {
+                            "name": "bitrate_minimum",
+                            "value": 4294967295
+                          },
+                          {
+                            "name": "blocksize_0",
+                            "value": 8
+                          },
+                          {
+                            "name": "blocksize_1",
+                            "value": 11
+                          },
+                          {
+                            "name": "framing_flag",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      {
+                        "name": "comments",
+                        "value": [
+                          {
+                            "name": "encoder",
+                            "value": "Lavc56.13.100 libvorbis"
+                          },
+                          {
+                            "name": "composer",
+                            "value": "sndkorr"
+                          },
+                          {
+                            "name": "title",
+                            "value": "Alexander Baunov - 21.03.15"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "length",
+                "value": 63.84326530612245
+              },
+              {
+                "name": "offset",
+                "value": null
+              }
+            ],
+            "extmetadata": {
+              "DateTime": {
+                "value": "2015-04-13 00:20:37",
+                "source": "mediawiki-metadata",
+                "hidden": ""
+              },
+              "ObjectName": {
+                "value": "Aleksandr Baunov voice",
+                "source": "mediawiki-metadata"
+              },
+              "CommonsMetadataExtension": {
+                "value": 1.2,
+                "source": "extension",
+                "hidden": ""
+              },
+              "Categories": {
+                "value": "Alexander Baunov|Echo of Moscow voice samples|Audio files with closed captioning in Hindi|Audio files with closed captioning in English|Audio files with closed captioning in Japanese|Audio files with closed captioning in Russian",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Assessments": {
+                "value": "",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "ImageDescription": {
+                "value": "The speaking voice of <a href=\"https://en.wikipedia.org/wiki/Aleksandr_Baunov\" class=\"extiw\" title=\"en:Aleksandr Baunov\">Aleksandr Baunov</a>, from the Echo of Moscow program.",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "2015-03-21",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a rel=\"nofollow\" class=\"external free\" href=\"http://echo.msk.ru/guests/voices/1041.html\">http://echo.msk.ru/guests/voices/1041.html</a>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"https://en.wikipedia.org/wiki/Echo_of_Moscow\" class=\"extiw\" title=\"en:Echo of Moscow\">Echo of Moscow</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY 3.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Creative Commons Attribution 3.0",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "true",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Attribution": {
+                "value": "«Echo of Moscow» radio station archive",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by/3.0",
+                "source": "commons-desc-page"
+              },
+              "Copyrighted": {
+                "value": "True",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "cc-by-3.0",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            }
+          }
+        ],
+        "revisions": [
+          {
+            "revid": 788393473,
+            "parentid": 610535564,
+            "slots": {
+              "main": {
+                "contentmodel": "wikitext",
+                "contentformat": "text/x-wiki",
+                "*": "=={{int:filedesc}}==\n{{Information\n|description    =\n{{en|1=The speaking voice of [[:en:Aleksandr Baunov|Aleksandr Baunov]], from the Echo of Moscow program.}}\n{{ru|1=[[:ru:Александр Баунов|Александр Баунов]], журналист, публицист, главный редактор сайта Cernegie.ru. Запись голоса, сделанная во время программы на радиостанции «Эхо Москвы».\nТекст записи: <blockquote>Летом на кафедру позвонили из Думы и сказали: у нас едет делегация, и наши межпартийные, межфракционные – из нашей Думы, с Охотного ряда – мы хотим, чтобы с нами поехал какой-то человек, который знает язык и страну. Ну, страну я знал, язык не блестяще, но так авантюрно решился с ними поехать. Ну, что, там, аспирант, первый год – во-первых, в Грецию нахаляву, во-вторых, денег заплатят. Ну, как-нибудь, в общем, справлюсь. Очень боялся, особенно в самолете. Лечу и думаю: во что ж я ввязался? Там же надо будет что-то переводить, какие-то переговоры, я же язык знаю через пень-колоду еще – новогреческий, живой новогреческий. Ну, там начал с ходу справляться как-то. И был с делегацией Лукин, который это самое заметил и отправил дальше. Говорит: какой сообразительный юноша, язык знает, страну знает, любит, вот такого бы надо сюда в посольство.</blockquote>\n}}\n|date           =2015-03-21\n|source         =http://echo.msk.ru/guests/voices/1041.html\n|author         =[[:en:Echo of Moscow|Echo of Moscow]]\n|permission     =\n|other_versions =\n}}\n{{Closed captions}}\n\n== {{int:license-header}} ==\n{{Echo of Moscow voice project|url=http://echo.msk.ru/guests/14518/}}\n\n[[Category:Alexander Baunov]]"
+              }
+            }
+          }
+        ]
+      },
+      "31286238": {
+        "pageid": 31286238,
+        "ns": 6,
+        "title": "File:Aleksandr Pochinok voice.oga",
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "size": 548639,
+            "width": 0,
+            "height": 0,
+            "duration": 61.04816326530612,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/9/91/Aleksandr_Pochinok_voice.oga?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Aleksandr_Pochinok_voice.oga",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/31286238",
+            "metadata": [
+              {
+                "name": "version",
+                "value": 2
+              },
+              {
+                "name": "streams",
+                "value": [
+                  {
+                    "name": 14947,
+                    "value": [
+                      {
+                        "name": "serial",
+                        "value": 14947
+                      },
+                      {
+                        "name": "group",
+                        "value": 0
+                      },
+                      {
+                        "name": "type",
+                        "value": "Vorbis"
+                      },
+                      {
+                        "name": "vendor",
+                        "value": "Xiph.Org libVorbis I 20070622"
+                      },
+                      {
+                        "name": "length",
+                        "value": 61.04816326530612
+                      },
+                      {
+                        "name": "size",
+                        "value": 548639
+                      },
+                      {
+                        "name": "header",
+                        "value": [
+                          {
+                            "name": "vorbis_version",
+                            "value": 0
+                          },
+                          {
+                            "name": "audio_channels",
+                            "value": 2
+                          },
+                          {
+                            "name": "audio_sample_rate",
+                            "value": 44100
+                          },
+                          {
+                            "name": "bitrate_maximum",
+                            "value": 0
+                          },
+                          {
+                            "name": "bitrate_nominal",
+                            "value": 160000
+                          },
+                          {
+                            "name": "bitrate_minimum",
+                            "value": 0
+                          },
+                          {
+                            "name": "blocksize_0",
+                            "value": 8
+                          },
+                          {
+                            "name": "blocksize_1",
+                            "value": 11
+                          },
+                          {
+                            "name": "framing_flag",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      {
+                        "name": "comments",
+                        "value": [
+                          {
+                            "name": "TITLE",
+                            "value": "Разбор Полёта 17.12.12 "
+                          },
+                          {
+                            "name": "DATE",
+                            "value": "2012"
+                          },
+                          {
+                            "name": "ARTIST",
+                            "value": "Александр Починок"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "length",
+                "value": 61.04816326530612
+              },
+              {
+                "name": "offset",
+                "value": null
+              }
+            ],
+            "extmetadata": {
+              "DateTime": {
+                "value": "2014-02-22 13:15:18",
+                "source": "mediawiki-metadata",
+                "hidden": ""
+              },
+              "ObjectName": {
+                "value": "Aleksandr Pochinok voice",
+                "source": "mediawiki-metadata"
+              },
+              "CommonsMetadataExtension": {
+                "value": 1.2,
+                "source": "extension",
+                "hidden": ""
+              },
+              "Categories": {
+                "value": "Aleksander Pochinok|Echo of Moscow voice samples|Audio files with closed captioning in Russian",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Assessments": {
+                "value": "",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "ImageDescription": {
+                "value": "The speaking voice of <a href=\"https://en.wikipedia.org/wiki/Aleksandr_Pochinok\" class=\"extiw\" title=\"en:Aleksandr Pochinok\">Aleksandr Pochinok</a>, from the Echo of Moscow program.",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "2012-12-17",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a rel=\"nofollow\" class=\"external free\" href=\"http://echo.msk.ru/guests/voices/1055.html\">http://echo.msk.ru/guests/voices/1055.html</a>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"https://en.wikipedia.org/wiki/Echo_of_Moscow\" class=\"extiw\" title=\"en:Echo of Moscow\">Echo of Moscow</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY 3.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Creative Commons Attribution 3.0",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "true",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Attribution": {
+                "value": "«Echo of Moscow» radio station archive",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by/3.0",
+                "source": "commons-desc-page"
+              },
+              "Copyrighted": {
+                "value": "True",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "cc-by-3.0",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            }
+          }
+        ],
+        "revisions": [
+          {
+            "revid": 788397533,
+            "parentid": 629077685,
+            "slots": {
+              "main": {
+                "contentmodel": "wikitext",
+                "contentformat": "text/x-wiki",
+                "*": "=={{int:filedesc}}==\n{{Information\n|description    =\n{{en|1=The speaking voice of [[:en:Aleksandr Pochinok|Aleksandr Pochinok]], from the Echo of Moscow program.}}\n{{ru|1=[[:ru:Александр Починок|Александр Починок]], завкафедрой налогов и налогообложения Российского экономического университета им. Г. В. Плеханова. Запись голоса, сделанная во время программы на радиостанции «Эхо Москвы».\nТекст записи: <blockquote>Я иду по улице в Челябинске. Я еще ничего не планировал, депутатом не был и навстречу мне мой знакомый, тоже лектор общества «Знание». И говорит «Ты знаешь, я решил пойти на выборы, баллотироваться в районный совет народных депутатов». Я иду дальше по улице, смотрю, думаю: «Так. Нет. Ну, надо же пойти на выборы». И пошел подавать документы в Областной совет. Действительно, подал. А потом стал думать. Что ж получается? Сейчас будет сформирован Съезд народных депутатов в Верховный совет России и там будет решаться вопрос о Ельцине. Так? И ему нужны будут голоса. И я пошел на собрание по выдвижению кандидатов и я сказал, что пойду поддерживать Ельцина.</blockquote>\n}}\n|date           =2012-12-17\n|source         =http://echo.msk.ru/guests/voices/1055.html\n|author         =[[:en:Echo of Moscow|Echo of Moscow]]\n|permission     =\n|other_versions =\n}}\n{{Closed captions}}\n\n== {{int:license-header}} ==\n{{Echo of Moscow voice project|url=http://echo.msk.ru/guests/6208/}}\n\n[[Category:Aleksander Pochinok]]"
+              }
+            }
+          }
+        ]
+      },
+      "36102891": {
+        "pageid": 36102891,
+        "ns": 6,
+        "title": "File:Aleksandr Tsipko voice.oga",
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "size": 935906,
+            "width": 0,
+            "height": 0,
+            "duration": 64.14473922902495,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Aleksandr_Tsipko_voice.oga?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Aleksandr_Tsipko_voice.oga",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/36102891",
+            "metadata": [
+              {
+                "name": "version",
+                "value": 2
+              },
+              {
+                "name": "streams",
+                "value": [
+                  {
+                    "name": 809709964,
+                    "value": [
+                      {
+                        "name": "serial",
+                        "value": 809709964
+                      },
+                      {
+                        "name": "group",
+                        "value": 0
+                      },
+                      {
+                        "name": "type",
+                        "value": "Vorbis"
+                      },
+                      {
+                        "name": "vendor",
+                        "value": "Xiph.Org libVorbis I 20101101 (Schaufenugget)"
+                      },
+                      {
+                        "name": "length",
+                        "value": 64.14473922902495
+                      },
+                      {
+                        "name": "size",
+                        "value": 935906
+                      },
+                      {
+                        "name": "header",
+                        "value": [
+                          {
+                            "name": "vorbis_version",
+                            "value": 0
+                          },
+                          {
+                            "name": "audio_channels",
+                            "value": 2
+                          },
+                          {
+                            "name": "audio_sample_rate",
+                            "value": 44100
+                          },
+                          {
+                            "name": "bitrate_maximum",
+                            "value": 0
+                          },
+                          {
+                            "name": "bitrate_nominal",
+                            "value": 128000
+                          },
+                          {
+                            "name": "bitrate_minimum",
+                            "value": 0
+                          },
+                          {
+                            "name": "blocksize_0",
+                            "value": 8
+                          },
+                          {
+                            "name": "blocksize_1",
+                            "value": 11
+                          },
+                          {
+                            "name": "framing_flag",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      {
+                        "name": "comments",
+                        "value": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "length",
+                "value": 64.14473922902495
+              },
+              {
+                "name": "offset",
+                "value": null
+              }
+            ],
+            "extmetadata": {
+              "DateTime": {
+                "value": "2014-10-13 10:07:18",
+                "source": "mediawiki-metadata",
+                "hidden": ""
+              },
+              "ObjectName": {
+                "value": "Aleksandr Tsipko voice",
+                "source": "mediawiki-metadata"
+              },
+              "CommonsMetadataExtension": {
+                "value": 1.2,
+                "source": "extension",
+                "hidden": ""
+              },
+              "Categories": {
+                "value": "Aleksandr Tsipko|Echo of Moscow voice samples|Audio files with closed captioning in Russian",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Assessments": {
+                "value": "",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "ImageDescription": {
+                "value": "The speaking voice of <a href=\"https://en.wikipedia.org/wiki/Aleksandr_Tsipko\" class=\"extiw\" title=\"en:Aleksandr Tsipko\">Aleksandr Tsipko</a>, from the Echo of Moscow program.",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "2009-05-19",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a rel=\"nofollow\" class=\"external free\" href=\"http://echo.msk.ru/guests/voices/1062.html\">http://echo.msk.ru/guests/voices/1062.html</a>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"https://en.wikipedia.org/wiki/Echo_of_Moscow\" class=\"extiw\" title=\"en:Echo of Moscow\">Echo of Moscow</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY 3.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Creative Commons Attribution 3.0",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "true",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Attribution": {
+                "value": "«Echo of Moscow» radio station archive",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by/3.0",
+                "source": "commons-desc-page"
+              },
+              "Copyrighted": {
+                "value": "True",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "cc-by-3.0",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            }
+          }
+        ],
+        "revisions": [
+          {
+            "revid": 788399495,
+            "parentid": 720702463,
+            "slots": {
+              "main": {
+                "contentmodel": "wikitext",
+                "contentformat": "text/x-wiki",
+                "*": "=={{int:filedesc}}==\n{{Information\n|description    =\n{{en|1=The speaking voice of [[:en:Aleksandr Tsipko|Aleksandr Tsipko]], from the Echo of Moscow program.}}\n{{ru|1=[[:ru:Александр Ципко|Александр Ципко]], политолог. Запись голоса, сделанная во время программы на радиостанции «Эхо Москвы».\nТекст записи: <blockquote>Мне когда-то на улице, на Ильинке лет 5 назад встретился такой мужчина - ну, где-то моего возраста - ко мне подошел, говорит: Ципко? Да. А потом говорит: я полковник Никифоров. Я хочу Вам представиться. Я 15 лет в КГБ вел Ваше дело. Кстати, вот интересно. Он сказал: было 17 серьезных доносов. Но 2-3 я знал. И он говорил: вот вам повезло в жизни. Вы были, с нашей точки зрения, антисоветчик, веховец. Это вот эти доносы я имею в виду. А что такое веховец? Это белые. Это такой либеральный русский патриотизм. Но Вас всегда кто-то защищал. И мы, говорит, когда уже в начале, в середине 80-х встал вопрос, брать Вас под оператив, оперативную разработку - такое он мне сказал - в это время появился Горбачев и Вас взял в ЦК КПСС.</blockquote>\n}}\n|date           =2009-05-19\n|source         =http://echo.msk.ru/guests/voices/1062.html\n|author         =[[:en:Echo of Moscow|Echo of Moscow]]\n|permission     =\n|other_versions =\n}}\n{{Closed captions}}\n\n== {{int:license-header}} ==\n{{Echo of Moscow voice project|url=http://echo.msk.ru/guests/5492/}}\n\n[[Category:Aleksandr Tsipko]]"
+              }
+            }
+          }
+        ]
+      },
+      "39545305": {
+        "pageid": 39545305,
+        "ns": 6,
+        "title": "File:Andrej Kolesnikov voice.oga",
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "size": 1256819,
+            "width": 0,
+            "height": 0,
+            "duration": 68.57142857142857,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/d/d8/Andrej_Kolesnikov_voice.oga?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Andrej_Kolesnikov_voice.oga",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/39545305",
+            "metadata": [
+              {
+                "name": "version",
+                "value": 2
+              },
+              {
+                "name": "streams",
+                "value": [
+                  {
+                    "name": 2145989854,
+                    "value": [
+                      {
+                        "name": "serial",
+                        "value": 2145989854
+                      },
+                      {
+                        "name": "group",
+                        "value": 0
+                      },
+                      {
+                        "name": "type",
+                        "value": "Vorbis"
+                      },
+                      {
+                        "name": "vendor",
+                        "value": "Lavf55.33.100"
+                      },
+                      {
+                        "name": "length",
+                        "value": 68.57142857142857
+                      },
+                      {
+                        "name": "size",
+                        "value": 1256819
+                      },
+                      {
+                        "name": "header",
+                        "value": [
+                          {
+                            "name": "vorbis_version",
+                            "value": 0
+                          },
+                          {
+                            "name": "audio_channels",
+                            "value": 2
+                          },
+                          {
+                            "name": "audio_sample_rate",
+                            "value": 44100
+                          },
+                          {
+                            "name": "bitrate_maximum",
+                            "value": 4294967295
+                          },
+                          {
+                            "name": "bitrate_nominal",
+                            "value": 160000
+                          },
+                          {
+                            "name": "bitrate_minimum",
+                            "value": 4294967295
+                          },
+                          {
+                            "name": "blocksize_0",
+                            "value": 8
+                          },
+                          {
+                            "name": "blocksize_1",
+                            "value": 11
+                          },
+                          {
+                            "name": "framing_flag",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      {
+                        "name": "comments",
+                        "value": [
+                          {
+                            "name": "composer",
+                            "value": "sndkorr"
+                          },
+                          {
+                            "name": "title",
+                            "value": "Àíäðåé Êîëåñíèêîâ - 30.04.08"
+                          },
+                          {
+                            "name": "encoder",
+                            "value": "Lavf55.33.100"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "length",
+                "value": 68.57142857142857
+              },
+              {
+                "name": "offset",
+                "value": null
+              }
+            ],
+            "extmetadata": {
+              "DateTime": {
+                "value": "2015-04-13 00:21:27",
+                "source": "mediawiki-metadata",
+                "hidden": ""
+              },
+              "ObjectName": {
+                "value": "Andrej Kolesnikov voice",
+                "source": "mediawiki-metadata"
+              },
+              "CommonsMetadataExtension": {
+                "value": 1.2,
+                "source": "extension",
+                "hidden": ""
+              },
+              "Categories": {
+                "value": "Andrej Kolesnikov|Echo of Moscow voice samples|Audio files with closed captioning in Russian",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Assessments": {
+                "value": "",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "ImageDescription": {
+                "value": "The speaking voice of <a href=\"https://ru.wikipedia.org/wiki/%D0%9A%D0%BE%D0%BB%D0%B5%D1%81%D0%BD%D0%B8%D0%BA%D0%BE%D0%B2,_%D0%90%D0%BD%D0%B4%D1%80%D0%B5%D0%B9_%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2%D0%B8%D1%87\" class=\"extiw\" title=\"ru:Колесников, Андрей Иванович\">Andrej Kolesnikov</a>, from the Echo of Moscow program.",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "2004-08-30",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a rel=\"nofollow\" class=\"external free\" href=\"http://echo.msk.ru/guests/voices/1050.html\">http://echo.msk.ru/guests/voices/1050.html</a>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"https://en.wikipedia.org/wiki/Echo_of_Moscow\" class=\"extiw\" title=\"en:Echo of Moscow\">Echo of Moscow</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY 3.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Creative Commons Attribution 3.0",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "true",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Attribution": {
+                "value": "«Echo of Moscow» radio station archive",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by/3.0",
+                "source": "commons-desc-page"
+              },
+              "Copyrighted": {
+                "value": "True",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "cc-by-3.0",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            }
+          }
+        ],
+        "revisions": [
+          {
+            "revid": 795279837,
+            "parentid": 631299310,
+            "slots": {
+              "main": {
+                "contentmodel": "wikitext",
+                "contentformat": "text/x-wiki",
+                "*": "=={{int:filedesc}}==\n{{Information\n|description    =\n{{en|1=The speaking voice of [[:ru:Колесников, Андрей Иванович|Andrej Kolesnikov]], from the Echo of Moscow program.}}\n{{ru|1=[[:ru:Колесников, Андрей Иванович|Андрей Колесников]], спецкорр издательского дома «Коммерсант». Запись голоса, сделанная во время программы на радиостанции «Эхо Москвы».\nТекст записи: <blockquote>Очень много передо мной, на моих глазах, журналистов, которые поработали журналистами, выработали свой внутренний ресурс или некий внешний, получили какую-то известность в том, что они делают, и очень быстро с этим покончили. Пишущий журналист, например, взял и ушел на телевидение. Начал новую биографию, в новой профессии, потому, что мне кажется, телевизионная журналистика – это просто другая профессия. А вот то, чем человек занимался, дело осталось не сделанным. По этой газетной журналистике можно идти всю жизнь и учиться, и учиться писать.</blockquote>\n}}\n|date           =2004-08-30\n|source         =http://echo.msk.ru/guests/voices/1050.html\n|author         =[[:en:Echo of Moscow|Echo of Moscow]]\n|permission     =\n|other_versions =\n}}\n{{Closed captions}}\n\n== {{int:license-header}} ==\n{{Echo of Moscow voice project|url=http://echo.msk.ru/guests/529857-echo/}}\n\n[[Category:Andrej Kolesnikov]]"
+              }
+            }
+          }
+        ]
+      },
+      "31432994": {
+        "pageid": 31432994,
+        "ns": 6,
+        "title": "File:Boris Nemtsov voice.oga",
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "size": 3448313,
+            "width": 0,
+            "height": 0,
+            "duration": 74.94530612244898,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/1/1b/Boris_Nemtsov_voice.oga?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Boris_Nemtsov_voice.oga",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/31432994",
+            "metadata": [
+              {
+                "name": "version",
+                "value": 2
+              },
+              {
+                "name": "streams",
+                "value": [
+                  {
+                    "name": 259808175,
+                    "value": [
+                      {
+                        "name": "serial",
+                        "value": 259808175
+                      },
+                      {
+                        "name": "group",
+                        "value": 0
+                      },
+                      {
+                        "name": "type",
+                        "value": "FLAC"
+                      },
+                      {
+                        "name": "vendor",
+                        "value": "Lavf58.29.100"
+                      },
+                      {
+                        "name": "length",
+                        "value": 74.94530612244898
+                      },
+                      {
+                        "name": "size",
+                        "value": 3448313
+                      },
+                      {
+                        "name": "header",
+                        "value": [
+                          {
+                            "name": "min_blocksize",
+                            "value": 4608
+                          },
+                          {
+                            "name": "max_blocksize",
+                            "value": 4608
+                          },
+                          {
+                            "name": "min_framesize",
+                            "value": 0
+                          },
+                          {
+                            "name": "max_framesize",
+                            "value": 19032
+                          },
+                          {
+                            "name": "sample_rate",
+                            "value": 44100
+                          },
+                          {
+                            "name": "channels",
+                            "value": 1
+                          },
+                          {
+                            "name": "bits_per_sample",
+                            "value": 15
+                          },
+                          {
+                            "name": "total_samples",
+                            "value": 0
+                          },
+                          {
+                            "name": "md5sum",
+                            "value": "00000000000000000000000000000000"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "comments",
+                        "value": [
+                          {
+                            "name": "title",
+                            "value": ".  04.03.13"
+                          },
+                          {
+                            "name": "encoder",
+                            "value": "Lavf55.12.100"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "length",
+                "value": 74.94530612244898
+              },
+              {
+                "name": "offset",
+                "value": 0
+              }
+            ],
+            "extmetadata": {
+              "DateTime": {
+                "value": "2022-02-10 00:13:04",
+                "source": "mediawiki-metadata",
+                "hidden": ""
+              },
+              "ObjectName": {
+                "value": "Boris Nemtsov voice",
+                "source": "mediawiki-metadata"
+              },
+              "CommonsMetadataExtension": {
+                "value": 1.2,
+                "source": "extension",
+                "hidden": ""
+              },
+              "Categories": {
+                "value": "Echo of Moscow voice samples|Boris Nemtsov in 2013|Audio files with closed captioning in Russian",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Assessments": {
+                "value": "",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "ImageDescription": {
+                "value": "The speaking voice of <a href=\"https://en.wikipedia.org/wiki/Boris_Nemtsov\" class=\"extiw\" title=\"en:Boris Nemtsov\">Boris Nemtsov</a>, from the Echo of Moscow program.",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "2013-03-04",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a rel=\"nofollow\" class=\"external free\" href=\"http://echo.msk.ru/guests/voices/1053.html\">http://echo.msk.ru/guests/voices/1053.html</a>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"https://en.wikipedia.org/wiki/Echo_of_Moscow\" class=\"extiw\" title=\"en:Echo of Moscow\">Echo of Moscow</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY 3.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Creative Commons Attribution 3.0",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "true",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Attribution": {
+                "value": "«Echo of Moscow» radio station archive",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by/3.0",
+                "source": "commons-desc-page"
+              },
+              "Copyrighted": {
+                "value": "True",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "cc-by-3.0",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            }
+          }
+        ],
+        "revisions": [
+          {
+            "revid": 829517542,
+            "parentid": 655707132,
+            "slots": {
+              "main": {
+                "contentmodel": "wikitext",
+                "contentformat": "text/x-wiki",
+                "*": "=={{int:filedesc}}==\n{{Information\n|description    =\n{{en|1=The speaking voice of [[:en:Boris Nemtsov|Boris Nemtsov]], from the Echo of Moscow program.}}\n{{ru|1=[[:ru:Борис Немцов|Борис Немцов]], сопредседатель партии \"РПР-ПАРНАС\", депутат Ярославской областной Думы. Запись голоса, сделанная во время программы на радиостанции «Эхо Москвы».\nТекст записи: <blockquote>Мама у меня заслуженный врач, врач-педиатр детский.  Врач лаборант, она выдающийся человек, я ею очень горжусь. И она, будучи врачом, огромное количество детей поступало с лейкозами, с такими новообразованиями, грудные дети. И мать безумно боялась, что эта атомная станция, которая есть не что иное, как экспериментальная ядерная котельная, вы должны понимать, это не электростанция, а это в черте города хотели построить атомную котельную, с лозунгом «Мирный атом – в каждый дом», и можете себе представить, под гигантским давлением горячая вода,  там давление 15 атмосфер, 20, вода должна была поступать в эту гнилую коммунальную систему. И так трубы рвутся, все не работает. И все должно отапливаться. Народ естественно стал страдать радиофобией, и вдруг мне мама говорит: слушай, ты физик, это неправильно, это непатриотично и то, что пишешь диссертацию, никому не надо,  а ты давай людям объясни с научной точки зрения, какие есть риски, угрозы и что нам делать и так далее. И тогда я впервые в жизни написал письмо в газету.</blockquote>\n}}\n|date           =2013-03-04\n|source         =http://echo.msk.ru/guests/voices/1053.html\n|author         =[[:en:Echo of Moscow|Echo of Moscow]]\n|permission     =\n|other_versions =\n}}\n{{Closed captions}}\n\n== {{int:license-header}} ==\n{{Echo of Moscow voice project|url=http://echo.msk.ru/guests/127/}}\n\n[[Category:Boris Nemtsov in 2013]]"
+              }
+            }
+          }
+        ]
+      },
+      "37095203": {
+        "pageid": 37095203,
+        "ns": 6,
+        "title": "File:Elizaveta Osetinskaya voice.oga",
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "size": 867558,
+            "width": 0,
+            "height": 0,
+            "duration": 49.86775510204082,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/3/3a/Elizaveta_Osetinskaya_voice.oga?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Elizaveta_Osetinskaya_voice.oga",
+            "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/37095203",
+            "metadata": [
+              {
+                "name": "version",
+                "value": 2
+              },
+              {
+                "name": "streams",
+                "value": [
+                  {
+                    "name": 646161864,
+                    "value": [
+                      {
+                        "name": "serial",
+                        "value": 646161864
+                      },
+                      {
+                        "name": "group",
+                        "value": 0
+                      },
+                      {
+                        "name": "type",
+                        "value": "Vorbis"
+                      },
+                      {
+                        "name": "vendor",
+                        "value": "Lavf55.33.100"
+                      },
+                      {
+                        "name": "length",
+                        "value": 49.86775510204082
+                      },
+                      {
+                        "name": "size",
+                        "value": 867558
+                      },
+                      {
+                        "name": "header",
+                        "value": [
+                          {
+                            "name": "vorbis_version",
+                            "value": 0
+                          },
+                          {
+                            "name": "audio_channels",
+                            "value": 2
+                          },
+                          {
+                            "name": "audio_sample_rate",
+                            "value": 44100
+                          },
+                          {
+                            "name": "bitrate_maximum",
+                            "value": 4294967295
+                          },
+                          {
+                            "name": "bitrate_nominal",
+                            "value": 160000
+                          },
+                          {
+                            "name": "bitrate_minimum",
+                            "value": 4294967295
+                          },
+                          {
+                            "name": "blocksize_0",
+                            "value": 8
+                          },
+                          {
+                            "name": "blocksize_1",
+                            "value": 11
+                          },
+                          {
+                            "name": "framing_flag",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      {
+                        "name": "comments",
+                        "value": [
+                          {
+                            "name": "composer",
+                            "value": "sndprod"
+                          },
+                          {
+                            "name": "title",
+                            "value": "Elisaveta Osetinskaya - 28.12.13"
+                          },
+                          {
+                            "name": "encoder",
+                            "value": "Lavf55.33.100"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "length",
+                "value": 49.86775510204082
+              },
+              {
+                "name": "offset",
+                "value": null
+              }
+            ],
+            "extmetadata": {
+              "DateTime": {
+                "value": "2014-12-02 12:06:41",
+                "source": "mediawiki-metadata",
+                "hidden": ""
+              },
+              "ObjectName": {
+                "value": "Elizaveta Osetinskaya voice",
+                "source": "mediawiki-metadata"
+              },
+              "CommonsMetadataExtension": {
+                "value": 1.2,
+                "source": "extension",
+                "hidden": ""
+              },
+              "Categories": {
+                "value": "Echo of Moscow voice samples|Audio files with closed captioning in Russian",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Assessments": {
+                "value": "",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "ImageDescription": {
+                "value": "The speaking voice of <a href=\"https://en.wikipedia.org/wiki/Yelizaveta_Osetinskaya\" class=\"extiw\" title=\"en:Yelizaveta Osetinskaya\">Yelizaveta Osetinskaya</a>, from the Echo of Moscow program.",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "2013-12-28",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<a rel=\"nofollow\" class=\"external free\" href=\"http://echo.msk.ru/guests/voices/1054.html\">http://echo.msk.ru/guests/voices/1054.html</a>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"https://en.wikipedia.org/wiki/Echo_of_Moscow\" class=\"extiw\" title=\"en:Echo of Moscow\">Echo of Moscow</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY 3.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Creative Commons Attribution 3.0",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "true",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Attribution": {
+                "value": "«Echo of Moscow» radio station archive",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by/3.0",
+                "source": "commons-desc-page"
+              },
+              "Copyrighted": {
+                "value": "True",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "cc-by-3.0",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            }
+          }
+        ],
+        "revisions": [
+          {
+            "revid": 1227976514,
+            "parentid": 636166118,
+            "slots": {
+              "main": {
+                "contentmodel": "wikitext",
+                "contentformat": "text/x-wiki",
+                "*": "=={{int:filedesc}}==\n{{Information\n|description    =\n{{en|1=The speaking voice of [[:en:Yelizaveta Osetinskaya|Yelizaveta Osetinskaya]], from the Echo of Moscow program.}}\n{{ru|1=[[:ru:Осетинская, Елизавета Николаевна|Елизавета Осетинская]], главный редактор журнала Forbes Россия. Запись голоса, сделанная во время программы на радиостанции «Эхо Москвы».\nТекст записи: <blockquote>Суждений, в общем, у нас на основе информации, нас шесть миллиардов, но кому-то интересно одно, кому-то интересно другое. Особенно в наш век пропаганды в широком смысле, не только в России, в наш век манипулирования людьми через массу технологий. Просто человеческий мозг — это очень удобный объект для манипулирования: и со стороны компаний, и со стороны политиков, и со стороны каких-то общественных сил. Мне кажется, ценность такой чистой информации, она возрастает в разы. Другое дело — конечно, я реалист, я понимаю, что невозможно передать информацию, не прикоснувшись к ней. Искажение происходит — вы подумали, но вы высказали — это уже разное. Вы уже сделали ошибку.</blockquote>\n}}\n|date           =2013-12-28\n|source         =http://echo.msk.ru/guests/voices/1054.html\n|author         =[[:en:Echo of Moscow|Echo of Moscow]]\n|permission     =\n|other_versions =\n}}\n{{Closed captions}}\n\n== {{int:license-header}} ==\n{{Echo of Moscow voice project|url=http://echo.msk.ru/guests/10195/}}"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

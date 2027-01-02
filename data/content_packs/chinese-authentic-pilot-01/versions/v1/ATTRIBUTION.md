@@ -1,0 +1,27 @@
+# Sources and reuse
+
+Chinese Wikinews contributors, 2020年维基媒体国际会议将推迟, 2020-03-20. https://zh.wikinews.org/w/index.php?oldid=162312; contributor history: https://zh.wikinews.org/wiki/2020年维基媒体国际会议将推迟?action=history. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Excerpted; Traditional characters converted to Simplified with OpenCC t2s where applicable. No endorsement implied.
+
+Chinese Wikinews contributors, 三亞有軌電車開通載客運營, 2020-10-13. https://zh.wikinews.org/w/index.php?oldid=184352; contributor history: https://zh.wikinews.org/wiki/三亞有軌電車開通載客運營?action=history. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Excerpted; Traditional characters converted to Simplified with OpenCC t2s where applicable. No endorsement implied.
+
+Chinese Wikinews contributors, 2009年香港花卉展覽 53萬8千人次入場參觀, 2009-03-24. https://zh.wikinews.org/w/index.php?oldid=108358; contributor history: https://zh.wikinews.org/wiki/2009年香港花卉展覽_53萬8千人次入場參觀?action=history. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Excerpted; Traditional characters converted to Simplified with OpenCC t2s where applicable. No endorsement implied.
+
+Chinese Wikinews contributors, JR东日本一列车开着门发车, 2024-02-02. https://zh.wikinews.org/w/index.php?oldid=286022; contributor history: https://zh.wikinews.org/wiki/JR东日本一列车开着门发车?action=history. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Excerpted; Traditional characters converted to Simplified with OpenCC t2s where applicable. No endorsement implied.
+
+Chinese Wikinews contributors, LG宣佈退出智能手機市場 七月底停產, 2021-04-05. https://zh.wikinews.org/w/index.php?oldid=199242; contributor history: https://zh.wikinews.org/wiki/LG宣佈退出智能手機市場_七月底停產?action=history. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Excerpted; Traditional characters converted to Simplified with OpenCC t2s where applicable. No endorsement implied.
+
+Chinese Wikinews contributors, 31省区市明确返校时间 部分地区公布暑假时间, 2020-05-12. https://zh.wikinews.org/w/index.php?oldid=166337; contributor history: https://zh.wikinews.org/wiki/31省区市明确返校时间_部分地区公布暑假时间?action=history. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Excerpted; Traditional characters converted to Simplified with OpenCC t2s where applicable. No endorsement implied.
+
+Vollmer, Maria. 2022. Multi-CAST Mandarin. In Haig, Geoffrey & Schnell, Stefan (eds.), Multi-CAST: Multilingual corpus of annotated spoken texts. Version 2211. Bamberg: University of Bamberg. https://doi.org/10.5281/zenodo.14859162 (accessed 2026-11-28). Speaker MD01, text hml, utterances 16–38, source seconds 68.155–166.013. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Audio excerpted and re-encoded; published transcript fields retained with relative timing. No endorsement implied.
+
+Vollmer, Maria. 2022. Multi-CAST Mandarin. In Haig, Geoffrey & Schnell, Stefan (eds.), Multi-CAST: Multilingual corpus of annotated spoken texts. Version 2211. Bamberg: University of Bamberg. https://doi.org/10.5281/zenodo.14859162 (accessed 2026-11-28). Speaker MD01, text hml, utterances 60–72, source seconds 247.088–296.683. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Audio excerpted and re-encoded; published transcript fields retained with relative timing. No endorsement implied.
+
+Vollmer, Maria. 2022. Multi-CAST Mandarin. In Haig, Geoffrey & Schnell, Stefan (eds.), Multi-CAST: Multilingual corpus of annotated spoken texts. Version 2211. Bamberg: University of Bamberg. https://doi.org/10.5281/zenodo.14859162 (accessed 2026-11-28). Speaker MD02, text jgz, utterances 39–64, source seconds 92.431–142.328. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Audio excerpted and re-encoded; published transcript fields retained with relative timing. No endorsement implied.
+
+Vollmer, Maria. 2022. Multi-CAST Mandarin. In Haig, Geoffrey & Schnell, Stefan (eds.), Multi-CAST: Multilingual corpus of annotated spoken texts. Version 2211. Bamberg: University of Bamberg. https://doi.org/10.5281/zenodo.14859162 (accessed 2026-11-28). Speaker MD02, text jgz, utterances 65–96, source seconds 142.328–205.148. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Audio excerpted and re-encoded; published transcript fields retained with relative timing. No endorsement implied.
+
+Vollmer, Maria. 2022. Multi-CAST Mandarin. In Haig, Geoffrey & Schnell, Stefan (eds.), Multi-CAST: Multilingual corpus of annotated spoken texts. Version 2211. Bamberg: University of Bamberg. https://doi.org/10.5281/zenodo.14859162 (accessed 2026-11-28). Speaker MD03, text lzh, utterances 32–48, source seconds 134.995–194.763. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Audio excerpted and re-encoded; published transcript fields retained with relative timing. No endorsement implied.
+
+Vollmer, Maria. 2022. Multi-CAST Mandarin. In Haig, Geoffrey & Schnell, Stefan (eds.), Multi-CAST: Multilingual corpus of annotated spoken texts. Version 2211. Bamberg: University of Bamberg. https://doi.org/10.5281/zenodo.14859162 (accessed 2026-11-28). Speaker MD03, text lzh, utterances 59–85, source seconds 236.78–339.635. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Audio excerpted and re-encoded; published transcript fields retained with relative timing. No endorsement implied.
+
+Original practice questions, rationales and editorial notes in this pack are offered under CC BY 4.0 as well. Source material retains its respective attribution. The source sites’ marks and logos are not included or licensed by this statement.

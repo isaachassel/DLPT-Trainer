@@ -484,6 +484,12 @@ def select_passage(
     # adjacent band rather than silently jumping across several levels.
     minimum_band_distance = min(item.band_distance for item in candidates)
     candidates = [item for item in candidates if item.band_distance == minimum_band_distance]
+    if mode in {'diagnostic', 'simulation', 'assessment'}:
+        from .passage_specs import authenticity
+        authentic_ids = {p.id for p in passages if authenticity(p) in {'authentic_audio','authentic_reading'}}
+        preferred = [item for item in candidates if item.passage_id in authentic_ids]
+        if preferred:
+            candidates = preferred
     candidates.sort(key=lambda item: (item.score, item.information), reverse=True)
 
     # Randomize deterministically among near-equivalent top candidates to reduce

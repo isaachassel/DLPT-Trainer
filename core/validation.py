@@ -287,7 +287,9 @@ def validate_question(question: QuestionItem, passage: PassageItem) -> Validatio
     checks["choices_are_primarily_english"] = all(_cyrillic_ratio(choice) < 0.55 for choice in choices)
     checks["evidence_present"] = bool(question.evidence_ru.strip())
     evidence_words = len(_words(question.evidence_ru))
-    checks["evidence_not_entire_passage"] = evidence_words <= max(24, int(passage.word_count * 0.35))
+    checks["evidence_not_entire_passage"] = (evidence_words <= max(24, int(passage.word_count * 0.35)) or
+        (passage.source_type == 'authentic/open-licensed' and bool(question.supporting_evidence) and
+         all(e.get('quote') and e['quote'] in passage.passage_ru for e in question.supporting_evidence)))
     checks["evidence_in_passage"] = bool(normalize_text(question.evidence_ru)) and normalize_text(question.evidence_ru) in normalize_text(passage.passage_ru)
     checks["rationale_present"] = len(question.rationale_en.strip()) >= 12
     checks["no_near_duplicate_choices"] = not any(
@@ -332,6 +334,11 @@ def validate_passage(passage: PassageItem, questions: list[QuestionItem]) -> Val
     reading_limit_ok = passage.skill != "reading" or exact_word_count <= reading_limit
     listening_limit_ok = passage.skill != "listening" or exact_word_count <= listening_limit
     target_ratio_ok = target_language_ratio(passage.passage_ru, passage.language) >= 0.65
+    authentic = passage.source_type in {'authentic/open-licensed', 'authentic/permission-granted'}
+    table_rows = [row for row in passage.passage_ru.replace('\\n','\n').splitlines() if '|' in row]
+    source_table = (authentic and passage.skill == 'reading' and
+                    passage.provenance.get('content_format') == 'four-column-source-table' and
+                    bool(table_rows) and all(len(row.split('|')) == 4 for row in table_rows))
 
     checks = {
         "passage_present": bool(passage.passage_ru.strip()),
@@ -351,9 +358,11 @@ def validate_passage(passage: PassageItem, questions: list[QuestionItem]) -> Val
         "all_questions_link_to_passage": all(question.passage_id == passage.id for question in questions),
         "bundle_size_valid": (1 <= len(questions) <= 5) if passage.skill == "reading" else (1 <= len(questions) <= 3),
         "passage_operational_status": passage.status == "active" and passage.validation_status == "accepted",
-        "not_padded_repetition": len(sentence_norms) < 2 or len(sentence_norms) == len(set(sentence_norms)),
-        "no_repeated_long_ngram": not _has_repeated_ngram(passage.passage_ru),
-        "no_markup_artifacts": re.search(r"[<>{}\[\]|]", passage.passage_ru) is None,
+        # Generated padding rules cannot rewrite authentic repetitions/disfluencies.
+        # Teacher review, source provenance and exact-text hashes remain required.
+        "not_padded_repetition": authentic or len(sentence_norms) < 2 or len(sentence_norms) == len(set(sentence_norms)),
+        "no_repeated_long_ngram": authentic or not _has_repeated_ngram(passage.passage_ru),
+        "no_markup_artifacts": re.search(r"[<>{}\[\]]" if source_table else r"[<>{}\[\]|]", passage.passage_ru) is None,
         "unique_question_stems": len(question_stems) == len(set(question_stems)),
     }
     failures = [name for name, passed in checks.items() if not passed]

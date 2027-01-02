@@ -1,0 +1,62 @@
+{% load l10n %}
+<section class="card" id="exposure">
+<p class="eyebrow">Listening · Practice</p>
+<h2>Training exposure</h2>
+<div class="trend-stats">
+  <div>Listening time<strong>{{ exposure.duration }}</strong></div>
+  <div>Passages completed<strong>{{ exposure.passages }}</strong></div>
+  <div>Practice accuracy<strong>{% if exposure.total %}{{ exposure.percent }}%{% else %}—{% endif %}</strong>{{ exposure.correct }} / {{ exposure.total }} questions</div>
+</div>
+<p class="muted">Includes news, drills, repeats and personal listening. Time uses completed recordings, known clip lengths and reported listening. {% if exposure.unknown %}Duration unavailable for {{ exposure.unknown }} passage{{ exposure.unknown|pluralize }}.{% endif %}</p>
+{% if exposure.passages %}
+<div class="grid">
+<div><h3>Weekly practice</h3>
+<p class="muted">Passages and listening time · Weeks start Monday UTC</p>
+{% for w in exposure.weeks %}
+<div class="week"><span>{{ w.start|date:"M j" }}</span><div><div style="width:{{ w.width }}%"></div></div><b>{{ w.passages }}</b><span>{{ w.duration }}</span></div>
+{% endfor %}
+</div>
+<div><h3>Practice by level</h3>
+{% for level, band in exposure.levels.items %}<div class="line"><b>{{ level }}</b><span>{{ band.passages }} passage{{ band.passages|pluralize }} · {{ band.correct }}/{{ band.total }}{% if band.total %} · {{ band.percent }}%{% endif %}</span></div>{% endfor %}
+</div></div>
+<details><summary>Recent topics and listening conditions</summary>
+{% for r in exposure.recent %}<div class="line"><div>{{ r.topic }}<br><span>{{ r.date|date:"M j" }} · {{ r.level }}{% if r.context %} · {{ r.context }}{% endif %}</span></div><b>{{ r.correct }}/{{ r.total }}{% if r.duration %} · {{ r.duration }}{% endif %}</b></div>{% endfor %}
+</details>
+{% else %}<a href="/start/assessment/">Start daily practice →</a>{% endif %}
+</section>
+<section class="card trends" id="measured">
+<p class="eyebrow">Listening · Weekly benchmark</p>
+<h2>Measured performance</h2>
+<p>Only complete, controlled benchmarks count here. Compare your accuracy on unfamiliar recordings as you prepare for the DLPT. These percentages are unofficial and don’t predict a DLPT level.</p>
+{% if measured.points %}
+{% if measured.series %}
+{% with last=measured.series|last %}
+<div class="trend-stats">
+<div>Latest · {{ last.date|date:"M j" }}<strong>{{ last.percent }}%</strong>{{ last.correct }}/{{ last.total }} correct</div>
+{% for level,band in last.levels.items %}<div>ILR {{ level }}<strong>{{ band.percent }}%</strong>{{ band.correct }}/{{ band.total }} correct</div>{% endfor %}
+</div>
+{% if measured.change != None %}<p>{% include 'change.html' with change=measured.change %} since the previous benchmark</p>
+{% elif measured.changed_form %}<p>This is your first benchmark with longer passages. Your earlier scores are shown for reference. Your next benchmark will show the change from this one.</p>
+{% else %}<p>Your first benchmark sets your baseline. Compare results after your next one.</p>{% endif %}
+{% endwith %}
+{% if measured.series|length > 1 %}
+<div class="trend-plot" role="img" aria-label="Benchmark accuracy, oldest to newest. Scores listed below.">
+<div class="axis" aria-hidden="true"><span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span></div>
+<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="{{ measured.path }}" vector-effect="non-scaling-stroke"/></svg>
+{% for p in measured.series %}<span class="trend-dot" style="left:{{ p.x|unlocalize }}%;top:{{ p.y|unlocalize }}%"></span>{% endfor %}
+</div>
+<div class="trend-axis"><span>{{ measured.series.0.date|date:"M j" }}</span><span>{% with latest=measured.series|last %}{{ latest.date|date:"M j" }}{% endwith %}</span></div>
+{% endif %}
+{% else %}<p>Your first 30-minute benchmark will set your baseline. Earlier results stay in history only.</p>{% endif %}
+<p class="muted">10 passages · 20 questions · Two listens at normal speed · Dates in UTC</p>
+{% for p in measured.points reversed %}
+<details class="benchmark-row"><summary>{{ p.date|date:"M j, Y" }} · {{ p.percent }}% · {{ p.correct }}/{{ p.total }} · {% if p.form == 1 %}20 minutes · History only{% else %}30 minutes{% endif %}</summary>
+{% for level,band in p.levels.items %}<p>ILR {{ level }} · {{ band.percent }}% ({{ band.correct }}/{{ band.total }})</p>{% endfor %}
+<a href="/practice/{{ p.id }}/">Review benchmark →</a>
+{% include 'reclassify.html' with activity=p %}
+</details>
+{% endfor %}
+{% else %}<p>No valid benchmarks yet. Your first completed benchmark will set a baseline.</p>{% endif %}
+{% if measured.excluded %}<p>{{ measured.excluded }} submitted benchmark{{ measured.excluded|pluralize }} excluded because the full set of questions could no longer be verified.</p>{% endif %}
+<a href="/start/assessment/#benchmark">Weekly benchmark setup →</a>
+</section>

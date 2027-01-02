@@ -1,7 +1,7 @@
 ---
 
 
-title: "Russian & Mandarin Adaptive Proficiency Practice"
+title: "Russian Practice Test"
 emoji: 🎧
 colorFrom: red
 colorTo: blue
@@ -12,20 +12,21 @@ app_file: app.py
 pinned: false
 ---
 
-# Russian & Mandarin Adaptive Proficiency Practice
+# Russian Practice Test
+
+[Language Test](https://isaachassel.com/language-test/) offers two ways to practice Russian.
+
+- **Public test** · Run `python app.py` for the same reading or listening experience. Choose a starting level of 1+ or 2. A full test uses six authentic passages and twelve questions in 30 minutes. Each recording plays twice with a beep. Results include source credits and an unofficial practice estimate. See [demo setup](docs/DEMO.md).
+- **Signed-in trainer** · [Setup and persistence](docs/LEARNER_PORTAL.md). This separate service includes Assessment, the weekly benchmark, simulation, drills, progress and Teacher Preview. Local and hosted accounts are separate. [Content integrity](docs/PORTAL_INTEGRITY.md) explains the eligibility rules.
+
+The public catalog lives under `data/public_test/`. See the [source and license notice](data/public_test/NOTICE.md). Never recycle published sources into Assessment. Preserve all entries in `data/specs/public_allocations.json` when retiring passages.
 
 ## Stable application and development branches
 
-`main` is the stable project branch. Russian vocabulary study remains on
-`codex/russian-vocabulary-study` with its separate local-only `study_app.py`.
-Deployments are explicit releases; pushing to GitHub does not publish this app.
-See [branch and release policy](docs/BRANCHING.md) for archived milestones and
-local-data preservation. Historical full-app release notes follow below.
+`main` contains both applications. The separate vocabulary work is preserved on `codex/ales-study`. See [branch and release policy](docs/BRANCHING.md). Publication is a separate step from pushing source.
 
-On `main`, `app.py` opens the stable DLPT-style adaptive demo:
-choose Russian or Chinese and either Reading or Listening, then begin. Each test
-has 12 questions in the selected skill and a 30-minute limit. Each recording plays twice with
-a beep between listens. See [demo setup and behavior](docs/DEMO.md).
+## Earlier full application
+
 The full interface described below is preserved at the
 `archive/adaptive-assessment-20261107` tag; its source also remains in `ui/layout.py`.
 

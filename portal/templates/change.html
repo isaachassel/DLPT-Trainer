@@ -1,0 +1,4 @@
+{% if change == None %}<span class="change">More practice needed</span>
+{% elif change > 0 %}<span class="change gain">↑ +{{ change }} pt{{ change|pluralize }}</span>
+{% elif change < 0 %}<span class="change loss">↓ {{ change }} pt{% if change != -1 %}s{% endif %}</span>
+{% else %}<span class="change">No change</span>{% endif %}

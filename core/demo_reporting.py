@@ -6,10 +6,13 @@ from .constants import ILR_LEVELS, ILR_THETA
 from .languages import language_profile
 from .models import SessionState
 from .scoring import grouped_accuracy
+from .source_credits import assessment_credits
 
 
 def demo_end_reason(state: SessionState, skill: str) -> str:
     reason = state.assessment_end_reasons.get(skill)
+    if reason == 'content_time_budget':
+        return 'Not enough time remained for another complete passage and its questions. Only submitted answers count.'
     if reason == "content_exhausted":
         return "The bank ran out of unused approved passages for this test."
     if reason == "time_limit" or state.status == "expired":
@@ -17,11 +20,11 @@ def demo_end_reason(state: SessionState, skill: str) -> str:
     if state.status == "error":
         return "A problem interrupted the test. Your submitted answers were saved."
     if state.completed_count(skill) >= state.max_questions_per_skill:
-        return f"All {state.max_questions_per_skill} questions were completed."
+        return f"All {state.completed_count(skill)} questions were completed."
     return "The test ended before all questions were completed."
 
 
-def build_demo_report(state: SessionState) -> str:
+def build_demo_report(state: SessionState, bank=None) -> str:
     """Render escaped HTML with no results or answer leakage during an active test.
 
     A rough location is useful even when the strict stable-band rule fails. The
@@ -43,13 +46,20 @@ def build_demo_report(state: SessionState) -> str:
         title = f"{language_profile(state.language).label} · {skill.title()} results"
         lines = ['<section class="demo-result">', f'<h2>{escape(title)}</h2>']
         if level is not None:
+            label = f"Around ILR {level}"
+            if state.public_test:
+                if ILR_THETA[level] > ILR_THETA["2"]:
+                    label = "ILR 2 or higher"
+                elif ILR_THETA[level] < ILR_THETA["1+"]:
+                    label = "Below ILR 1+"
             lines += ['<p class="demo-result-label">Estimated practice level</p>',
-                      f'<p class="demo-result-level">Around ILR {level}</p>',
+                      f'<p class="demo-result-level">{label}</p>',
                       f'<p>Your answers suggest starting {skill} practice around this level.</p>']
         else:
             lines += ['<h3>Not enough answers to estimate a level yet</h3>',
                       '<p>Try a complete test. We need answers from several different passages.</p>']
-        lines.append(f'<p><strong>{correct} of {count} correct</strong> · {passages} passages</p>')
+        unit = 'passage' if passages == 1 else 'passages'
+        lines.append(f'<p><strong>{correct} of {count} correct</strong> · {passages} {unit}</p>')
         if enough:
             confidence = "Limited" if estimate.stable else "Low"
             lines.append(f'<div class="demo-result-confidence"><strong>Confidence: {confidence}</strong>'
@@ -59,7 +69,10 @@ def build_demo_report(state: SessionState) -> str:
             spread = f'ILR {low} to {high}' if low != high else f'around ILR {low}'
             lines.append(f'<p>The current model leaves room for a result {"from " if low != high else ""}'
                          f'{spread}. More varied passages would help narrow it down.</p></div>')
-            if estimate.ci_low < ILR_THETA["0"] or estimate.ci_high > ILR_THETA["3"]:
+            if state.public_test:
+                lines.append('<p>This test uses only ILR 1+ and 2 passages. '
+                             'The model cannot reliably distinguish levels outside that range.</p>')
+            elif estimate.ci_low < ILR_THETA["0"] or estimate.ci_high > ILR_THETA["3"]:
                 lines.append('<p>This demo covers ILR 0–3; it cannot distinguish levels beyond those limits.</p>')
         lines.append(f'<p><strong>Why the test ended:</strong> {demo_end_reason(state, skill)}</p>')
         if records:
@@ -94,11 +107,14 @@ def build_demo_report(state: SessionState) -> str:
                 lines += [f'<h4>{index}. {escape(record.stem_en)}</h4>',
                           f'<p><strong>Your answer:</strong> {escape(answer)}</p>',
                           f'<p><strong>Correct answer:</strong> {escape(right)}</p>',
-                          f'<p>{escape(record.rationale_en)}</p>',
-                          f'<p><strong>Passage evidence:</strong> {escape(record.evidence_ru)}</p>']
+                          f'<p>{escape(record.rationale_en)}</p>']
+                if record.evidence_ru:
+                    lines.append(f'<p><strong>Passage evidence:</strong> {escape(record.evidence_ru)}</p>')
             lines.append('</details>')
         elif records:
             lines.append('<p>No missed questions to review.</p>')
         lines.append('</section>')
         sections.append(''.join(lines))
-    return ''.join(sections)
+    from .passage_review import completed_review
+    from .remediation import recommendations_html
+    return ''.join(sections) + recommendations_html(state.responses) + completed_review(state, bank) + assessment_credits(state)

@@ -1,0 +1,12 @@
+{
+  "basis": "English translation; instructor-provided working maximums, not independently verified official DLPT requirements",
+  "levels": {
+    "1": {"reading_words": 60, "monologue_seconds": 30, "dialogue_seconds": 45},
+    "1+": {"reading_words": 90, "monologue_seconds": 45, "dialogue_seconds": 60},
+    "2": {"reading_words": 250, "monologue_seconds": 60, "dialogue_seconds": 80},
+    "2+": {"reading_words": 300, "monologue_seconds": 80, "dialogue_seconds": 100},
+    "3": {"reading_words": 400, "monologue_seconds": 100, "dialogue_seconds": 120}
+  },
+  "short_review_fraction": 0.5,
+  "short_review_note": "Local triage heuristic for ILR 2–3 only, not a minimum or rejection rule. Original audio is an advisory proxy, never an English timing measurement. Levels 0 and 0+ retain their existing generation specifications."
+}

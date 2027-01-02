@@ -53,7 +53,8 @@ from core.languages import (
 )
 from core.models import PassageItem, QuestionItem, SessionState, UserHistory
 from core.reporting import build_exports, build_full_report
-from core.preset_bank import PresetBank, PracticeBank
+from functools import lru_cache
+from core.preset_bank import PresetBank, PracticeBank, PublicTestBank
 from core.scoring import item_level_label
 from core.session import (
     PassageBundle,
@@ -90,7 +91,14 @@ BANK_STATUS_MESSAGE = BANK_PERSISTENCE.status_text()
 PRESET_BANK = PresetBank().load()
 
 
+@lru_cache(maxsize=1)
+def public_bank():
+    return PublicTestBank().load()
+
+
 def _session_bank(state):
+    if state.public_test:
+        return public_bank()
     return BANK if state.mode == "training" else PRESET_BANK
 
 
@@ -433,9 +441,14 @@ def _bank_bundle(state: SessionState) -> PassageBundle:
     try:
         bundle = select_next_bundle(state, bank, history)
     except LookupError:
-        # Controlled profile-history reuse only after the currently available bank is exhausted.
+        if state.mode != 'training':
+            raise  # Previously practiced content is not fresh diagnostic evidence.
+        # Explicit study mode may revisit seen material; diagnostic modes never do.
         bundle = select_next_bundle(state, bank, None)
     origin = bank.origin_for(bundle.passage.id)
+    if history and bundle.passage.family_id:
+        history.seen_family_ids = sorted(set(history.seen_family_ids) | {bundle.passage.family_id})
+        STORAGE.save_history(history)
     if state.mode != "training":
         state.last_content_note = "Loaded a curator-approved preset passage with fixed local assets. No generation service is used."
     state.last_content_source = "generated_bank" if origin == "generated_bank" else "starter_bank"
@@ -698,8 +711,13 @@ def _status_text(state: SessionState, extra: str = "") -> str:
 def _passage_markdown(bundle: PassageBundle, state: SessionState) -> str:
     passage = bundle.passage
     if passage.skill == "reading":
+        if passage.provenance.get("publication_date"):
+            date = html.escape(passage.provenance["publication_date"])
+            return (f"### Reading passage\n\nPublished: {date}\n\n{passage.passage_ru}\n\n"
+                    "Source credits and license links appear after the assessment ends.")
         return f"### {language_profile(passage.language).short_label} Passage\n\n{passage.passage_ru}"
-    source = "Synthetic TTS audio" if passage.source_type == "synthetic" else passage.source_type
+    source = {"synthetic": "Synthetic TTS audio", "authentic/permission-granted": "Original source recording",
+              "authentic/open-licensed": "Original source recording"}.get(passage.source_type, "Adapted recording")
     return (
         "### Listening Passage\n\n"
         f"**Audio source:** {source}. The transcript is hidden during the active test.\n\n"
@@ -842,7 +860,9 @@ def expire_section_callback(
             state.current_answer_timestamps.get(question.id, float("inf")) <= state.skill_deadline_epoch
             for question in bundle.questions
         )
-        if all_answered and all_before_deadline:
+        playback_complete = not (state.demo_mode and bundle.passage.skill == 'listening'
+                                 and state.current_listening_completed < 2)
+        if all_answered and all_before_deadline and playback_complete:
             records = submit_current_bundle(
                 state,
                 bundle.passage,
@@ -914,15 +934,22 @@ def start_session_callback(
     language_label="Russian",
     assessment_min_passages=6, assessment_max_passages=18, assessment_target_sd=0.55,
     progress=gr.Progress(),
+    *, public_test=False, simulation_start_level: str | None = None, seen_family_ids: list[str] | None = None,
 ):
     try:
         _progress(progress, 0.04, "Validating session settings…")
         mode = MODE_LABELS[mode_label]
         language = LANGUAGE_LABEL_TO_CODE[language_label]
         skills = SKILL_LABELS[skill_label]
+        if simulation_start_level is not None:
+            if mode != "simulation" or simulation_start_level not in ("1+", "2"):
+                raise ValueError("Choose Level 1+ or Level 2 for the practice test starting difficulty.")
+            start_level = simulation_start_level
         if mode == "simulation":
             minimum_ilr, maximum_ilr = "0", "3"
-            adaptive_start_policy = "medium"
+            # Explicit demo override; the full application's existing simulation
+            # controls continue to use the medium start unless this is supplied.
+            adaptive_start_policy = "selected" if simulation_start_level is not None else "medium"
         else:
             if ILR_LEVELS.index(minimum_ilr) > ILR_LEVELS.index(maximum_ilr):
                 raise ValueError("The lowest allowed ILR band cannot be higher than the highest allowed band.")
@@ -966,6 +993,9 @@ def start_session_callback(
             assessment_max_passages=assessment_max_passages if mode == "assessment" else 18,
             assessment_target_sd=assessment_target_sd if mode == "assessment" else 0.55,
         )
+        state.demo_mode = simulation_start_level is not None
+        state.public_test = public_test
+        state.seen_family_ids = sorted({x for x in (seen_family_ids or []) if isinstance(x, str) and len(x) <= 100})
         LOGGER.info(
             "Session audio preference session=%s mode=%s language=%s selected_label=%s speed=%s",
             state.session_id, state.mode, state.language, state.voice_label, state.speech_rate_label,
@@ -974,6 +1004,14 @@ def start_session_callback(
         if bundle is None:
             # No passage was ever presented. This is a setup availability issue,
             # not a completed assessment: do not create a checkpoint or report.
+            if simulation_start_level is not None:
+                return _inactive_render(
+                    None, "### Test unavailable — no questions were started\n\n"
+                    f"No approved Level {simulation_start_level} starting passage is available for "
+                    f"{html.escape(language_label)} / {html.escape(skill_label)}. "
+                    "Choose another starting difficulty or try again after more content is added. "
+                    "No test result was created.",
+                )
             return _inactive_render(
                 None,
                 "### Assessment unavailable — no questions were started\n\n"
@@ -996,6 +1034,9 @@ def resume_session_callback(session_code: str, progress=gr.Progress()):
     try:
         _progress(progress, 0.15, "Loading and verifying checkpoint…")
         state = STORAGE.load_checkpoint(session_code.strip())
+        from core.private_presets import retired_form
+        if retired_form(state):
+            return _inactive_render(None, 'This form has been retired. Your history is preserved. Begin a new test.')
         if state.mode == "assessment":
             if state.status != "active":
                 return _assessment_finished(state, persist=False)
@@ -1482,8 +1523,9 @@ def _assessment_next_or_end(state: SessionState) -> PassageBundle | None:
                 return None
         try:
             return _bank_bundle(state)
-        except LookupError:
-            state.assessment_end_reasons[state.active_skill] = "content_exhausted"
+        except LookupError as exc:
+            from core.passage_specs import ContentTimeBudgetError
+            state.assessment_end_reasons[state.active_skill] = "content_time_budget" if isinstance(exc,ContentTimeBudgetError) else "content_exhausted"
             if advance_skill_or_finish(state, force=True):
                 return None
     return None
@@ -1562,6 +1604,15 @@ def submit_passage_callback(state: SessionState | None, bundle_data: dict | None
             rendered[26] = gr.update(value=feedback, visible=True)
         return rendered
     except Exception as exc:
+        # A deadline can pass while saving a graded passage, before selection
+        # of the next one. Never present an already submitted bundle again.
+        if state.demo_mode and state.status == 'active' and remaining_seconds(state) == 0:
+            state.assessment_end_reasons[state.active_skill] = 'time_limit'
+            return expire_section_callback(state, bundle_data, nonce)
+        if state.demo_mode and state.current_passage_id is None and state.status == 'active':
+            LOGGER.exception("Demo interrupted after scoring")
+            state.status = 'error'
+            return _assessment_finished(state)
         state.last_error = str(exc)
         STORAGE.save_checkpoint(state)
         rendered = _test_render(state, bundle, f"Recoverable submission issue: {html.escape(str(exc))}")

@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dlpt-trainer:authentic-bank:1",
+  "title": "Portable authentic passage bank",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "package_id",
+    "measurement_guide",
+    "items"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "package_id": {
+      "type": "string"
+    },
+    "measurement_guide": {
+      "type": "object"
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/item"
+      }
+    }
+  },
+  "$defs": {
+    "question": {
+      "type": "object",
+      "required": [
+        "id",
+        "stem",
+        "options",
+        "correct_option_id",
+        "rationale",
+        "option_rationales",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "stem": {
+          "type": "string"
+        },
+        "correct_option_id": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ]
+        },
+        "options": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "text"
+            ],
+            "properties": {
+              "id": {
+                "enum": [
+                  "A",
+                  "B",
+                  "C",
+                  "D"
+                ]
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "rationale": {
+          "type": "string"
+        },
+        "option_rationales": {
+          "type": "object",
+          "required": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "unit_id",
+              "quote"
+            ],
+            "properties": {
+              "unit_id": {
+                "type": "string"
+              },
+              "quote": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "required": [
+        "id",
+        "language",
+        "skill",
+        "provisional_ilr",
+        "source",
+        "english_translation",
+        "english_word_count",
+        "length_check",
+        "questions",
+        "review_status",
+        "diagnostic_eligible"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "language": {
+          "const": "ru"
+        },
+        "skill": {
+          "enum": [
+            "reading",
+            "listening"
+          ]
+        },
+        "provisional_ilr": {
+          "enum": [
+            "1",
+            "1+",
+            "2",
+            "2+",
+            "3"
+          ]
+        },
+        "diagnostic_eligible": {
+          "type": "boolean"
+        },
+        "source": {
+          "type": "object",
+          "required": [
+            "url",
+            "pinned_url",
+            "license",
+            "attribution"
+          ]
+        },
+        "english_translation": {
+          "type": "string"
+        },
+        "english_word_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/question"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "skill": {
+                "const": "reading"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "passage"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "skill": {
+                "const": "listening"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "audio",
+              "transcript"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

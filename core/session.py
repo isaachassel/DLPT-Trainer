@@ -17,6 +17,8 @@ from .constants import ILR_THETA, SIMULATION_MIN_QUESTIONS
 from .item_bank import ItemBank, shuffled_bundle
 from .models import PassageItem, QuestionItem, ResponseRecord, SessionState, UserHistory
 from . import assessment
+from .remediation import performance_dimensions
+from .private_presets import training_only, retired_form
 
 
 class SessionFlowError(RuntimeError):
@@ -66,7 +68,12 @@ def create_session(
         routing_level = prior_level
     else:
         prior_level = "1+"
-        routing_level = clamp_ilr("2", minimum_ilr, maximum_ilr)
+        # A selected simulation start changes delivery only. It must not confer
+        # a higher ability estimate or narrower uncertainty before any answers.
+        routing_level = clamp_ilr(
+            start_level if mode == "simulation" and adaptive_start_policy == "selected" else "2",
+            minimum_ilr, maximum_ilr,
+        )
     reading = initialize_ability("reading", prior_level, broad=broad, routing_level=routing_level)
     listening = initialize_ability("listening", prior_level, broad=broad, routing_level=routing_level)
     if mode != "training":
@@ -132,6 +139,10 @@ def ensure_not_expired(state: SessionState, now: float | None = None) -> None:
 def select_next_bundle(state: SessionState, bank: ItemBank, history: UserHistory | None = None) -> PassageBundle:
     ensure_not_expired(state)
     skill = state.active_skill
+    families = set(state.seen_family_ids) | (set(history.seen_family_ids) if history else set())
+    # Persist family exclusions so a legacy retry without history cannot re-use
+    # an authentic excerpt or another version of it as fresh diagnostic evidence.
+    state.seen_family_ids = sorted(families)
     if state.mode == "assessment":
         if state.status != "active" or assessment.stop_reason(state, skill):
             raise SessionFlowError("This assessment section has ended")
@@ -139,6 +150,7 @@ def select_next_bundle(state: SessionState, bank: ItemBank, history: UserHistory
         return activate_bundle(state, passage, shuffled_bundle(questions, seed=f"{state.session_id}:{passage.id}"))
     estimate = state.ability_for(skill)
     history_seen_passages = set(history.seen_passage_ids) if history else set()
+    history_seen_passages.update(p.id for p in bank.passages.values() if p.family_id and p.family_id in families)
     history_seen_questions = set(history.seen_question_ids) if history else set()
     first_passage = state.completed_count(skill) == 0
     if state.mode == "diagnostic" and state.adaptive_start_policy == "selected":
@@ -146,6 +158,11 @@ def select_next_bundle(state: SessionState, bank: ItemBank, history: UserHistory
     selection_band = estimate.routing_ilr
     if state.mode == "diagnostic" and state.completed_count(skill) >= 4:
         selection_band = diagnostic_probe_band(estimate, state.minimum_ilr, state.maximum_ilr)
+    allowed_bands = set(ilr_range(state.minimum_ilr, state.maximum_ilr))
+    if first_passage and state.mode == "simulation" and state.adaptive_start_policy == "selected":
+        # Honor an explicit starting choice; do not silently substitute a
+        # different level when the selected starting band is unavailable.
+        allowed_bands = {selection_band}
     selection = bank.select(
         language=state.language,
         skill=skill,
@@ -161,9 +178,11 @@ def select_next_bundle(state: SessionState, bank: ItemBank, history: UserHistory
         allowed_topics=set(state.topics) if state.topics else None,
         preferred_competencies=set(state.competencies) if state.competencies else None,
         first_passage=first_passage,
-        allowed_ilr_bands=set(ilr_range(state.minimum_ilr, state.maximum_ilr)),
+        allowed_ilr_bands=allowed_bands,
         routing_band=selection_band,
         selection_seed=f"{state.session_id}:{skill}:{state.completed_count(skill)}",
+        remaining_budget_seconds=remaining_seconds(state),
+        listening_plays=2 if state.demo_mode else 1,
     )
     passage = bank.get_passage(selection.passage_id)
     questions = shuffled_bundle(bank.get_questions(passage.id), seed=f"{state.session_id}:{passage.id}")
@@ -172,6 +191,8 @@ def select_next_bundle(state: SessionState, bank: ItemBank, history: UserHistory
 
 def activate_bundle(state: SessionState, passage: PassageItem, questions: list[QuestionItem]) -> PassageBundle:
     """Make a validated passage bundle current without coupling selection to its source."""
+    if training_only(passage) and state.mode != 'training':
+        raise SessionFlowError('This recording is available only in Russian training.')
     skill = state.active_skill
     if passage.skill != skill:
         raise SessionFlowError(f"Cannot activate a {passage.skill} passage in the {skill} section.")
@@ -180,7 +201,7 @@ def activate_bundle(state: SessionState, passage: PassageItem, questions: list[Q
             f"Cannot activate a {passage.language} passage in a {state.language} session."
         )
     remaining_target = state.max_questions_per_skill - state.completed_count(skill)
-    if state.mode != "assessment" and remaining_target > 0 and len(questions) > remaining_target:
+    if state.mode != "assessment" and not passage.family_id and remaining_target > 0 and len(questions) > remaining_target:
         questions = questions[:remaining_target]
     if not questions:
         raise SessionFlowError("No questions remain in the selected bundle.")
@@ -192,7 +213,25 @@ def activate_bundle(state: SessionState, passage: PassageItem, questions: list[Q
     state.current_listening_plays = 0
     state.current_listening_completed = 0
     state.current_started_at_epoch = time.time()
+    if passage.family_id:
+        state.seen_family_ids = sorted(set(state.seen_family_ids) | {passage.family_id})
+    # Restricted sources can identify the answer-bearing widget. Only store
+    # their review material after grading the complete passage.
+    if passage.source_type != 'authentic/permission-granted':
+        _snapshot_review(state, passage, questions)
     return PassageBundle(passage=passage, questions=questions)
+
+
+def _snapshot_review(state, passage, questions):
+    from .source_credits import source_snapshot
+    credit = source_snapshot(passage)
+    if credit:
+        state.source_credits[passage.id] = credit
+    # Server-side checkpoint only. Never render while the assessment is active.
+    state.review_snapshots[passage.id] = {
+        'passage': passage.model_dump(mode='json'),
+        'questions': [q.model_dump(mode='json') for q in questions],
+    }
 
 
 def record_answer_change(
@@ -226,6 +265,8 @@ def submit_current_bundle(
     now: float | None = None,
     enforce_deadline: bool = True,
 ) -> list[ResponseRecord]:
+    if (training_only(passage) or retired_form(state)) and state.mode != 'training':
+        raise SessionFlowError('This form has been retired. Begin a fresh assessment.')
     if enforce_deadline:
         ensure_not_expired(state, now)
     if request_nonce in state.handled_nonces:
@@ -243,6 +284,10 @@ def submit_current_bundle(
             raise SessionFlowError("Play the listening passage once before submitting")
     if passage.id != state.current_passage_id:
         raise SessionFlowError("The submitted passage does not match the active session passage.")
+    if passage.source_type == 'authentic/permission-granted' and (
+        [q.id for q in questions] != passage.question_ids or passage.question_ids != state.current_question_ids
+    ):
+        raise SessionFlowError("Submit the complete active passage")
     missing = [q.id for q in questions if not answers.get(q.id)]
     if missing:
         raise SessionFlowError("Answer every question on the current passage before advancing.")
@@ -272,6 +317,10 @@ def submit_current_bundle(
             evidence_ru=question.evidence_ru,
             selected_key=selected,
             correct_key=question.correct_key,
+            option_id_map=question.answer_position_metadata.get("shuffle_map", {k: k for k in question.choices}),
+            option_rationales=question.option_rationales,
+            supporting_evidence=question.supporting_evidence,
+            performance_dimensions=performance_dimensions(passage, question),
             is_correct=selected == question.correct_key,
             # This is the observed latency from passage display to the learner's
             # final selection for this question. It is not an artificial equal
@@ -286,6 +335,8 @@ def submit_current_bundle(
         )
         records.append(record)
     state.responses.extend(records)
+    if passage.source_type == 'authentic/permission-granted':
+        _snapshot_review(state, passage, questions)
     state.completed_passage_ids.append(passage.id)
     state.completed_question_ids.extend(q.id for q in questions)
     state.topic_exposure[passage.topic] = state.topic_exposure.get(passage.topic, 0) + 1
@@ -364,8 +415,12 @@ def update_history(history: UserHistory, state: SessionState) -> UserHistory:
     if history.language != state.language:
         raise SessionFlowError("Profile history language does not match the active session language.")
     history.seen_passage_ids = sorted(set(history.seen_passage_ids) | set(state.completed_passage_ids))
+    history.seen_family_ids = sorted(set(history.seen_family_ids) | set(state.seen_family_ids))
     history.seen_question_ids = sorted(set(history.seen_question_ids) | set(state.completed_question_ids))
-    history.response_records.extend(state.responses)
+    known = {(r.session_id,r.question_id) for r in history.response_records}
+    history.response_records.extend(r for r in state.responses if (r.session_id,r.question_id) not in known)
+    from .remediation import review_schedule
+    history.practice_review_schedule = review_schedule(history.response_records)
     if state.reading_ability.items_answered:
         history.reading_estimates.append(state.reading_ability.model_dump(mode="json"))
     if state.listening_ability.items_answered:

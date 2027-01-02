@@ -1,11 +1,13 @@
 """Simple language and skill selection over the adaptive simulation engine."""
 from pathlib import Path
+from hashlib import sha256
 import html
 import time
 
 import gradio as gr
 
 from core.audio import gradio_audio_url
+from core.news_sprint import available as news_available
 from core.constants import SIMULATION_MODE_LABEL
 from core.demo_reporting import build_demo_report
 from core.demo_hosting import is_hosted_demo
@@ -13,8 +15,9 @@ from core.session import mark_listening_play
 from ui import callbacks as cb
 from ui.components import answer_radio
 from ui.layout import CUSTOM_CSS as BASE_CSS
+from ui import news_sprint
 
-CUSTOM_CSS = BASE_CSS + """
+CUSTOM_CSS = BASE_CSS + news_sprint.CSS + """
 .demo-shell {max-width: 1180px; margin: 24px auto;}
 .demo-setup {max-width: 760px; width: 100%; margin: 0 auto;}
 .demo-test {border: 2px solid #25256b; border-radius: 4px; overflow: hidden; gap: 0 !important;}
@@ -55,6 +58,10 @@ CUSTOM_CSS = BASE_CSS + """
 .demo-result summary {cursor: pointer; font-weight: 600;}
 .demo-result h4 {margin-top: 18px; font-weight: 600;}
 .demo-result-note {font-size: .9rem; color: var(--body-text-color-subdued);}
+.teacher-review-content {line-height:1.65; overflow-wrap:anywhere;}
+.teacher-review-content h2,.teacher-review-content h3,.teacher-review-content h4 {margin:20px 0 10px; font-weight:700;}
+.teacher-review-content p,.teacher-review-content ul {margin:12px 0;}
+.teacher-review-content a {text-decoration:underline;}
 """
 AUDIO_JS = Path(__file__).with_name('demo_audio.js').read_text(encoding='utf-8')
 TIMER_JS = r"""
@@ -101,14 +108,27 @@ bind();
 TAIL = 10 + cb.MAX_SLOTS * 2
 
 
+def _browser_id(value):
+    # Source widget codes are also locators for the original instructor keys.
+    if value and value.startswith(('ru-sls-qhrwp4-', 'sls-widget-')):
+        return sha256(value.encode()).hexdigest()
+    return value
+
+
+def _seen_families(browser_ids):
+    known = {_browser_id(p.family_id): p.family_id for p in cb.PRESET_BANK.passages.values()
+             if p.family_id and p.source_type == 'authentic/permission-granted'}
+    return [known.get(value, value) for value in (browser_ids or []) if isinstance(value, str)]
+
+
 def audio_markup(state, bundle):
     if state.current_listening_completed >= 2:
         return '<div class="controlled-audio-wrap">Both listens complete. Submit your answers when ready.</div>'
-    asset = cb.PRESET_BANK.get_audio(bundle['passage']['audio_asset_id'])
+    asset = cb._session_bank(state).get_audio(bundle['passage']['audio_asset_id'])
     source = html.escape(gradio_audio_url(asset.path), quote=True)
     return f'''<div class="controlled-audio-wrap demo-audio">
       <audio data-demo-audio="true" data-session="{state.session_id}"
-        data-passage="{state.current_passage_id}" data-round="{state.current_listening_completed + 1}"
+        data-passage="{_browser_id(state.current_passage_id)}" data-round="{state.current_listening_completed + 1}"
         data-started="{str(state.current_listening_plays > state.current_listening_completed).lower()}"
         src="{source}" preload="metadata" playsinline></audio>
       <button type="button" data-demo-play>Play passage · two listens</button>
@@ -133,11 +153,11 @@ def present(result, *, preserve_audio=False):
     finished = bool(state and state.status != 'active')
     if finished:
         status = gr.update(value='', visible=False)
-    report = gr.update(value=build_demo_report(state) if finished else '', visible=finished)
+    report = gr.update(value=build_demo_report(state, cb._session_bank(state)) if finished else '', visible=finished)
     audio = (gr.skip() if preserve_audio else gr.update(
         value=audio_markup(state, bundle) if listening else '', visible=bool(listening)))
     can_submit = active and (not listening or state.current_listening_completed == 2)
-    timer = gr.update(value=(f'<div class="timer-card" data-demo-passage="{html.escape(state.current_passage_id, quote=True)}" data-demo-deadline="{int(state.skill_deadline_epoch * 1000)}" role="timer">Time remaining</div>'
+    timer = gr.update(value=(f'<div class="timer-card" data-demo-passage="{html.escape(_browser_id(state.current_passage_id), quote=True)}" data-demo-deadline="{int(state.skill_deadline_epoch * 1000)}" role="timer">Time remaining</div>'
                              if active else ''), visible=active)
     return [state, bundle, nonce, status, timer, result[5], result[6], audio,
             *result[10:TAIL],
@@ -147,22 +167,31 @@ def present(result, *, preserve_audio=False):
             gr.update(value='Begin test' if not state else 'Start a new test', interactive=not active)]
 
 
-def start_demo(language, skill='Reading'):
+def start_demo(language, skill='Reading', starting_level='1+', seen_family_ids=None, *, public=False):
+    if public and language != 'Russian':
+        raise gr.Error('Only Russian is available in the public test.')
     if language not in ('Russian', 'Chinese'):
         raise gr.Error('Choose Russian or Chinese.')
     if skill not in ('Reading', 'Listening'):
         raise gr.Error('Choose Reading or Listening.')
+    if starting_level not in ('1+', '2'):
+        raise gr.Error('Choose Level 1+ or Level 2 as your starting difficulty.')
     result = cb.start_session_callback(
         SIMULATION_MODE_LABEL, skill, '1+', '2',
         'Shortened practice — 12 questions per skill / 30 minutes', 'Strict countdown',
         [], [], 'End of session', False, False, 'Automatic natural Russian voice', 'Normal', '',
-        language_label='Mandarin Chinese' if language == 'Chinese' else 'Russian', progress=None)
+        language_label='Mandarin Chinese' if language == 'Chinese' else 'Russian',
+        public_test=public, simulation_start_level=starting_level, seen_family_ids=_seen_families(seen_family_ids), progress=None)
     state = result[0]
     if state:
         state.demo_mode = True
         cb.STORAGE.save_checkpoint(state)
     else:
         # Setup failures must remain visible while the test panel is hidden.
+        if public and seen_family_ids:
+            bank = cb.public_bank()
+            if not any(p.family_id not in seen_family_ids for p in bank.active_passages(skill.lower(), 'ru')):
+                raise gr.Error(f'You have used all available Russian {skill.lower()} passages in this browser. Try the other skill.')
         message = result[3].get('value', '') if isinstance(result[3], dict) else str(result[3])
         raise gr.Error(message or 'Unable to begin a test. Check that approved passages are available.')
     return present(result)
@@ -174,7 +203,7 @@ def audio_event(state, event):
     if not state or not state.demo_mode or state.status != 'active' or state.active_skill != 'listening':
         return skip
     parts = (event or '').split('|')
-    if len(parts) != 3 or parts[:2] != [state.session_id, state.current_passage_id]:
+    if len(parts) != 3 or parts[:2] != [state.session_id, _browser_id(state.current_passage_id)]:
         return skip
     phase = parts[2]
     plays, completed = state.current_listening_plays, state.current_listening_completed
@@ -226,51 +255,136 @@ def restore_demo(request: gr.Request):
     return present(cb.resume_session_callback(code, progress=None))
 
 
-def build_app():
+def menu_view(destination):
+    """Exactly one top-level view is visible; hidden test state is preserved."""
+    if destination not in {'menu', 'test', 'teacher'}:
+        raise ValueError('Unknown menu destination')
+    return [gr.update(visible=destination == name) for name in ('menu', 'test', 'teacher')]
+
+
+def build_app(qa_banner=None, *, public=False):
+    from ui.russian_study import available, build_study
+    study_enabled = not public and available() and not qa_banner
+    news_enabled = not public and not qa_banner and news_available()
     with gr.Blocks(title='DLPT-style Adaptive Test · Demo', analytics_enabled=False) as app:
         with gr.Column(elem_classes=['app-shell', 'demo-shell']):
-            gr.Markdown('# DLPT-style adaptive test')
-            gr.Markdown('Choose a reading or listening test. Difficulty adapts as you answer.\n\n'
-                        'Independent practice—not an official DLPT or an official score.', elem_classes=['demo-intro'])
-            report = gr.HTML(visible=False)
+            gr.Markdown('# Russian practice test' if public else '# Language practice')
+            if qa_banner:
+                gr.Markdown(qa_banner)
+            gr.Markdown('Independent practice · Results are unofficial and uncalibrated.', elem_classes=['demo-intro'])
             state, bundle, nonce = gr.State(), gr.State(), gr.State()
-            with gr.Column(elem_classes=['demo-setup']) as setup:
-                language = gr.Radio(['Russian', 'Chinese'], value='Russian', label='Choose your language')
-                skill = gr.Radio(['Reading', 'Listening'], value='Reading', label='Choose your test')
-                gr.Markdown('**One skill per test** · 12 questions · up to 30 minutes.\n\n'
-                            'In Listening, each recording plays twice, with a beep between listens. Answer every question, then submit. '
-                            'You cannot return to a submitted passage. Results appear at the end.')
-                begin = gr.Button('Begin test', variant='primary')
-            with gr.Column(visible=False, elem_classes=['demo-test']) as test:
-                gr.HTML('<div class="demo-test-title">Language comprehension · Practice assessment</div>')
-                with gr.Row(elem_classes=['demo-panels']):
-                    with gr.Column(scale=1, min_width=0, elem_classes=['demo-pane', 'demo-source'], elem_id='demo-source-pane'):
-                        orientation = gr.Markdown(visible=False)
-                        passage = gr.Markdown(visible=False, elem_classes=['passage-card'])
-                        audio = gr.HTML(visible=False, js_on_load=AUDIO_JS, elem_id='demo-audio-player')
-                        gr.HTML('<div class="demo-end-marker">End of passage</div>')
-                    with gr.Column(scale=1, min_width=0, elem_classes=['demo-pane', 'demo-questions'], elem_id='demo-question-pane'):
-                        gr.Markdown('### Questions')
-                        question_outputs, answers = [], []
-                        for i in range(cb.MAX_SLOTS):
-                            question_outputs.append(gr.Markdown(visible=False))
-                            answer = answer_radio(visible=False, label=f'Question {i+1}')
-                            question_outputs.append(answer)
-                            answers.append(answer)
-                        gr.HTML('<div class="demo-end-marker">End of questions for this passage</div>')
-                with gr.Row(elem_classes=['demo-status-bar']):
-                    status = gr.Markdown(visible=False)
-                    timer = gr.HTML(visible=False, js_on_load=TIMER_JS, elem_id='demo-section-timer')
-                    submit = gr.Button('Submit answers', variant='primary', visible=False)
+            # Only public family IDs, no identity, answers or secrets. This is a
+            # best-effort same-browser exposure memory, not an account system.
+            exposure = gr.BrowserState([], storage_key='dlpt-passage-families-v1',
+                                       secret='public-passage-family-exposure-v1')
+            if not public:
+                with gr.Column(visible=True) as menu:
+                    gr.Markdown('## What would you like to do?')
+                    with gr.Row():
+                        test_choice = gr.Button('Language test', variant='primary')
+                        teacher_choice = gr.Button('Teacher preview')
+                        if study_enabled:
+                            study_choice = gr.Button('Russian study')
+                        if news_enabled:
+                            news_choice = gr.Button('News Sprint')
+                    gr.Markdown('**Language test:** take an adaptive reading or listening assessment.\n\n'
+                                '**Teacher preview:** review authentic passages, recordings and answer keys.')
+                    if study_enabled:
+                        gr.Markdown('**Russian study** · Practice SLS listening, review weak skills, or join an approved pilot.')
+                    if news_enabled:
+                        gr.Markdown('**News Sprint** · Train with short Russian news clips at original speed.')
+            if news_enabled:
+                news_sprint.build_news(menu, news_choice)
+            if study_enabled:
+                study_screen, study_back = build_study(exposure)
+                study_choice.click(lambda: [gr.update(visible=False),gr.update(visible=True)],
+                                   outputs=[menu,study_screen])
+                study_back.click(lambda: [gr.update(visible=True),gr.update(visible=False)],
+                                 outputs=[menu,study_screen])
+            if not public:
+                from ui.teacher_preview import build_teacher_preview
+                with gr.Column(visible=False) as teacher_view:
+                    teacher_back = gr.Button('Back to main menu')
+                    teacher_audio = build_teacher_preview(exposure)
+            with gr.Column(visible=public) as assessment_view:
+                if not public:
+                    gr.Markdown('## Language test')
+                report = gr.HTML(visible=False, js_on_load=Path(__file__).with_name('review_audio.js').read_text(encoding='utf-8'))
+                with gr.Column(elem_classes=['demo-setup']) as setup:
+                    if public:
+                        language = gr.State('Russian')
+                        gr.Markdown('Choose a skill and a starting level. Each test uses original Russian material '
+                                    'at levels 1+ and 2. Sources and translations appear in your results.')
+                    else:
+                        test_back = gr.Button('Back to main menu')
+                        language = gr.Radio(['Russian', 'Chinese'], value='Russian', label='Choose your language')
+                    skill = gr.Radio(['Reading', 'Listening'], value='Reading', label='Choose your test')
+                    starting_level = gr.Radio(
+                        [('Preparation · Level 1+', '1+'), ('Advanced practice · Level 2', '2')],
+                        value='1+', label='Choose your starting difficulty')
+                    gr.Markdown('Your answers guide the next passage and your practice estimate.')
+                    gr.Markdown('This browser remembers authentic passages you have seen so they are not reused '
+                                'as fresh test material. This does not carry across devices or cleared browser storage.')
+                    gr.Markdown('**One skill per test** · about 12 questions · up to 30 minutes. '
+                                'Authentic passage question groups stay together.\n\n'
+                                'In Listening, each recording plays twice, with a beep between listens. Answer every question, then submit. '
+                                'You cannot return to a submitted passage. Results appear at the end.')
+                    begin = gr.Button('Begin test', variant='primary')
+                with gr.Column(visible=False, elem_classes=['demo-test']) as test:
+                    gr.HTML('<div class="demo-test-title">Language comprehension · Practice assessment</div>')
+                    with gr.Row(elem_classes=['demo-panels']):
+                        with gr.Column(scale=1, min_width=0, elem_classes=['demo-pane', 'demo-source'], elem_id='demo-source-pane'):
+                            orientation = gr.Markdown(visible=False)
+                            passage = gr.Markdown(visible=False, elem_classes=['passage-card'])
+                            audio = gr.HTML(visible=False, js_on_load=AUDIO_JS, elem_id='demo-audio-player')
+                            gr.HTML('<div class="demo-end-marker">End of passage</div>')
+                        with gr.Column(scale=1, min_width=0, elem_classes=['demo-pane', 'demo-questions'], elem_id='demo-question-pane'):
+                            gr.Markdown('### Questions')
+                            question_outputs, answers = [], []
+                            for i in range(cb.MAX_SLOTS):
+                                question_outputs.append(gr.Markdown(visible=False))
+                                answer = answer_radio(visible=False, label=f'Question {i+1}')
+                                question_outputs.append(answer)
+                                answers.append(answer)
+                            gr.HTML('<div class="demo-end-marker">End of questions for this passage</div>')
+                    with gr.Row(elem_classes=['demo-status-bar']):
+                        status = gr.Markdown(visible=False)
+                        timer = gr.HTML(visible=False, js_on_load=TIMER_JS, elem_id='demo-section-timer')
+                        submit = gr.Button('Submit answers', variant='primary', visible=False)
             event = gr.Textbox(elem_id='demo-audio-event', elem_classes=['event-bridge'])
             confirm_audio = gr.Button('Audio event', elem_id='demo-audio-confirm', elem_classes=['event-bridge'])
             expired = gr.Button('Timer event', elem_id='timer-expired-trigger', elem_classes=['event-bridge'])
             outputs = [state, bundle, nonce, status, timer, orientation, passage, audio,
                        *question_outputs, test, submit, report, setup, begin]
             common = dict(show_progress='minimal', concurrency_id='demo-events', concurrency_limit=1)
-            app.load(restore_demo, outputs=outputs, **common)
-            begin.click(start_demo, [language, skill], outputs, trigger_mode='once', **common)
-            submit.click(submit_demo, [state, bundle, nonce, *answers], outputs, trigger_mode='once', **common)
+            if not public:
+                views = [menu, assessment_view, teacher_view]
+                test_choice.click(lambda: menu_view('test'), outputs=views, **common)
+                teacher_choice.click(lambda: menu_view('teacher'), outputs=views, **common)
+                test_back.click(lambda: menu_view('menu'), outputs=views, **common)
+                if teacher_audio is not None:
+                    teacher_back.click(lambda: [*menu_view('menu'), gr.update(value=None, visible=False)],
+                                       outputs=[*views, teacher_audio], **common)
+                else:
+                    teacher_back.click(lambda: menu_view('menu'), outputs=views, **common)
+
+                def restore_with_view(request: gr.Request):
+                    result = restore_demo(request)
+                    restored = bool(request.query_params.get('resume'))
+                    return [*result, *menu_view('test' if restored else 'menu')]
+                app.load(restore_with_view, outputs=[*outputs, *views], **common)
+            def remember(result, seen=()):
+                families = set(seen or [])
+                if result[0]:
+                    families.update(result[0].seen_family_ids)
+                    if study_enabled and result[0].current_passage_id:
+                        from core.russian_study import remember_legacy
+                        remember_legacy([result[0].current_passage_id,*result[0].seen_family_ids])
+                return [*result, sorted({_browser_id(f) for f in families if isinstance(f, str)})]
+            begin.click(lambda *args: remember(start_demo(*args, public=public)), [language, skill, starting_level, exposure],
+                        [*outputs, exposure], trigger_mode='once', **common)
+            submit.click(lambda *args: remember(submit_demo(*args[:-1]), args[-1]), [state, bundle, nonce, *answers, exposure],
+                         [*outputs, exposure], trigger_mode='once', **common)
             confirm_audio.click(audio_event, [state, event], [state, submit, status],
                                 js="(s,e) => [s, document.querySelector('#demo-audio-event textarea, #demo-audio-event input').value]",
                                 trigger_mode='multiple', **common)

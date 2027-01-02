@@ -17,8 +17,12 @@ def promote(package_path, item_id, reviewer, notes, reuse_attested, manifest=MAN
     if not item:
         raise ValueError("Item ID not found")
     base = root if package_path.resolve() == manifest.resolve() else package_path.parent
+    if not reject and item.passage.provenance.get('supplied_review_status') == 'draft_teacher_review':
+        raise ValueError('Use the instructor workbench for explicit diagnostic and measurement approval of revised authentic content')
     if not reject:
         validate_item(item, base)
+        item.passage.status = 'active'
+        item.passage.provenance['diagnostic_eligible'] = 'true'
     item.review = Review(status="rejected" if reject else "approved", reviewer=reviewer,
                          notes=notes, reviewed_at=datetime.now(timezone.utc).isoformat(), reuse_attested=reuse_attested)
     shared = read_package(manifest) if manifest.exists() else ContentPackage()
@@ -37,6 +41,13 @@ def promote(package_path, item_id, reviewer, notes, reuse_attested, manifest=MAN
     if destination:
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(source.read_bytes())
+    if prior:
+        # Keep the exact prior decision and wording when revising or rejecting.
+        import hashlib
+        digest = hashlib.sha256(prior.model_dump_json().encode()).hexdigest()[:16]
+        archive = root / "data/assessment/revisions" / f"{prior.id}-v{prior.content_version}-{digest}.json"
+        if not archive.exists():
+            write_package(archive, ContentPackage(items=[prior]))
     write_package(manifest, merged)
 
 

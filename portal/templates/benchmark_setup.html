@@ -1,0 +1,25 @@
+<section class="card setup" id="benchmark">
+<p class="eyebrow">Measured performance · Week of {{ benchmark.week|date:"M j" }}</p>
+<h2>Weekly listening benchmark</h2>
+{% if benchmark.items %}<p><strong>10 unseen recordings ready</strong> · Reserved for the benchmark. Daily practice won’t use them.</p>{% endif %}
+<p>You’ll hear four unseen level 1+ passages and six at level 2. Each plays twice at normal speed with a beep between plays. Answer two multiple-choice questions per passage, one factual and one about a specific detail.</p>
+{% if not benchmark.pending and not benchmark.done %}<p>Allow 30 minutes. Expect about 40 seconds per recording at 1+ and 55 seconds at level 2. We screen for lesser-known news and check that all four choices sound believable before you listen.</p>{% endif %}
+{% if benchmark.done %}
+<p>You’ve submitted this week’s benchmark. A new week starts Sunday, {{ benchmark.next_week|date:"F j" }}, at midnight Pacific time.</p>
+<a href="/progress/#measured">See measured performance →</a>
+{% elif benchmark.pending %}
+<a href="/practice/{{ benchmark.pending.id }}/">Go to your running benchmark →</a>
+{% elif benchmark.ready %}
+<p>Stay on this screen. Leaving the tab, interrupting playback or running out of time ends the benchmark. Review opens after you submit all 20 answers.</p>
+<form method="post" id="benchmark-start">{% csrf_token %}
+<label class="check"><input type="checkbox" name="quiet" required value="yes">I’m in a quiet place.</label>
+<label class="check"><input type="checkbox" name="headphones" required value="yes">I’m using headphones.</label>
+<label class="check"><input type="checkbox" name="attention" required value="yes">I can give this my full attention.</label>
+<button name="benchmark" value="yes" class="primary">Start 30-minute benchmark</button>
+</form>
+{% elif benchmark.missing %}
+<p class="notice">Waiting for {% for level,n in benchmark.missing.items %}{{ n }} more at level {{ level }}{% if not forloop.last %} and {% endif %}{% endfor %}. Only unseen news that passes the extra weekly review qualifies. Daily practice is still available.</p>
+{% else %}
+<p class="notice">The available recordings would leave too little time to answer all 20 questions. The benchmark will open when a full set fits the time limit.</p>
+{% endif %}
+</section>

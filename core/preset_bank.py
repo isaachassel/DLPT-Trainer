@@ -4,7 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field, model_validator
 
@@ -15,6 +15,15 @@ from .validation import content_hash, validate_passage, validate_question
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "data/assessment/bank.json"
+
+# Editorial heuristics may not rewrite instructor-approved restricted source text.
+# Structural relationships, language, keys, operational status and audio hashes
+# are still mandatory. Exceptions are recorded individually in the private bank.
+SOURCE_REVIEW_EXCEPTIONS = frozenset({
+    'evidence_present', 'evidence_in_passage', 'evidence_not_entire_passage',
+    'listening_duration_proxy_limit', 'no_near_duplicate_choices',
+    'no_extreme_length_leak', 'no_absolute_word_leak', 'no_markup_artifacts',
+})
 
 
 def reject_secret_fields(value):
@@ -30,11 +39,12 @@ def reject_secret_fields(value):
 
 
 class Review(StrictModel):
-    status: Literal["draft", "approved", "rejected"] = "draft"
+    status: Literal["draft", "approved", "rejected", "pending_review", "approved_practice", "approved_diagnostic", "needs_revision", "retired"] = "draft"
     reviewer: str = ""
     reviewed_at: str = ""
     notes: str = "Pending pronunciation, naturalness, question and ILR review."
     reuse_attested: bool = False
+    measurement_attested: bool = False
 
 
 class Turn(StrictModel):
@@ -77,6 +87,8 @@ class ContentItem(StrictModel):
     audio_sha256: str | None = None
     recording: Recording = Field(default_factory=Recording)
     review: Review = Field(default_factory=Review)
+    authoring_record: dict[str, Any] = Field(default_factory=dict)
+    validation_exceptions: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def relationships(self):
@@ -95,10 +107,19 @@ class ContentItem(StrictModel):
                 raise ValueError("Transcript must match the speaker turns")
         if self.audio and (self.audio.id != p.audio_asset_id or self.audio.url):
             raise ValueError("Audio must match its passage and use a local path, never a provider URL")
-        if self.review.status == "approved" and not (
+        if self.review.status in {"approved", "approved_practice", "approved_diagnostic"} and not (
             self.review.reviewer.strip() and self.review.reviewed_at and self.review.reuse_attested
         ):
             raise ValueError("Approval requires a named reviewer, date and reuse attestation")
+        if self.review.status == 'approved_diagnostic' and not self.review.measurement_attested:
+            raise ValueError('Diagnostic approval requires measurement review attestation')
+        if self.validation_exceptions and not (
+            p.source_type == 'authentic/permission-granted'
+            and p.provenance.get('source_approval') == 'preapproved_as_reported_by_project_owner'
+            and self.review.reuse_attested
+            and set(self.validation_exceptions) <= SOURCE_REVIEW_EXCEPTIONS
+        ):
+            raise ValueError('Validation exceptions require documented source approval and permitted checks')
         return self
 
 
@@ -132,9 +153,12 @@ def local_asset(base: Path, name: str | None) -> Path:
 
 
 def validate_item(item: ContentItem, base: Path) -> None:
-    reports = [validate_passage(item.passage, item.questions)]
+    # Archival validation checks source integrity without making the item eligible.
+    passage = item.passage.model_copy(update={'status':'active'}) if item.review.status == 'retired' else item.passage
+    reports = [validate_passage(passage, item.questions)]
     reports += [validate_question(q, item.passage) for q in item.questions]
-    failures = [reason for report in reports for reason in report.failure_reasons]
+    failures = [reason for report in reports for reason in report.failure_reasons
+                if reason not in item.validation_exceptions]
     if failures:
         raise ValueError("; ".join(failures))
     if item.passage.skill == "listening":
@@ -159,11 +183,19 @@ def write_package(path: Path, package: ContentPackage) -> None:
 
 class PresetBank(ItemBank):
     """Read-only deployment snapshot. Invalid approved items fail closed with warnings."""
-    def __init__(self, manifest: Path = MANIFEST, asset_root: Path = ROOT):
+    def __init__(self, manifest: Path = MANIFEST, asset_root: Path = ROOT,
+                 *, private_manifest: Path | None = None):
         super().__init__(manifest)
         self.asset_root = asset_root
         self.reviewed_items: dict[str, ContentItem] = {}
         self.pending_count = 0
+        self.private_manifest = private_manifest
+
+    def eligible(self, item):
+        from .private_presets import training_only
+        return (not training_only(item.passage) and item.review.status in {"approved", "approved_diagnostic"}
+                and item.passage.provenance.get("diagnostic_eligible") != "false"
+                and item.passage.status != "retired")
 
     def load(self):
         if self._loaded:
@@ -173,8 +205,17 @@ class PresetBank(ItemBank):
         except (OSError, ValueError):
             self.load_warnings.append("Preset manifest is missing or invalid. Run the local curator validate command.")
             package = ContentPackage()
-        for item in package.items:
-            if item.review.status != "approved":
+        packages = [package]
+        if self.private_manifest:
+            # An explicitly enabled private bank must never silently disappear.
+            private = read_package(self.private_manifest)
+            all_ids = [i.id for p in [package, private] for i in p.items]
+            if len(all_ids) != len(set(all_ids)):
+                raise ValueError('Private preset IDs collide with existing content')
+            ContentPackage(items=[*package.items, *private.items])
+            packages.append(private)
+        for item in (i for p in packages for i in p.items):
+            if not self.eligible(item):
                 self.pending_count += 1
                 continue
             try:
@@ -193,6 +234,16 @@ class PresetBank(ItemBank):
         self._reindex()
         self._loaded = True
         return self
+
+    def _bundle_validation_ok(self, passage, questions):
+        item = self.reviewed_items.get(passage.id)
+        if not item or not item.validation_exceptions:
+            return super()._bundle_validation_ok(passage, questions)
+        try:
+            validate_item(item.model_copy(update={'passage': passage, 'questions': questions}), self.asset_root)
+        except ValueError:
+            return False
+        return True
 
     def active_passages(self, skill, language=None):
         # Recheck files: a removed/corrupted asset must never trigger a remote fallback.
@@ -214,6 +265,28 @@ class PresetBank(ItemBank):
 
     def append_validated_bundle(self, *args, **kwargs):
         raise PermissionError("Shared preset content is managed only by the local curator CLI")
+
+
+class PublicTestBank(PresetBank):
+    """Separate, practice-only roster. Never fall back to the diagnostic catalog."""
+
+    def __init__(self, root=ROOT):
+        super().__init__(root / 'data/public_test/bank.json', root)
+        self.allocations = json.loads((root / 'data/specs/public_allocations.json').read_bytes())
+
+    def eligible(self, item):
+        p = item.passage
+        allocation = self.allocations.get(p.id, {})
+        return (item.review.status == 'approved_practice' and p.status == 'active'
+                and p.language == 'ru' and p.source_type == 'authentic/open-licensed'
+                and p.provenance.get('distribution_scope') == 'public_test_only'
+                and allocation.get('family') == p.family_id
+                and allocation.get('source') == p.provenance.get('source_original_url')
+                and ((p.skill == 'reading' and not item.audio and p.authenticity == 'authentic_reading')
+                     or (p.skill == 'listening' and p.authenticity == 'authentic_audio'
+                         and item.audio and not item.audio.synthetic_tts
+                         and item.audio.path == f'data/public_test/audio/{item.audio_sha256}.mp3'
+                         and 'mp3:' + item.audio_sha256 in allocation.get('tokens', []))))
 
 
 class PracticeBank(ItemBank):
@@ -245,6 +318,11 @@ class PracticeBank(ItemBank):
             self._reindex()
             self._loaded = True
         return self
+
+    def _bundle_validation_ok(self, passage, questions):
+        if self.approved_bank and passage.id in self.approved_bank.passages:
+            return self.approved_bank._bundle_validation_ok(passage, questions)
+        return super()._bundle_validation_ok(passage, questions)
 
     def active_passages(self, skill, language=None):
         approved_ids = {p.id for p in self.approved_bank.active_passages(skill, language)}

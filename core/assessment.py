@@ -112,10 +112,13 @@ def select(state: SessionState, bank, history=None):
     if history:
         seen.update(history.seen_passage_ids)
     hashes = {content_hash(bank.passages[pid].passage_ru) for pid in seen if pid in bank.passages}
+    families = set(state.seen_family_ids) | (set(history.seen_family_ids) if history else set())
     allowed = set(ilr_range(state.minimum_ilr, state.maximum_ilr))
     candidates = []
     for passage in bank.active_passages(state.active_skill, state.language):
         questions = bank.get_questions(passage.id)
+        if passage.family_id and passage.family_id in families:
+            continue
         if passage.id in seen or content_hash(passage.passage_ru) in hashes or not questions:
             continue
         if not {q.target_ilr for q in questions}.issubset(allowed):
@@ -131,6 +134,9 @@ def select(state: SessionState, bank, history=None):
         difficulty = sum(ILR_THETA[q.target_ilr] for q in questions) / len(questions)
         topic_penalty = int(bool(state.topics) and passage.topic not in state.topics)
         competency_matches = sum(q.question_type in state.competencies for q in questions)
-        return (abs(theta - difficulty), topic_penalty, -competency_matches,
-                state.topic_exposure.get(passage.topic, 0), passage.id)
+        from .passage_specs import authenticity
+        authentic_penalty = int(authenticity(passage) not in {'authentic_audio','authentic_reading'})
+        return (abs(theta - difficulty), authentic_penalty, topic_penalty, -competency_matches,
+                state.topic_exposure.get(passage.topic, 0), state.genre_exposure.get(passage.genre,0),
+                sum(state.question_type_exposure.get(q.question_type,0) for q in questions)/len(questions), passage.id)
     return min(candidates, key=rank)

@@ -14,7 +14,9 @@ def test_spaces_automatically_enables_hosted_safeguards(monkeypatch):
     monkeypatch.setenv('SPACE_ID', 'owner/demo')
     assert is_hosted_demo()
     settings = launch_kwargs()
-    assert settings['allowed_paths'] == [str((ROOT / 'data/assessment/audio').resolve())]
+    expected = [str((ROOT / 'data/public_test/audio').resolve())]
+    assert settings['allowed_paths'] == expected
+    assert str(ROOT / 'data/teacher_preview/catalog.json') in settings['blocked_paths']
     assert str(ROOT / 'storage') in settings['blocked_paths']
     assert str(ROOT / '.env') in settings['blocked_paths']
 
@@ -33,13 +35,17 @@ def test_local_preview_keeps_its_existing_behavior(monkeypatch):
     monkeypatch.delenv('SPACE_ID', raising=False)
     monkeypatch.delenv('DEMO_HOSTED', raising=False)
     assert not is_hosted_demo()
-    assert 'blocked_paths' not in launch_kwargs()
+    settings = launch_kwargs()
+    assert str(ROOT / 'data/content_packs') in settings['blocked_paths']
+    assert str(ROOT / 'data/assessment/bank.json') in settings['blocked_paths']
+    assert str(ROOT / 'storage') not in settings['blocked_paths']
 
 
 def test_deployment_allowlist_excludes_private_local_data():
     names = {p.relative_to(ROOT).as_posix() for p in package_files()}
-    assert {'app.py', 'core/demo_reporting.py', 'ui/demo_audio.js', 'data/assessment/bank.json'} <= names
-    assert len([n for n in names if n.endswith('.mp3')]) == 38
+    assert {'app.py', 'core/demo_reporting.py', 'ui/demo_audio.js', 'data/public_test/bank.json'} <= names
+    assert len([n for n in names if n.startswith('data/public_test/') and n.endswith('.mp3')]) == 12
+    assert not any(n.startswith(('data/teacher_preview/', 'data/assessment/')) for n in names)
     assert not any(n.startswith(('storage/', '.git/', '.venv/', 'tests/', 'data/pilots/')) for n in names)
     assert not any('.env' in n or '__pycache__' in n or n.endswith('.pyc') for n in names)
 
