@@ -60,6 +60,19 @@ def test_packager_refuses_missing_input(tmp_path):
         package_files(tmp_path)
 
 
+def test_local_studio_is_not_shipped_in_either_web_app(monkeypatch):
+    from scripts.package_demo import legacy_files
+    # The private builder normally writes the teacher snapshot separately.
+    monkeypatch.setattr('scripts.prepare_teacher_preview.prepare', lambda root: [])
+    for build in (package_files, legacy_files):
+        names = {p.relative_to(ROOT).as_posix() for p in build()}
+        assert 'core/russian_study.py' in names
+        assert not any(name.startswith(('data/study/', 'storage/', 'study_app.py',
+                                        'core/ales', 'core/study', 'ui/study', 'core/vocabulary',
+                                        'ui/vocabulary', 'core/lesson_study', 'ui/lesson_study'))
+                       for name in names)
+
+
 def test_browser_upload_launcher_unpacks_paths_and_rejects_escape(tmp_path):
     import zipfile
     from scripts.launch_space import unpack

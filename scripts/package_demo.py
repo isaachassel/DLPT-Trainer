@@ -10,6 +10,20 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 
+def hosted_files(root: Path):
+    """Shared package inputs. Keep the local vocabulary studio out of both Spaces."""
+    local_only = {
+        'core/ales.py', 'core/lesson_study.py', 'core/study_content.py',
+        'core/study_scheduler.py', 'core/study_store.py', 'core/vocabulary.py',
+        'core/vocabulary_check.py', 'ui/lesson_study.py', 'ui/study.py',
+        'ui/vocabulary_check.py',
+    }
+    for pattern in ('core/*.py', 'ui/*.py', 'ui/*.js', 'data/schemas/*.json', 'data/specs/*.json'):
+        for path in root.glob(pattern):
+            if path.relative_to(root).as_posix() not in local_only:
+                yield path
+
+
 def validate_authentic_audio(item, root):
     """Separate release path for attributed radio excerpts, never a TTS exception."""
     from core.preset_bank import ContentItem, validate_item
@@ -39,8 +53,7 @@ def validate_authentic_audio(item, root):
 
 def legacy_files(root: Path = ROOT) -> list[Path]:
     paths = [root / name for name in ("app.py", "requirements.txt", "LICENSE")]
-    for pattern in ("core/*.py", "ui/*.py", "ui/*.js", "data/schemas/*.json", "data/specs/*.json"):
-        paths.extend(root.glob(pattern))
+    paths.extend(hosted_files(root))
     # Only ship active manifest references, never retired/orphan recordings.
     bank_path = root / "data/assessment/bank.json"
     if not bank_path.is_file():
@@ -110,8 +123,7 @@ def package_files(root: Path = ROOT) -> list[Path]:
         if not intro.is_file() or hashlib.sha256(intro.read_bytes()).hexdigest() != digest:
             raise ValueError('Missing or changed public audio introduction')
         paths.append(intro)
-    for pattern in ('core/*.py', 'ui/*.py', 'ui/*.js', 'data/schemas/*.json', 'data/specs/*.json'):
-        paths.extend(p for p in root.glob(pattern) if p.relative_to(root).as_posix() != 'ui/teacher_preview.py')
+    paths.extend(p for p in hosted_files(root) if p != root / 'ui/teacher_preview.py')
     for item in bank.reviewed_items.values():
         p = item.passage
         info = p.provenance

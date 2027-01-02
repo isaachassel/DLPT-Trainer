@@ -1,0 +1,481 @@
+{
+  "version": 1,
+  "recordings": {
+    "vocab_family": {
+      "path": "data/study/audio/vocab_family.mp3",
+      "sha256": "afa31c5cb43f1fb774115fc8b8aa73b7c59e05d914dbf5000c989b0ce7cb67f9",
+      "duration_seconds": 31.28,
+      "script_fingerprint": "dbc0d441c372da1ea446fd430bbe306f35cbfbef6b701ad225fe2329f70c105c",
+      "generated_at": "2026-11-05T04:22:04.304479+00:00",
+      "provider": "ElevenLabs",
+      "model": "eleven_v3",
+      "voice_ids": {
+        "A": "cgSgspJ2msm6clMCkdW9",
+        "B": "cjVigY5qzO86Huf0OWal"
+      },
+      "account_tier": "starter",
+      "input_characters": 458,
+      "commercial_use": true,
+      "attribution_required": false,
+      "model_status": "generally_available",
+      "terms_checked": "2026-11-04",
+      "sources": [
+        "https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform",
+        "https://elevenlabs.io/blog/eleven-v3-is-now-generally-available",
+        "https://elevenlabs.io/terms-of-use",
+        "https://elevenlabs.io/service-specific-terms",
+        "https://elevenlabs.io/elevenapi-terms",
+        "https://elevenlabs.io/speech-engine-terms"
+      ],
+      "approval": "Standing owner approval of the Jessica/Eric Eleven v3 method; no individual human listening review claimed"
+    },
+    "vocab_classroom": {
+      "path": "data/study/audio/vocab_classroom.mp3",
+      "sha256": "d35c480ecf03a85db87a583dd579714d667b6c9476c0b326d7ef75d5e3c332ca",
+      "duration_seconds": 37.28,
+      "script_fingerprint": "248d4d976fd888c7c6f467d3c6b9152b26b8a1a356dc9ea824739c4b1ae4bab7",
+      "generated_at": "2026-11-05T04:22:15.306073+00:00",
+      "provider": "ElevenLabs",
+      "model": "eleven_v3",
+      "voice_ids": {
+        "A": "cgSgspJ2msm6clMCkdW9",
+        "B": "cjVigY5qzO86Huf0OWal"
+      },
+      "account_tier": "starter",
+      "input_characters": 537,
+      "commercial_use": true,
+      "attribution_required": false,
+      "model_status": "generally_available",
+      "terms_checked": "2026-11-04",
+      "sources": [
+        "https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform",
+        "https://elevenlabs.io/blog/eleven-v3-is-now-generally-available",
+        "https://elevenlabs.io/terms-of-use",
+        "https://elevenlabs.io/service-specific-terms",
+        "https://elevenlabs.io/elevenapi-terms",
+        "https://elevenlabs.io/speech-engine-terms"
+      ],
+      "approval": "Standing owner approval of the Jessica/Eric Eleven v3 method; no individual human listening review claimed"
+    },
+    "vocab_clothing": {
+      "path": "data/study/audio/vocab_clothing.mp3",
+      "sha256": "074aa8183e8c3673deb827c91b0658c4c175518f1155f05ddedd08e83aaaafd1",
+      "duration_seconds": 37.76,
+      "script_fingerprint": "fa7fb8617c8bb2a6e3dfa3f15f32cfabdcb19886d6f4515cb8704b097428b170",
+      "generated_at": "2026-11-05T04:22:27.056994+00:00",
+      "provider": "ElevenLabs",
+      "model": "eleven_v3",
+      "voice_ids": {
+        "A": "cgSgspJ2msm6clMCkdW9",
+        "B": "cjVigY5qzO86Huf0OWal"
+      },
+      "account_tier": "starter",
+      "input_characters": 532,
+      "commercial_use": true,
+      "attribution_required": false,
+      "model_status": "generally_available",
+      "terms_checked": "2026-11-04",
+      "sources": [
+        "https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform",
+        "https://elevenlabs.io/blog/eleven-v3-is-now-generally-available",
+        "https://elevenlabs.io/terms-of-use",
+        "https://elevenlabs.io/service-specific-terms",
+        "https://elevenlabs.io/elevenapi-terms",
+        "https://elevenlabs.io/speech-engine-terms"
+      ],
+      "approval": "Standing owner approval of the Jessica/Eric Eleven v3 method; no individual human listening review claimed"
+    },
+    "vocab_travel": {
+      "path": "data/study/audio/vocab_travel.mp3",
+      "sha256": "0edd1dc38edd263d2972039e071e83e959bc6e11160e36900a08e91c6b0a62c7",
+      "duration_seconds": 40.32,
+      "script_fingerprint": "9126cb19c1a3045cc855a42fc849da3af77bc78a7b0b85123f73d707349da402",
+      "generated_at": "2026-11-05T04:22:40.863036+00:00",
+      "provider": "ElevenLabs",
+      "model": "eleven_v3",
+      "voice_ids": {
+        "A": "cgSgspJ2msm6clMCkdW9",
+        "B": "cjVigY5qzO86Huf0OWal"
+      },
+      "account_tier": "starter",
+      "input_characters": 575,
+      "commercial_use": true,
+      "attribution_required": false,
+      "model_status": "generally_available",
+      "terms_checked": "2026-11-04",
+      "sources": [
+        "https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform",
+        "https://elevenlabs.io/blog/eleven-v3-is-now-generally-available",
+        "https://elevenlabs.io/terms-of-use",
+        "https://elevenlabs.io/service-specific-terms",
+        "https://elevenlabs.io/elevenapi-terms",
+        "https://elevenlabs.io/speech-engine-terms"
+      ],
+      "approval": "Standing owner approval of the Jessica/Eric Eleven v3 method; no individual human listening review claimed"
+    },
+    "vocab_health": {
+      "path": "data/study/audio/vocab_health.mp3",
+      "sha256": "e558784d9de234d53f94001fe1320d5d5599a623d3f36d49be499c19819dd1aa",
+      "duration_seconds": 36.16,
+      "script_fingerprint": "9ac08ebb65bc02c5ddf048dd8af5808c92f580255baf358ec15dbc909141c3db",
+      "generated_at": "2026-11-05T04:22:55.125941+00:00",
+      "provider": "ElevenLabs",
+      "model": "eleven_v3",
+      "voice_ids": {
+        "A": "cgSgspJ2msm6clMCkdW9",
+        "B": "cjVigY5qzO86Huf0OWal"
+      },
+      "account_tier": "starter",
+      "input_characters": 531,
+      "commercial_use": true,
+      "attribution_required": false,
+      "model_status": "generally_available",
+      "terms_checked": "2026-11-04",
+      "sources": [
+        "https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform",
+        "https://elevenlabs.io/blog/eleven-v3-is-now-generally-available",
+        "https://elevenlabs.io/terms-of-use",
+        "https://elevenlabs.io/service-specific-terms",
+        "https://elevenlabs.io/elevenapi-terms",
+        "https://elevenlabs.io/speech-engine-terms"
+      ],
+      "approval": "Standing owner approval of the Jessica/Eric Eleven v3 method; no individual human listening review claimed"
+    },
+    "vocab_housing": {
+      "path": "data/study/audio/vocab_housing.mp3",
+      "sha256": "9d85d13b5eb78eba75dc7456dbab31929870de01a4e1fb572c334885dffdff07",
+      "duration_seconds": 38.64,
+      "script_fingerprint": "d344838e849787cc49907c0e5b7c6e6880abc744dc2d241907adadb6817035f0",
+      "generated_at": "2026-11-05T04:23:07.053454+00:00",
+      "provider": "ElevenLabs",
+      "model": "eleven_v3",
+      "voice_ids": {
+        "A": "cgSgspJ2msm6clMCkdW9",
+        "B": "cjVigY5qzO86Huf0OWal"
+      },
+      "account_tier": "starter",
+      "input_characters": 559,
+      "commercial_use": true,
+      "attribution_required": false,
+      "model_status": "generally_available",
+      "terms_checked": "2026-11-04",
+      "sources": [
+        "https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform",
+        "https://elevenlabs.io/blog/eleven-v3-is-now-generally-available",
+        "https://elevenlabs.io/terms-of-use",
+        "https://elevenlabs.io/service-specific-terms",
+        "https://elevenlabs.io/elevenapi-terms",
+        "https://elevenlabs.io/speech-engine-terms"
+      ],
+      "approval": "Standing owner approval of the Jessica/Eric Eleven v3 method; no individual human listening review claimed"
+    },
+    "vocab_industry": {
+      "path": "data/study/audio/vocab_industry.mp3",
+      "sha256": "264a6ac7d959aeae817d406ff73fbbe0af683ebc01ad2ff9f39073c5bf2c0d1b",
+      "duration_seconds": 44.4,
+      "script_fingerprint": "85647797d134d5b9df792e09e195ff0473817623b75c1432e2adcf54d1947c95",
+      "generated_at": "2026-11-05T04:23:19.776839+00:00",
+      "provider": "ElevenLabs",
+      "model": "eleven_v3",
+      "voice_ids": {
+        "A": "cgSgspJ2msm6clMCkdW9",
+        "B": "cjVigY5qzO86Huf0OWal"
+      },
+      "account_tier": "starter",
+      "input_characters": 657,
+      "commercial_use": true,
+      "attribution_required": false,
+      "model_status": "generally_available",
+      "terms_checked": "2026-11-04",
+      "sources": [
+        "https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform",
+        "https://elevenlabs.io/blog/eleven-v3-is-now-generally-available",
+        "https://elevenlabs.io/terms-of-use",
+        "https://elevenlabs.io/service-specific-terms",
+        "https://elevenlabs.io/elevenapi-terms",
+        "https://elevenlabs.io/speech-engine-terms"
+      ],
+      "approval": "Standing owner approval of the Jessica/Eric Eleven v3 method; no individual human listening review claimed"
+    },
+    "vocab_government": {
+      "path": "data/study/audio/vocab_government.mp3",
+      "sha256": "f118dda98d96e9cfebcafcb70390b968f0dba1c3581d237998fbb4b12a1dcd59",
+      "duration_seconds": 47.76,
+      "script_fingerprint": "1b53450b28836bd7d0b46d5d04cc782d1bfbbbabbcda07d78b67e5ff25cacae7",
+      "generated_at": "2026-11-05T04:23:34.572988+00:00",
+      "provider": "ElevenLabs",
+      "model": "eleven_v3",
+      "voice_ids": {
+        "A": "cgSgspJ2msm6clMCkdW9",
+        "B": "cjVigY5qzO86Huf0OWal"
+      },
+      "account_tier": "starter",
+      "input_characters": 715,
+      "commercial_use": true,
+      "attribution_required": false,
+      "model_status": "generally_available",
+      "terms_checked": "2026-11-04",
+      "sources": [
+        "https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform",
+        "https://elevenlabs.io/blog/eleven-v3-is-now-generally-available",
+        "https://elevenlabs.io/terms-of-use",
+        "https://elevenlabs.io/service-specific-terms",
+        "https://elevenlabs.io/elevenapi-terms",
+        "https://elevenlabs.io/speech-engine-terms"
+      ],
+      "approval": "Standing owner approval of the Jessica/Eric Eleven v3 method; no individual human listening review claimed"
+    },
+    "vocab_weather": {
+      "path": "data/study/audio/vocab_weather.mp3",
+      "sha256": "86bdbad0e55b0f0a98945f1692821c84efbb728522dda5abed4c7e344c1d34db",
+      "duration_seconds": 44.64,
+      "script_fingerprint": "23db8885e9b6b24b10be043a174bdba5fd4cdf2dd504eb913b7860f3cf63fb91",
+      "generated_at": "2026-11-05T04:23:48.867697+00:00",
+      "provider": "ElevenLabs",
+      "model": "eleven_v3",
+      "voice_ids": {
+        "A": "cgSgspJ2msm6clMCkdW9",
+        "B": "cjVigY5qzO86Huf0OWal"
+      },
+      "account_tier": "starter",
+      "input_characters": 644,
+      "commercial_use": true,
+      "attribution_required": false,
+      "model_status": "generally_available",
+      "terms_checked": "2026-11-04",
+      "sources": [
+        "https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform",
+        "https://elevenlabs.io/blog/eleven-v3-is-now-generally-available",
+        "https://elevenlabs.io/terms-of-use",
+        "https://elevenlabs.io/service-specific-terms",
+        "https://elevenlabs.io/elevenapi-terms",
+        "https://elevenlabs.io/speech-engine-terms"
+      ],
+      "approval": "Standing owner approval of the Jessica/Eric Eleven v3 method; no individual human listening review claimed"
+    },
+    "vocab_l32_services": {
+      "path": "data/study/audio/vocab_l32_services.mp3",
+      "sha256": "55110531d6a9fc007b83585be7cfb16f48e61a267a96b4430000fac4f9228315",
+      "duration_seconds": 41.76,
+      "script_fingerprint": "a482ae49d0713ca2be1b1c7df66d5e6897a98e5b71d5c9996b02767f68b89c9e",
+      "generated_at": "2026-11-09T00:14:22.932568+00:00",
+      "provider": "ElevenLabs",
+      "model": "eleven_v3",
+      "voice_ids": {
+        "A": "cgSgspJ2msm6clMCkdW9",
+        "B": "cjVigY5qzO86Huf0OWal"
+      },
+      "account_tier": "starter",
+      "input_characters": 575,
+      "commercial_use": true,
+      "attribution_required": false,
+      "model_status": "generally_available",
+      "terms_checked": "2026-11-08",
+      "sources": [
+        "https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform",
+        "https://elevenlabs.io/blog/eleven-v3-is-now-generally-available",
+        "https://elevenlabs.io/terms-of-use",
+        "https://elevenlabs.io/service-specific-terms",
+        "https://elevenlabs.io/elevenapi-terms",
+        "https://elevenlabs.io/speech-engine-terms"
+      ],
+      "approval": "Standing owner approval of the Jessica/Eric Eleven v3 method; no individual human listening review claimed"
+    },
+    "vocab_l32_museum": {
+      "path": "data/study/audio/vocab_l32_museum.mp3",
+      "sha256": "f62d4ca7eedea8f59e337a848dbf87da921b34a788202d2e3d652e745671d70f",
+      "duration_seconds": 36.4,
+      "script_fingerprint": "1654c27f897a26d737d93708b9b301e91d45aba0b7a089da144bac83551e3cb4",
+      "generated_at": "2026-11-09T00:14:38.645079+00:00",
+      "provider": "ElevenLabs",
+      "model": "eleven_v3",
+      "voice_ids": {
+        "A": "cgSgspJ2msm6clMCkdW9",
+        "B": "cjVigY5qzO86Huf0OWal"
+      },
+      "account_tier": "starter",
+      "input_characters": 520,
+      "commercial_use": true,
+      "attribution_required": false,
+      "model_status": "generally_available",
+      "terms_checked": "2026-11-08",
+      "sources": [
+        "https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform",
+        "https://elevenlabs.io/blog/eleven-v3-is-now-generally-available",
+        "https://elevenlabs.io/terms-of-use",
+        "https://elevenlabs.io/service-specific-terms",
+        "https://elevenlabs.io/elevenapi-terms",
+        "https://elevenlabs.io/speech-engine-terms"
+      ],
+      "approval": "Standing owner approval of the Jessica/Eric Eleven v3 method; no individual human listening review claimed"
+    },
+    "vocab_l32_supplies": {
+      "path": "data/study/audio/vocab_l32_supplies.mp3",
+      "sha256": "349bf57a95a14dace5bc6dcd9cfc55038e14e5b7a664c8b8be852bcf7c0ca1c3",
+      "duration_seconds": 37.36,
+      "script_fingerprint": "c3dcbd9d731f76e82aa201e05b4b1989c8cd7d97a8c1548ee8e4810ced7c8f76",
+      "generated_at": "2026-11-09T00:14:50.646850+00:00",
+      "provider": "ElevenLabs",
+      "model": "eleven_v3",
+      "voice_ids": {
+        "A": "cgSgspJ2msm6clMCkdW9",
+        "B": "cjVigY5qzO86Huf0OWal"
+      },
+      "account_tier": "starter",
+      "input_characters": 555,
+      "commercial_use": true,
+      "attribution_required": false,
+      "model_status": "generally_available",
+      "terms_checked": "2026-11-08",
+      "sources": [
+        "https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform",
+        "https://elevenlabs.io/blog/eleven-v3-is-now-generally-available",
+        "https://elevenlabs.io/terms-of-use",
+        "https://elevenlabs.io/service-specific-terms",
+        "https://elevenlabs.io/elevenapi-terms",
+        "https://elevenlabs.io/speech-engine-terms"
+      ],
+      "approval": "Standing owner approval of the Jessica/Eric Eleven v3 method; no individual human listening review claimed"
+    },
+    "vocab_l32_movement": {
+      "path": "data/study/audio/vocab_l32_movement.mp3",
+      "sha256": "c05d534e9011363d23f26932f4a3e09dbcd5f02b704ca44efdb049bd8449588b",
+      "duration_seconds": 38.08,
+      "script_fingerprint": "f1beef8001709270f1c39a72866110a36e5d06d998da0d5792a084981e18b756",
+      "generated_at": "2026-11-09T00:15:01.885711+00:00",
+      "provider": "ElevenLabs",
+      "model": "eleven_v3",
+      "voice_ids": {
+        "A": "cgSgspJ2msm6clMCkdW9",
+        "B": "cjVigY5qzO86Huf0OWal"
+      },
+      "account_tier": "starter",
+      "input_characters": 579,
+      "commercial_use": true,
+      "attribution_required": false,
+      "model_status": "generally_available",
+      "terms_checked": "2026-11-08",
+      "sources": [
+        "https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform",
+        "https://elevenlabs.io/blog/eleven-v3-is-now-generally-available",
+        "https://elevenlabs.io/terms-of-use",
+        "https://elevenlabs.io/service-specific-terms",
+        "https://elevenlabs.io/elevenapi-terms",
+        "https://elevenlabs.io/speech-engine-terms"
+      ],
+      "approval": "Standing owner approval of the Jessica/Eric Eleven v3 method; no individual human listening review claimed"
+    },
+    "vocab_l32_orders": {
+      "path": "data/study/audio/vocab_l32_orders.mp3",
+      "sha256": "09c7be35660d491462062a4d89649702df54702f7b724fdc2d12ec7a23d7487d",
+      "duration_seconds": 43.12,
+      "script_fingerprint": "1e269cecbfbdeaa09647170f64985bd2dbc7400841870a5c4c21b896f1d857a7",
+      "generated_at": "2026-11-09T00:15:12.617623+00:00",
+      "provider": "ElevenLabs",
+      "model": "eleven_v3",
+      "voice_ids": {
+        "A": "cgSgspJ2msm6clMCkdW9",
+        "B": "cjVigY5qzO86Huf0OWal"
+      },
+      "account_tier": "starter",
+      "input_characters": 595,
+      "commercial_use": true,
+      "attribution_required": false,
+      "model_status": "generally_available",
+      "terms_checked": "2026-11-08",
+      "sources": [
+        "https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform",
+        "https://elevenlabs.io/blog/eleven-v3-is-now-generally-available",
+        "https://elevenlabs.io/terms-of-use",
+        "https://elevenlabs.io/service-specific-terms",
+        "https://elevenlabs.io/elevenapi-terms",
+        "https://elevenlabs.io/speech-engine-terms"
+      ],
+      "approval": "Standing owner approval of the Jessica/Eric Eleven v3 method; no individual human listening review claimed"
+    },
+    "vocab_l32_history": {
+      "path": "data/study/audio/vocab_l32_history.mp3",
+      "sha256": "a8a207d55daecd6681e6c98872e4b0c9c91864f8f89d69181dbda73407b220ae",
+      "duration_seconds": 36.48,
+      "script_fingerprint": "940a278252b8832df4e3b7e2b0e4db9e6452a4524c613f18eb8cc43c0df88478",
+      "generated_at": "2026-11-09T00:15:25.477491+00:00",
+      "provider": "ElevenLabs",
+      "model": "eleven_v3",
+      "voice_ids": {
+        "A": "cgSgspJ2msm6clMCkdW9",
+        "B": "cjVigY5qzO86Huf0OWal"
+      },
+      "account_tier": "starter",
+      "input_characters": 548,
+      "commercial_use": true,
+      "attribution_required": false,
+      "model_status": "generally_available",
+      "terms_checked": "2026-11-08",
+      "sources": [
+        "https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform",
+        "https://elevenlabs.io/blog/eleven-v3-is-now-generally-available",
+        "https://elevenlabs.io/terms-of-use",
+        "https://elevenlabs.io/service-specific-terms",
+        "https://elevenlabs.io/elevenapi-terms",
+        "https://elevenlabs.io/speech-engine-terms"
+      ],
+      "approval": "Standing owner approval of the Jessica/Eric Eleven v3 method; no individual human listening review claimed"
+    },
+    "vocab_l32_hospital": {
+      "path": "data/study/audio/vocab_l32_hospital.mp3",
+      "sha256": "0f7cb15257177060d9bc464fdfff8c06aa52e4fd03659766567777c2bdcab1f7",
+      "duration_seconds": 36.4,
+      "script_fingerprint": "60a4c504c0d9fca429d99a441b717ada64fe2999b05e069ba43a00368a715f62",
+      "generated_at": "2026-11-09T00:15:36.710938+00:00",
+      "provider": "ElevenLabs",
+      "model": "eleven_v3",
+      "voice_ids": {
+        "A": "cgSgspJ2msm6clMCkdW9",
+        "B": "cjVigY5qzO86Huf0OWal"
+      },
+      "account_tier": "starter",
+      "input_characters": 520,
+      "commercial_use": true,
+      "attribution_required": false,
+      "model_status": "generally_available",
+      "terms_checked": "2026-11-08",
+      "sources": [
+        "https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform",
+        "https://elevenlabs.io/blog/eleven-v3-is-now-generally-available",
+        "https://elevenlabs.io/terms-of-use",
+        "https://elevenlabs.io/service-specific-terms",
+        "https://elevenlabs.io/elevenapi-terms",
+        "https://elevenlabs.io/speech-engine-terms"
+      ],
+      "approval": "Standing owner approval of the Jessica/Eric Eleven v3 method; no individual human listening review claimed"
+    },
+    "vocab_l32_report": {
+      "path": "data/study/audio/vocab_l32_report.mp3",
+      "sha256": "42673601cf63692c870326101dedda53ae345ea18b7adee711487a76c067ad2b",
+      "duration_seconds": 43.92,
+      "script_fingerprint": "d24bbad5582f50e234143cafbabb1c971ed30690101a70e8ab5e192ee5df31da",
+      "generated_at": "2026-11-09T00:15:47.634756+00:00",
+      "provider": "ElevenLabs",
+      "model": "eleven_v3",
+      "voice_ids": {
+        "A": "cgSgspJ2msm6clMCkdW9",
+        "B": "cjVigY5qzO86Huf0OWal"
+      },
+      "account_tier": "starter",
+      "input_characters": 649,
+      "commercial_use": true,
+      "attribution_required": false,
+      "model_status": "generally_available",
+      "terms_checked": "2026-11-08",
+      "sources": [
+        "https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform",
+        "https://elevenlabs.io/blog/eleven-v3-is-now-generally-available",
+        "https://elevenlabs.io/terms-of-use",
+        "https://elevenlabs.io/service-specific-terms",
+        "https://elevenlabs.io/elevenapi-terms",
+        "https://elevenlabs.io/speech-engine-terms"
+      ],
+      "approval": "Standing owner approval of the Jessica/Eric Eleven v3 method; no individual human listening review claimed"
+    }
+  }
+}

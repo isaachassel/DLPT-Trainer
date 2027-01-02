@@ -21,9 +21,22 @@ pinned: false
 
 The public catalog lives under `data/public_test/`. See the [source and license notice](data/public_test/NOTICE.md). Never recycle published sources into Assessment. Preserve all entries in `data/specs/public_allocations.json` when retiring passages.
 
+## Local Russian vocabulary study
+
+The local vocabulary studio includes [ALES study](docs/ALES_STUDY.md),
+[lesson practice](docs/LESSON_STUDY.md) and scheduled reading and listening reviews. Run
+`.\.venv\Scripts\python.exe study_app.py` and open <http://127.0.0.1:7864/>.
+Start with a **passage vocabulary check** to assess several word meanings at once,
+then select **Review my weaker words** for personalized practice. Reading and
+listening are tracked separately. Study results do not produce a DLPT score.
+See [vocabulary setup, coverage, and scheduling](docs/VOCABULARY_STUDY.md).
+Local profiles and imported glossaries stay on this computer. The studio
+does not sync with the signed-in trainer or change the public test.
+
 ## Stable application and development branches
 
-`main` contains both applications. The separate vocabulary work is preserved on `codex/ales-study`. See [branch and release policy](docs/BRANCHING.md). Publication is a separate step from pushing source.
+`main` contains the public test, private trainer and local vocabulary studio.
+See [branch and release policy](docs/BRANCHING.md). Publication is a separate step from pushing source.
 
 ## Earlier full application
 

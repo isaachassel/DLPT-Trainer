@@ -7,9 +7,8 @@ remote remains available for deliberate review of upstream changes.
 
 ## Active development
 
-- `main`: stable Russian public test and private trainer.
-- `codex/ales-study` includes the Russian vocabulary and lesson study history.
-  The separate local `codex/ales-online` branch retains unpublished account work.
+- `main` contains the stable Russian public test, private trainer and local
+  vocabulary studio. Use `study_app.py` to run the studio locally.
 - Start new features from current `main` using a descriptive `codex/` branch.
   Review and test before merging. Bring stable maintenance into longer-lived
   feature branches without merging unfinished features into `main`.
@@ -18,6 +17,20 @@ GitHub pushes do not deploy the application. Hugging Face publication uses an
 explicit reviewed deployment package. WordPress embeds the existing Space.
 Branch cleanup does not change either live service. Keep deployment approval
 separate from permission to commit, merge, or push source changes.
+
+## January 2, 2027 ALES consolidation
+
+The study merge preserves the vocabulary, lesson and ALES history on `main`.
+The two GitHub tags preserve the original branch tips.
+
+| Tag | Contents |
+| --- | --- |
+| `archive/ales-study-20270102` | `15024a3` · local vocabulary studio, 119 ALES dialogues and 474 targets |
+| `archive/ales-online-20270102` | `2f7f5b9` · separate online account prototype and WordPress bridge, archived only |
+
+Both deployment packages exclude the local studio. The private trainer
+continues to use its existing ALES supplement and account system. No profile
+migration or online account setup is part of this merge.
 
 ## January 1, 2027 consolidation
 
